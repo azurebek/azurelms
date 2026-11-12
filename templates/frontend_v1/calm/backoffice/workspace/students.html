@@ -1,0 +1,20 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_section %}O‘quvchilar{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-page d2-admin-list" data-calm-page="admin-students">
+  <header class="d2-admin-title"><h1>O‘quvchilar</h1></header>
+  <nav class="d2-admin-tabs" aria-label="Bo‘lim"><a href="{% url 'backoffice_workspace_students' %}" aria-current="page">O‘quvchilar</a><a href="{% if backoffice_unified_enabled %}{% url 'backoffice_workspace_groups' %}{% else %}{% url 'teacher_cohorts' %}{% endif %}">Guruhlar</a></nav>
+  <form method="get" class="d2-admin-filters d2-admin-filters--auto" role="search" data-auto-submit>
+    <label>Ism, email yoki telefon<input type="search" name="q" value="{{ q }}" autocomplete="off"></label>
+    <label>Kurs<select name="course"><option value="">Barcha kurslar</option>{% for course in course_options %}{% with course_key=course.pk|stringformat:'s' %}<option value="{{ course.pk }}"{% if selected_course_id == course_key %} selected{% endif %}>{{ course.title }}</option>{% endwith %}{% endfor %}</select></label>
+    <button class="ws-sr-only" type="submit">Qidirish</button>
+  </form>
+  {% if student_rows %}
+  <p class="d2-admin-count" aria-live="polite">{{ page_obj.paginator.count }} ta o‘quvchi</p>
+  <section class="d2-admin-rows d2-admin-rows--status" aria-label="O‘quvchilar ro‘yxati">{% for row in student_rows %}<a href="{{ row.detail_url }}"><span><strong>{{ row.name }}</strong><small>{% if row.group_label %}{{ row.group_label }} · {% endif %}{{ row.identity_hint }}</small></span><span class="d2-admin-chip d2-admin-chip--{{ row.status_key }}">{{ row.status_label }}</span><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>{% endfor %}</section>
+  {% if page_obj.has_other_pages %}<nav class="ws-pagination" aria-label="O‘quvchilar sahifalari">{% if page_obj.has_previous %}<a class="ws-button" href="?{{ pagination_query }}&amp;page={{ page_obj.previous_page_number }}">← Oldingi</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="ws-button" href="?{{ pagination_query }}&amp;page={{ page_obj.next_page_number }}">Keyingi →</a>{% endif %}</nav>{% endif %}
+  {% else %}
+  <div class="d2-admin-empty">{% if q or selected_course_id %}<strong>O‘quvchi topilmadi</strong><p>Ismni boshqacha yozib ko‘ring yoki tanlovni tozalang.</p><a class="ws-button" href="?">Tanlovni tozalash</a>{% else %}<strong>O‘quvchilar hali ko‘rinmayapti</strong><p>Kurslaringizga yozilgan o‘quvchilar shu yerda ko‘rinadi.</p>{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

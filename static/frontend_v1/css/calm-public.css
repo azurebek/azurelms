@@ -76,7 +76,7 @@
 .s-calm .d2-public-body .p-public-price-card { border-radius: var(--az-radius-lg); box-shadow: none; }
 .s-calm .d2-public-body .p-public-detail { grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 1fr); gap: var(--az-space-10); }
 .s-calm .d2-public-body .p-public-detail__next { border-radius: var(--az-radius-lg); box-shadow: none; }
-.s-calm .d2-public-body .p-public-plan { border-radius: var(--az-radius-md); }
+.s-calm .d2-public-body .p-public-plan { border-radius: var(--az-radius); }
 
 .s-calm .d2-public-body .p-public-doc { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 45rem); align-items: start; gap: var(--az-space-12); }
 .s-calm .d2-public-body .p-public-doc__toc { position: sticky; top: var(--az-space-6); display: grid; gap: var(--az-space-1); padding-left: var(--az-space-4); border-left: 2px solid var(--az-border); }

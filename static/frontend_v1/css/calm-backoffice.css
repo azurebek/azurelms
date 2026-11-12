@@ -42,7 +42,7 @@
 .s-calm .d2-backoffice-body .d2-admin-title h1 { margin: 0; font-size: var(--az-text-2xl); font-weight: 600; line-height: 1.2; }
 .s-calm .d2-backoffice-body .d2-admin-head time,
 .s-calm .d2-backoffice-body .d2-admin-muted { color: var(--az-faint); font-size: var(--az-text-sm); }
-.s-calm .d2-backoffice-body .d2-admin-search { display: flex; min-height: var(--az-control); align-items: center; gap: var(--az-space-3); margin-top: var(--az-space-4); padding-inline: var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius-md); color: var(--az-faint); }
+.s-calm .d2-backoffice-body .d2-admin-search { display: flex; min-height: var(--az-control); align-items: center; gap: var(--az-space-3); margin-top: var(--az-space-4); padding-inline: var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius); color: var(--az-faint); }
 .s-calm .d2-backoffice-body .d2-admin-priority { display: flex; align-items: center; gap: var(--az-space-6); flex-wrap: wrap; margin-top: var(--az-space-6); padding: var(--az-space-6); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); }
 .s-calm .d2-backoffice-body .d2-admin-priority > div:first-child { flex: 0 0 auto; }
 .s-calm .d2-backoffice-body .d2-admin-priority > div:first-child span,
@@ -68,7 +68,7 @@
 .s-calm .d2-backoffice-body .d2-admin-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(9rem, .45fr) auto; gap: var(--az-space-2); align-items: end; margin-top: var(--az-space-5); }
 .s-calm .d2-backoffice-body .d2-admin-filters label { color: var(--az-faint); font-size: var(--az-text-sm); }
 .s-calm .d2-backoffice-body .d2-admin-filters input,
-.s-calm .d2-backoffice-body .d2-admin-filters select { display: block; width: 100%; height: var(--az-control); margin-top: var(--az-space-1); padding-inline: var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius-md); background: var(--az-surface); color: var(--az-text); font: inherit; font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-admin-filters select { display: block; width: 100%; height: var(--az-control); margin-top: var(--az-space-1); padding-inline: var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius); background: var(--az-surface); color: var(--az-text); font: inherit; font-size: var(--az-text-md); }
 .s-calm .d2-backoffice-body .d2-admin-course-rows { margin-top: var(--az-space-5); }
 
 .s-calm .d2-backoffice-body .ws-course-rows { overflow: visible; border-width: 1px 0 0; border-radius: 0; }
@@ -94,7 +94,7 @@
 .s-calm .d2-backoffice-body .ws-list-toolbar { align-items: flex-end; }
 .s-calm .d2-backoffice-body .ws-search { width: 100%; max-width: 45rem; padding: var(--az-space-1); border: 0; border-radius: 0; }
 .s-calm .d2-backoffice-body .ws-search input,
-.s-calm .d2-backoffice-body .ws-search select { min-height: var(--az-control); padding-inline: var(--az-space-3); border: 1px solid var(--az-border); border-radius: var(--az-radius-md); background: var(--az-surface); color: var(--az-text); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .ws-search select { min-height: var(--az-control); padding-inline: var(--az-space-3); border: 1px solid var(--az-border); border-radius: var(--az-radius); background: var(--az-surface); color: var(--az-text); font-size: var(--az-text-md); }
 .s-calm .d2-backoffice-body .ws-search select { max-width: 11rem; }
 .s-calm .d2-backoffice-body .ws-form-layout { grid-template-columns: minmax(0, 1fr); max-width: 45rem; margin-inline: auto; }
 .s-calm .d2-backoffice-body .ws-form-aside { position: static; }
@@ -117,7 +117,25 @@
 .s-calm .d2-backoffice-body .sp-avatar { display: none; }
 .s-calm .d2-backoffice-body .ws-workbench { grid-template-columns: 14.875rem minmax(0, 1fr); }
 .s-calm .d2-backoffice-body .ws-outline,
-.s-calm .d2-backoffice-body .ws-editor { border-radius: var(--az-radius-md); }
+.s-calm .d2-backoffice-body .ws-editor { border-radius: var(--az-radius); }
+
+/* Sketch list primitives: tabs, auto filters, count line, status chips (AdminOquvchilar). */
+.s-calm .d2-backoffice-body .d2-admin-tabs { display: flex; flex-wrap: wrap; gap: 0 var(--az-space-6); margin-top: var(--az-space-3); border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-backoffice-body .d2-admin-tabs a { display: inline-flex; min-height: var(--az-control); align-items: center; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--az-muted); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-admin-tabs a[aria-current] { border-bottom-color: var(--az-action); color: var(--az-action); font-weight: 500; }
+.s-calm .d2-backoffice-body .d2-admin-filters--auto { display: flex; flex-wrap: wrap; margin-top: var(--az-space-4); }
+.s-calm .d2-backoffice-body .d2-admin-filters--auto label { min-width: 0; flex: 1 1 8.75rem; }
+.s-calm .d2-backoffice-body .d2-admin-filters--auto label:first-child { flex: 1.6 1 13.75rem; }
+.s-calm .d2-backoffice-body .d2-admin-count { margin: var(--az-space-4) 0 var(--az-space-2); color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-backoffice-body .d2-admin-rows--status > a { min-height: 4.25rem; flex-wrap: wrap; justify-content: flex-start; gap: var(--az-space-1) var(--az-space-3); }
+.s-calm .d2-backoffice-body .d2-admin-rows--status > a > span:first-child { flex: 1 1 16.25rem; }
+.s-calm .d2-backoffice-body .d2-admin-rows--status > a:hover strong { color: var(--az-action-hover); }
+.s-calm .d2-backoffice-body .d2-admin-rows--status small { overflow-wrap: anywhere; }
+.s-calm .d2-backoffice-body .d2-admin-rows--status svg { flex: none; color: var(--az-faint); }
+.s-calm .d2-backoffice-body .d2-admin-chip { display: inline-flex; min-height: 1.5rem; align-items: center; padding: 0 .625rem; border-radius: var(--az-radius-round); background: var(--az-soft); color: var(--az-muted); font-size: var(--az-text-sm); line-height: 1.3; white-space: nowrap; }
+.s-calm .d2-backoffice-body .d2-admin-chip--active { background: var(--az-action-soft); color: var(--az-action-hover); }
+.s-calm .d2-backoffice-body .d2-admin-chip--expired,
+.s-calm .d2-backoffice-body .d2-admin-chip--inactive { background: var(--az-danger-soft); color: var(--az-danger); }
 
 @media (width < 900px) {
   .s-calm .d2-backoffice-body .ws-shell { display: block; }
@@ -146,6 +164,7 @@
   .s-calm .d2-backoffice-body .d2-admin-title .ws-button,
   .s-calm .d2-backoffice-body .d2-admin-filters .ws-button { width: 100%; }
   .s-calm .d2-backoffice-body .d2-admin-rows > a { align-items: flex-start; flex-direction: column; }
+  .s-calm .d2-backoffice-body .d2-admin-rows--status > a { align-items: center; flex-direction: row; }
   .s-calm .d2-backoffice-body .d2-admin-filters { grid-template-columns: minmax(0, 1fr); }
   .s-calm .d2-backoffice-body .ws-page-head { flex-direction: column; }
   .s-calm .d2-backoffice-body .ws-search { align-items: stretch; flex-direction: column; }
