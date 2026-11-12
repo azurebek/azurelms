@@ -121,7 +121,15 @@ def groups(request):
 
 @section_view(owner=True)
 def plans(request):
-    return render(request, 'backoffice/workspace/plans.html', {
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+
+    calm_enabled = flags(request)[CALM_FLAG]
+    rows = Plan.objects.order_by('order', 'pk')
+    if calm_enabled:
+        # DESIGN-02 kartasi tarif tarkibini ham ko'rsatadi: bitta prefetch, sahifadagi tariflar uchun.
+        rows = rows.prefetch_related('features')
+    return render(request, calm_template_names('backoffice/workspace/plans.html', enabled=calm_enabled), {
         'frontend_v1_title': 'Tariflar',
-        'page_obj': Paginator(Plan.objects.order_by('order', 'pk'), 12).get_page(request.GET.get('page')),
+        'page_obj': Paginator(rows, 12).get_page(request.GET.get('page')),
     })

@@ -152,7 +152,7 @@
 .s-calm .d2-backoffice-body .ws-account .ws-icon-button { border: 0; background: transparent; }
 
 /* Sketch receipt queue (AdminCheklar): one receipt at a time, facts row, proof panel, decision. */
-.s-calm .d2-backoffice-body .d2-admin-back { display: inline-flex; min-height: var(--az-control); align-items: center; }
+.s-calm .d2-backoffice-body .d2-admin-back { display: inline-flex; min-height: var(--az-control); align-items: center; gap: var(--az-space-2); color: var(--az-muted); font-size: var(--az-text-md); }
 .s-calm .d2-backoffice-body .d2-receipt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--az-space-4); }
 .s-calm .d2-backoffice-body .d2-receipt-head h1 { margin: 0; font-size: var(--az-text-2xl); font-weight: 600; line-height: 1.2; }
 .s-calm .d2-backoffice-body .d2-admin-eyebrow,
@@ -180,6 +180,42 @@
 .s-calm .d2-backoffice-body .d2-admin-rows--plain small { display: inline; }
 .s-calm .d2-backoffice-body .d2-admin-rows--plain > div > span:last-child { flex: none; color: var(--az-faint); font-size: var(--az-text-sm); }
 
+/* Sketch plan cards (AdminTariflar). */
+.s-calm .d2-backoffice-body .d2-admin-lead { margin: var(--az-space-2) 0 var(--az-space-5); color: var(--az-muted); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-plan-card { margin-bottom: var(--az-space-3); padding: var(--az-space-6); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); }
+.s-calm .d2-backoffice-body .d2-plan-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--az-space-3); }
+.s-calm .d2-backoffice-body .d2-plan-card__head h2 { margin: 0; font-size: var(--az-text-lg); font-weight: 500; }
+.s-calm .d2-backoffice-body .d2-plan-card__head p { margin: 0; color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-backoffice-body .d2-plan-card__chips { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--az-space-1); }
+.s-calm .d2-backoffice-body .d2-plan-card__price { margin: var(--az-space-4) 0 var(--az-space-1); color: var(--az-muted); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-plan-card__price strong { color: var(--az-text); font-size: var(--az-text-2xl); font-weight: 600; }
+.s-calm .d2-backoffice-body .d2-plan-card__features { display: grid; gap: var(--az-space-1); margin: var(--az-space-3) 0 0; padding: 0; list-style: none; font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-plan-card__features li { display: flex; gap: var(--az-space-3); }
+.s-calm .d2-backoffice-body .d2-plan-card__features li > span:first-child { width: 1rem; flex: none; color: var(--az-action); }
+.s-calm .d2-backoffice-body .d2-plan-card__features .is-excluded,
+.s-calm .d2-backoffice-body .d2-plan-card__features .is-excluded > span:first-child { color: var(--az-faint); }
+.s-calm .d2-backoffice-body .d2-plan-card__edit { display: inline-flex; min-height: var(--az-control); align-items: center; margin-top: var(--az-space-3); font-weight: 400; }
+
+/* Sketch student card (AdminOquvchi): identity, pickers, diagnosis card. */
+.s-calm .d2-backoffice-body .d2-person-head { display: flex; align-items: center; gap: var(--az-space-4); margin-top: var(--az-space-2); }
+.s-calm .d2-backoffice-body .d2-person-head h1 { margin: 0; font-size: var(--az-text-2xl); font-weight: 600; line-height: 1.2; }
+.s-calm .d2-backoffice-body .d2-person-avatar { display: inline-grid; width: 3.25rem; height: 3.25rem; flex: none; place-items: center; border-radius: var(--az-radius-round); background: var(--az-action-soft); color: var(--az-action-hover); font-size: var(--az-text-lg); font-weight: 600; }
+.s-calm .d2-backoffice-body .d2-admin-pickers { display: flex; flex-wrap: wrap; gap: var(--az-space-2); margin-top: var(--az-space-4); }
+.s-calm .d2-backoffice-body .d2-admin-pickers > form { min-width: 0; flex: 1 1 14rem; margin-top: 0; }
+.s-calm .d2-backoffice-body .d2-diagnosis { margin-top: var(--az-space-4); padding: var(--az-space-6); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); }
+.s-calm .d2-backoffice-body .d2-diagnosis__head { display: flex; gap: var(--az-space-3); }
+.s-calm .d2-backoffice-body .d2-diagnosis__head h2 { margin: 0; font-size: var(--az-text-lg); font-weight: 500; }
+.s-calm .d2-backoffice-body .d2-diagnosis__head p { margin: var(--az-space-1) 0 0; color: var(--az-muted); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-diagnosis__icon { display: inline-grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: var(--az-radius-round); background: var(--az-soft); color: var(--az-muted); font-weight: 600; }
+.s-calm .d2-backoffice-body .d2-diagnosis--open .d2-diagnosis__icon { background: var(--az-success-soft); color: var(--az-success); }
+.s-calm .d2-backoffice-body .d2-diagnosis--blocked .d2-diagnosis__icon { background: var(--az-danger-soft); color: var(--az-danger); }
+.s-calm .d2-backoffice-body .d2-diagnosis__part { margin: 0; padding-top: var(--az-space-4); border-top: 1px solid var(--az-border); }
+.s-calm .d2-backoffice-body .d2-diagnosis__part + .d2-diagnosis__part { margin-top: var(--az-space-4); }
+.s-calm .d2-backoffice-body .d2-diagnosis__part h3 { margin: 0 0 var(--az-space-2); font-size: var(--az-text-md); font-weight: 500; }
+.s-calm .d2-backoffice-body .d2-diagnosis__part .ws-button { margin: var(--az-space-1) var(--az-space-2) var(--az-space-2) 0; }
+.s-calm .d2-backoffice-body .d2-diagnosis__guidance { color: var(--az-muted); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-diagnosis__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--az-space-2); margin-top: var(--az-space-4); padding-top: var(--az-space-3); border-top: 1px solid var(--az-border); color: var(--az-faint); font-size: var(--az-text-sm); }
+
 @media (width < 900px) {
   .s-calm .d2-backoffice-body .ws-shell { display: block; }
   .s-calm .d2-backoffice-body .ws-sidebar { position: fixed; z-index: 20; top: auto; right: 0; bottom: 0; left: 0; display: flex; width: auto; height: 4rem; min-height: 0; padding: 0; border-top: 1px solid var(--az-border); border-right: 0; background: var(--az-surface); }
@@ -202,6 +238,8 @@
 }
 
 @media (width < 560px) {
+  .s-calm .d2-backoffice-body .d2-diagnosis { padding: var(--az-space-4); }
+  .s-calm .d2-backoffice-body .d2-plan-card { padding: var(--az-space-4); }
   .s-calm .d2-backoffice-body .d2-admin-actions .ws-button { width: 100%; }
   .s-calm .d2-backoffice-body .d2-admin-rows--plain > div { align-items: flex-start; flex-direction: column; gap: 0; }
   .s-calm .d2-backoffice-body .d2-admin-priority { align-items: flex-start; padding: var(--az-space-4); }
