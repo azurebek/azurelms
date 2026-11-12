@@ -151,6 +151,35 @@
 .s-calm .d2-backoffice-body .ws-account { margin-top: var(--az-space-2); }
 .s-calm .d2-backoffice-body .ws-account .ws-icon-button { border: 0; background: transparent; }
 
+/* Sketch receipt queue (AdminCheklar): one receipt at a time, facts row, proof panel, decision. */
+.s-calm .d2-backoffice-body .d2-admin-back { display: inline-flex; min-height: var(--az-control); align-items: center; }
+.s-calm .d2-backoffice-body .d2-receipt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--az-space-4); }
+.s-calm .d2-backoffice-body .d2-receipt-head h1 { margin: 0; font-size: var(--az-text-2xl); font-weight: 600; line-height: 1.2; }
+.s-calm .d2-backoffice-body .d2-admin-eyebrow,
+.s-calm .d2-backoffice-body .d2-admin-note { margin: 0 0 var(--az-space-1); color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-backoffice-body .d2-receipt-pager { display: flex; flex: none; align-items: center; gap: var(--az-space-2); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-receipt-pager a,
+.s-calm .d2-backoffice-body .d2-receipt-pager span { display: inline-grid; width: var(--az-control); height: var(--az-control); place-items: center; border-radius: var(--az-radius-round); color: var(--az-text); font-size: var(--az-text-xl); }
+.s-calm .d2-backoffice-body .d2-receipt-pager span { color: var(--az-border); }
+.s-calm .d2-backoffice-body .d2-receipt-pager a:hover { background: var(--az-soft); }
+.s-calm .d2-backoffice-body .d2-admin-facts { display: flex; flex-wrap: wrap; gap: var(--az-space-3) var(--az-space-6); margin: var(--az-space-4) 0; }
+.s-calm .d2-backoffice-body .d2-admin-facts dt { color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-backoffice-body .d2-admin-facts dd { margin: 0; font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-admin-facts .d2-admin-facts__strong { font-size: var(--az-text-xl); font-weight: 600; }
+.s-calm .d2-backoffice-body .d2-receipt-proof { margin: 0; padding: var(--az-space-6); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); background: var(--az-side); text-align: center; }
+.s-calm .d2-backoffice-body .d2-receipt-proof img { display: block; max-width: min(100%, 22.5rem); max-height: 26rem; margin: 0 auto var(--az-space-3); border: 1px solid var(--az-border); border-radius: var(--az-radius); background: var(--az-surface); }
+.s-calm .d2-backoffice-body .d2-receipt-proof figcaption { color: var(--az-muted); font-size: var(--az-text-sm); }
+.s-calm .d2-backoffice-body .d2-receipt-decision { margin-top: var(--az-space-4); }
+.s-calm .d2-backoffice-body .d2-receipt-decision > label { display: block; margin-bottom: var(--az-space-1); color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-backoffice-body .d2-receipt-decision textarea { display: block; width: 100%; padding: var(--az-space-3) var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius); background: var(--az-surface); color: var(--az-text); font: inherit; }
+.s-calm .d2-backoffice-body .d2-receipt-decision .d2-admin-check { display: flex; min-height: var(--az-control); align-items: center; gap: var(--az-space-2); margin: var(--az-space-1) 0; color: var(--az-text); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-admin-actions { display: flex; flex-wrap: wrap; gap: var(--az-space-2); margin-bottom: var(--az-space-3); }
+.s-calm .d2-backoffice-body .d2-admin-subtitle { margin: var(--az-space-8) 0 var(--az-space-3); font-size: var(--az-text-lg); font-weight: 600; }
+.s-calm .d2-backoffice-body .d2-admin-rows--plain > div { display: flex; min-height: 2.75rem; align-items: center; justify-content: space-between; gap: var(--az-space-4); padding-block: var(--az-space-2); border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-backoffice-body .d2-admin-rows--plain strong,
+.s-calm .d2-backoffice-body .d2-admin-rows--plain small { display: inline; }
+.s-calm .d2-backoffice-body .d2-admin-rows--plain > div > span:last-child { flex: none; color: var(--az-faint); font-size: var(--az-text-sm); }
+
 @media (width < 900px) {
   .s-calm .d2-backoffice-body .ws-shell { display: block; }
   .s-calm .d2-backoffice-body .ws-sidebar { position: fixed; z-index: 20; top: auto; right: 0; bottom: 0; left: 0; display: flex; width: auto; height: 4rem; min-height: 0; padding: 0; border-top: 1px solid var(--az-border); border-right: 0; background: var(--az-surface); }
@@ -173,6 +202,8 @@
 }
 
 @media (width < 560px) {
+  .s-calm .d2-backoffice-body .d2-admin-actions .ws-button { width: 100%; }
+  .s-calm .d2-backoffice-body .d2-admin-rows--plain > div { align-items: flex-start; flex-direction: column; gap: 0; }
   .s-calm .d2-backoffice-body .d2-admin-priority { align-items: flex-start; padding: var(--az-space-4); }
   .s-calm .d2-backoffice-body .d2-admin-priority > div:nth-child(2) { min-width: 0; flex-basis: calc(100% - 6rem); padding-left: var(--az-space-4); }
   .s-calm .d2-backoffice-body .d2-admin-priority .ws-button,

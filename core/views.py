@@ -879,18 +879,38 @@ def backoffice_receipts(request):
         .select_related("enrollment__student", "enrollment__cohort__course")
         .order_by("-submitted_at")[:10]
     )
-    return render(
-        request,
-        "backoffice/receipts.html",
-        {
-            "pending_receipts": pending,
-            "recent_receipts": recent,
-            "form": ReceiptDecisionForm(),
-            "active_nav": "receipts",
-            "selected_enrollment": selected_enrollment,
-            "support_return_url": support_return_url,
-        },
-    )
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+
+    context = {
+        "pending_receipts": pending,
+        "recent_receipts": recent,
+        "form": ReceiptDecisionForm(),
+        "active_nav": "receipts",
+        "selected_enrollment": selected_enrollment,
+        "support_return_url": support_return_url,
+    }
+    calm_enabled = flags(request)[CALM_FLAG]
+    if calm_enabled:
+        # DESIGN-02: navbat bittadan ko'rsatiladi. Faqat taqdimot — tanlov, ruxsat va qaror
+        # yuqoridagi canonical yo'ldan o'tadi; `n` noto'g'ri bo'lsa birinchi chek olinadi.
+        pending = list(pending)
+        raw = request.GET.get("n", "1")
+        position = int(raw) if raw.isascii() and raw.isdecimal() and 1 <= int(raw) <= len(pending) else 1
+
+        def queue_url(number):
+            params = request.GET.copy()
+            params["n"] = number
+            return "?" + params.urlencode()
+
+        context.update(
+            pending_receipts=pending,
+            queue_receipt=pending[position - 1] if pending else None,
+            queue_position=position, queue_total=len(pending),
+            queue_previous_url=queue_url(position - 1) if position > 1 else "",
+            queue_next_url=queue_url(position + 1) if position < len(pending) else "",
+        )
+    return render(request, calm_template_names("backoffice/receipts.html", enabled=calm_enabled), context)
 
 
 @login_required
