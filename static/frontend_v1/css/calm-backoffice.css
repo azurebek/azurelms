@@ -137,10 +137,25 @@
 .s-calm .d2-backoffice-body .d2-admin-chip--expired,
 .s-calm .d2-backoffice-body .d2-admin-chip--inactive { background: var(--az-danger-soft); color: var(--az-danger); }
 
+/* Sketch sidebar (Menyu): logo row, pill links with line icons, settings in the list, theme row, quiet account. */
+.s-calm .d2-backoffice-body .ws-sidebar { padding: 0 var(--az-space-3) var(--az-space-3); }
+.s-calm .d2-backoffice-body .ws-brand { height: 4rem; margin: 0 calc(-1 * var(--az-space-3)) var(--az-space-3); padding: 0 var(--az-space-5); border-bottom: 1px solid var(--az-border); gap: .5625rem; font-size: 1.0625rem; font-weight: 400; }
+.s-calm .d2-backoffice-body .ws-brand small { display: none; }
+.s-calm .d2-backoffice-body .ws-brand-mark { width: 1.5rem; height: 1.5rem; font-size: var(--az-text-xs); }
+.s-calm .d2-backoffice-body .ws-navigation { gap: var(--az-space-1); }
+.s-calm .d2-backoffice-body .ws-nav-link { gap: var(--az-space-3); padding-inline: .875rem; border: 0; border-radius: var(--az-radius-round); background: transparent; font: inherit; font-size: var(--az-text-md); text-align: left; cursor: pointer; }
+.s-calm .d2-backoffice-body .ws-nav-symbol { display: inline-flex; width: 1.25rem; }
+.s-calm .d2-backoffice-body .ws-nav-dot { display: none; }
+.s-calm .d2-backoffice-body .ws-nav-settings { margin-top: 0; }
+.s-calm .d2-backoffice-body .d2-admin-theme { width: 100%; margin-top: auto; }
+.s-calm .d2-backoffice-body .ws-account { margin-top: var(--az-space-2); }
+.s-calm .d2-backoffice-body .ws-account .ws-icon-button { border: 0; background: transparent; }
+
 @media (width < 900px) {
   .s-calm .d2-backoffice-body .ws-shell { display: block; }
   .s-calm .d2-backoffice-body .ws-sidebar { position: fixed; z-index: 20; top: auto; right: 0; bottom: 0; left: 0; display: flex; width: auto; height: 4rem; min-height: 0; padding: 0; border-top: 1px solid var(--az-border); border-right: 0; background: var(--az-surface); }
   .s-calm .d2-backoffice-body .ws-brand,
+  .s-calm .d2-backoffice-body .d2-admin-theme,
   .s-calm .d2-backoffice-body .ws-account,
   .s-calm .d2-backoffice-body .ws-nav-key-design { display: none; }
   .s-calm .d2-backoffice-body .ws-navigation { display: flex; width: 100%; flex-direction: row; gap: 0; }
