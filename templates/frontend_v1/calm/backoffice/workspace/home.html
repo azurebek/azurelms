@@ -13,7 +13,7 @@
   <section class="d2-admin-section" aria-labelledby="queue-title"><h2 id="queue-title">Keyingi navbat</h2>
     <div class="d2-admin-rows">
       <a href="{% url 'teacher_grading' %}"><span><strong>Tekshirilmagan ishlar</strong><small>Vazifa va imtihon javoblarini ko‘ring</small></span><span>Tekshiruvga o‘tish</span></a>
-      {% if request.user.is_superuser %}<a href="{% url 'backoffice_receipts' %}"><span><strong>Cheklar</strong><small>To‘lov dalili va guruhga kirish qarori</small></span><span>Cheklarni ko‘rish</span></a>{% endif %}
+      {% if request.user.is_superuser or perms.core.finance_receipt_review %}<a href="{% url 'backoffice_receipts' %}"><span><strong>Cheklar</strong><small>To‘lov dalili va guruhga kirish qarori</small></span><span>Cheklarni ko‘rish</span></a>{% endif %}
       <a href="{% if backoffice_unified_enabled %}{% url 'backoffice_workspace_groups' %}{% else %}{% url 'teacher_cohorts' %}{% endif %}"><span><strong>Guruhlar</strong><small>A’zolar, davomat va dars ruxsatlari</small></span><span>Guruhlarni ochish</span></a>
     </div>
   </section>

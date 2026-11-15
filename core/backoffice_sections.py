@@ -113,7 +113,11 @@ def groups(request):
         rows = rows.filter(Q(name__icontains=query) | Q(course__title__icontains=query))
     if status != 'all':
         rows = rows.filter(is_active=status == 'active')
-    return render(request, 'backoffice/workspace/groups.html', {
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+
+    template = calm_template_names('backoffice/workspace/groups.html', enabled=flags(request)[CALM_FLAG])
+    return render(request, template, {
         'frontend_v1_title': 'Guruhlar', 'page_obj': Paginator(rows.order_by('-start_date', '-pk'), 12).get_page(request.GET.get('page')),
         'q': query, 'status_filter': status,
     })

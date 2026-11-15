@@ -1,0 +1,28 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-groups">
+  <header class="d2-admin-title"><h1>Guruhlar</h1>{% if request.user.is_superuser %}<a class="ws-button ws-button-primary" href="{% url 'backoffice_cohort_create' %}">Yangi guruh</a>{% endif %}</header>
+  <form method="get" class="d2-admin-filters d2-admin-filters--auto" role="search" data-auto-submit>
+    <label>Guruh yoki kurs nomi<input type="search" name="q" value="{{ q }}" maxlength="200" autocomplete="off"></label>
+    <label>Holati<select name="status"><option value="all"{% if status_filter == 'all' %} selected{% endif %}>Barchasi</option><option value="active"{% if status_filter == 'active' %} selected{% endif %}>Faol</option><option value="closed"{% if status_filter == 'closed' %} selected{% endif %}>Yopilgan</option></select></label>
+    <button class="ws-sr-only" type="submit">Qidirish</button>
+  </form>
+  <div class="d2-admin-cards">
+  {% for cohort in page_obj %}
+  <section class="d2-plan-card" aria-labelledby="group-{{ cohort.pk }}">
+    <header class="d2-plan-card__head">
+      <div><h2 id="group-{{ cohort.pk }}">{{ cohort.name }}</h2><p>{{ cohort.course.title }}{% if cohort.plan %} · {{ cohort.plan.name }}{% endif %}</p></div>
+      <div class="d2-plan-card__chips"><span class="d2-admin-chip{% if cohort.is_active and not cohort.is_full %} d2-admin-chip--active{% endif %}">{% if not cohort.is_active %}Yopilgan{% elif cohort.is_full %}Guruh to‘lgan{% else %}Faol{% endif %}</span></div>
+    </header>
+    <p class="d2-group-meta">{% if cohort.capacity %}{{ cohort.occupied_seats }} / {{ cohort.capacity }} joy band{% else %}{{ cohort.occupied_seats }} ta joy band{% endif %} · Boshlanish: {{ cohort.start_date|date:"d.m.Y" }}</p>
+    {% if cohort.seats_above_tier_standard %}<p class="d2-admin-note">Tarif standartidan {{ cohort.seats_above_tier_standard }} ta qo‘shimcha joy.</p>{% endif %}
+    {% if request.user.is_superuser and cohort.stale_seats %}<p class="d2-admin-note d2-admin-note--danger">Kirish yopiq bo‘lsa ham {{ cohort.stale_seats }} ta joy band. A’zolar bo‘limida tekshiring.</p>{% endif %}
+    <div class="d2-group-links">{% if request.user.is_superuser %}<a class="ws-link" href="{% url 'backoffice_cohort_members' cohort.pk %}">A’zolar</a><a class="ws-link" href="{% url 'backoffice_cohort_edit' cohort.pk %}">Guruh sozlamalari</a>{% endif %}{% if cohort.is_active %}<a class="ws-link" href="{% url 'teacher_release' %}?cohort={{ cohort.pk }}">Darslar ruxsati</a><a class="ws-link" href="{% url 'teacher_attendance' %}?cohort={{ cohort.pk }}">Davomat</a>{% else %}<span class="d2-admin-note">Darslar ruxsati va davomat faol guruhda ochiladi.</span>{% endif %}</div>
+  </section>
+  {% empty %}
+  <div class="d2-admin-empty"><strong>Guruh topilmadi</strong><p>{% if q %}Boshqa nom bilan qidiring yoki filtrni tozalang.{% else %}Bu ro‘yxatda sizga tegishli guruhlar ko‘rinadi.{% endif %}</p>{% if q or status_filter != 'all' %}<a class="ws-button" href="{% url 'backoffice_workspace_groups' %}">Barcha guruhlar</a>{% endif %}</div>
+  {% endfor %}
+  </div>
+  {% include "backoffice/workspace/section_pagination.html" %}
+</div>
+{% endblock %}

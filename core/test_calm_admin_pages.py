@@ -82,3 +82,20 @@ class CalmAdminPagesTests(TestCase):
         results = self.client.get(url, {**params, 'topic': 'results'})
         self.assertEqual(results.status_code, 200)
         self.assertContains(results, 'student-evidence.css')
+
+    def test_groups_cards_keep_scope_and_owner_only_actions(self):
+        url = reverse('backoffice_workspace_groups')
+        self.client.force_login(self.teacher)
+        self.assertTemplateNotUsed(self.client.get(url), 'frontend_v1/calm/backoffice/workspace/groups.html')
+        self.calm()
+        page = self.client.get(url)
+        self.assertTemplateUsed(page, 'frontend_v1/calm/backoffice/workspace/groups.html')
+        for text in ('data-calm-page="admin-groups"', 'Calm guruhi', 'Calm kursi', 'Darslar ruxsati', 'Davomat', 'name="status"'):
+            self.assertContains(page, text)
+        for owner_only in ('Yangi guruh', 'Guruh sozlamalari', 'A’zolar'):
+            self.assertNotContains(page, owner_only)
+        self.assertContains(self.client.get(url, {'q': 'yoq-guruh'}), 'Guruh topilmadi')
+        self.client.force_login(self.owner)
+        owner_page = self.client.get(url)
+        for owner_only in ('Yangi guruh', 'Guruh sozlamalari', 'A’zolar'):
+            self.assertContains(owner_page, owner_only)

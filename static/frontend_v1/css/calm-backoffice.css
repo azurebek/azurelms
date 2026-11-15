@@ -216,6 +216,13 @@
 .s-calm .d2-backoffice-body .d2-diagnosis__guidance { color: var(--az-muted); font-size: var(--az-text-md); }
 .s-calm .d2-backoffice-body .d2-diagnosis__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--az-space-2); margin-top: var(--az-space-4); padding-top: var(--az-space-3); border-top: 1px solid var(--az-border); color: var(--az-faint); font-size: var(--az-text-sm); }
 
+/* Sketch group cards (Guruhlar) reuse the plan card frame. */
+.s-calm .d2-backoffice-body .d2-admin-cards { margin-top: var(--az-space-4); }
+.s-calm .d2-backoffice-body .d2-group-meta { margin: var(--az-space-3) 0 var(--az-space-1); color: var(--az-muted); font-size: var(--az-text-md); }
+.s-calm .d2-backoffice-body .d2-admin-note--danger { color: var(--az-danger); }
+.s-calm .d2-backoffice-body .d2-group-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--az-space-5); margin-top: var(--az-space-2); }
+.s-calm .d2-backoffice-body .d2-group-links .ws-link { display: inline-flex; min-height: var(--az-control); align-items: center; font-weight: 400; }
+
 @media (width < 900px) {
   .s-calm .d2-backoffice-body .ws-shell { display: block; }
   .s-calm .d2-backoffice-body .ws-sidebar { position: fixed; z-index: 20; top: auto; right: 0; bottom: 0; left: 0; display: flex; width: auto; height: 4rem; min-height: 0; padding: 0; border-top: 1px solid var(--az-border); border-right: 0; background: var(--az-surface); }
