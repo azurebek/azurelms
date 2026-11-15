@@ -3,9 +3,6 @@
 {% block content %}
 <div class="d2-page d2-page--reading" data-calm-page="courses">
   <header class="d2-sketch-head"><h1>Darslarim</h1></header>
-  <nav class="d2-tabs" aria-label="Darslarim bo‘limi">
-    <a href="{% url 'my_courses' %}" aria-current="page">Darslar</a>
-  </nav>
   {% if enrollments %}
   <p class="d2-list-summary">Jami {{ count_all }} ta guruh · {{ count_completed }} tasida barcha darslar tugatilgan</p>
   <section class="d2-course-lines" aria-label="Kurslaringiz">

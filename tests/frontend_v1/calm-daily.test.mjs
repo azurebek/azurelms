@@ -34,10 +34,11 @@ test('learner home follows the sketch single-column reading order', () => {
   assert.match(css, /\.d2-page\[data-calm-page="lesson"\] \{ width: min\(100%, 65rem\)/);
 });
 
-test('my courses follows the sketch title tabs summary and flat-row order', () => {
+test('my courses follows the sketch title summary and flat-row order', () => {
   const courses = read('courses.html');
   const card = read('course_card.html');
-  assert.match(courses, /<h1>Darslarim<\/h1>[\s\S]*d2-tabs[\s\S]*d2-list-summary[\s\S]*d2-course-lines/);
+  assert.match(courses, /<h1>Darslarim<\/h1>[\s\S]*d2-list-summary[\s\S]*d2-course-lines/);
+  assert.doesNotMatch(courses, /<nav[^>]+d2-tabs/);
   assert.doesNotMatch(courses, /O‘quv yo‘li|to‘xtagan darsingizdan/);
   assert.match(card, /d2-course-line__number[\s\S]*d2-course-line__copy[\s\S]*dashboard_total_lessons[\s\S]*dashboard_completed_lessons[\s\S]*d2-course-line__status/);
   assert.match(card, /d2-course-line--active/);
