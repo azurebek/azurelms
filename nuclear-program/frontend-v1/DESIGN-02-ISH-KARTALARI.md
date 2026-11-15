@@ -89,8 +89,10 @@ boshlang.
 |---|---|---|
 | AdminOquvchilar, AdminOquvchi, AdminCheklar, AdminTariflar, Guruhlar (admin), Menyu (admin) | Tayyor | 2026-11-12…15, `claude/design-02-fidelity` |
 | AdminBosh, AdminKurslar | Tuzilish yaqin | AdminBosh: "N ta chek kutmoqda" kartasi va "Bugungi darslar" — ma'lumot yo'q (DASHBOARD-01) |
-| K1–K4 (quyida) | Karta tayyor | o'quvchining asosiy yo'li |
-| Qolganlar | Karta yozilmagan | navbat: Mashqlar, Imtihonlar, Natija, Chek, Profil, Landing, Katalog, KursTafsilot, Kirish |
+| K1–K4: Main, Kurs, Dars, Tolov | Tayyor | Codex, 2026-11-15, `codex/design-02-cards` (`d8d1711`…`fe97b65`); Dars ko'rinishi owner ko'rigida |
+| T1, K5–K8: Imtihonlar, Natija, Chek, Profil | Karta tayyor | o'quvchining natija va to'lov yo'li |
+| Mashqlar, Kutubxona | Sahifa yo'q | dars ichida; karta yozilmaydi |
+| Qolganlar | Karta yozilmagan | navbat: Landing, Katalog, KursTafsilot, Kirish, Sertifikatlar, Davomat, Sozlamalar, ustoz sahifalari |
 
 ## 6. Kartalar
 
@@ -192,3 +194,117 @@ boshlang.
 - **Tegilmaydi:** imzoli narx, yuklash cheklovlari, `frontend_v1_checkout_ready` sharti.
 - **Test:** `users.test_frontend_v1_records` (yoki cohorts checkout testlari): ON'da karta va faktlar, farq
   formasi maydonlari, begona chek yo'q; OFF o'zgarmagan.
+
+### T1 — K4 dan qolgan ikki tuzatish (To'lovlar)
+
+- `templates/frontend_v1/calm/records/subscriptions.html`:
+  1. Summa `299000.00 so‘m` bo'lib chiqyapti. Hamma summada `|floatformat:"0g"` ishlating (boshqaruv
+     shablonlaridagidek).
+  2. Obuna kartasidagi holat uzun matn (`Faol (To'lov qilingan)`). Eskizdagi kabi qisqa belgi qiling:
+     `e.has_active_access` bo'lsa "Faol" (ko'k belgi), aks holda `e.get_status_display` dan qavsdan oldingi qism
+     yetmaydi — shablonda kesmang; o'rniga holat kaliti bo'yicha yozing: `pending` → "To‘lov kutilmoqda",
+     `expired` → "Muddati tugagan", `frozen` → "Muzlatilgan" (`e.status` ga qarab `{% if %}`).
+- Test: mavjud K4 testiga summa formati va qisqa belgi uchun ikki tekshiruv.
+
+### K5 — Imtihonlar (`Imtihonlar.dc.html`)
+
+- **Haqiqiy:** hozir `calm/exams/center.html` faqat `frontend_v1/exams/center.html`ni kengaytiradi.
+  **To'liq yangi shablon** yoziladi: `{% extends "frontend_v1/calm/platform.html" %}`, assetlar
+  `calm/page_assets.html`; eski shablondagi `extra_head`/skriptlar bo'lsa ko'chiriladi. View o'zgarmaydi.
+- **Eskiz tartibi:** sarlavha "Imtihonlar" → izoh qatori "Ro‘yxatni ochish urinishni boshlamaydi. Taymer faqat
+  imtihonni boshlaganingizda yuradi." → har imtihon **karta**: nom, ostida "tur · N bo‘lim · M daqiqa · O‘tish
+  bali P%", o'ngda holat belgisi; pastida "A / B urinish ishlatildi" va bitta asosiy tugma.
+- **Kontekstda bor** (`exams` ro'yxati, har `exam`): `title`, `course.title`, `get_exam_type_display`,
+  `section_count`, `passing_score`, `max_attempts`, `attempts_used`, `attempts_left`, `latest_attempt`
+  (`is_completed`), `latest_result` (`score`, `passed`, `is_reviewed`), `id`; shuningdek `minutes` — eski shablonda
+  qanday hisoblanayotganini o'qing va aynan shuni ishlating.
+- **Qilinadi:**
+  1. Eski shablonni to'liq o'qing; undagi **har shart va har havola** (`exam_detail`, `exam_result`,
+     `my_courses`) yangi shablonda saqlanadi — faqat joylashuv o'zgaradi.
+  2. Holat belgisi eski shartlardan: natija tekshirilgan va o'tgan → "O‘tdingiz · S%" (ko'k); tekshirilgan,
+     o'tmagan → "O‘tmadingiz · S%" (qizil); topshirilgan, tekshirilmagan → "Tekshiruv kutilmoqda"; boshlangan,
+     tugallanmagan → "Davom etmoqda"; aks holda belgi yo'q.
+  3. Tugma: tugallanmagan urinish → "Davom etish"; natija bor → "Natijani ko‘rish"; urinish qolgan → "Imtihonni
+     ochish" (shartlar va boshlash `exam_detail` sahifasida — eskizdagi "Shartlar" bloki shu yerda chizilmaydi).
+  4. Bo'sh holat: imtihon yo'q bo'lsa eski matn va `my_courses` havolasi.
+  5. Kartalar uchun yangi klass kerak bo'lsa `calm-pages.css`ga `d2-exam-card` (ramka, `--az-radius-lg`,
+     `--az-space-6`).
+- **Chizilmaydi:** "Yakuniy imtihon hali yopiq" shartlar ro'yxati (kontekstda yo'q), kurs · guruh satri
+  (bir nechta kurs bo'lishi mumkin — kurs nomi karta ichidagi izohda), "Ustozga yozish".
+- **Test:** imtihon markazi testlari turgan modulga (`courses` ichida `exam_center` bo'yicha qidiring): ON'da
+  `data-calm-page="exam-center"`, to'rt holatning belgisi va tugmasi, OFF o'zgarmagan, so'rov soni teng.
+
+### K6 — Imtihon natijasi (`Natija.dc.html`)
+
+- **Haqiqiy:** `calm/exams/result.html` hozir faqat kengaytma. **To'liq yangi shablon**, ramka
+  `frontend_v1/calm/platform.html`.
+- **Eskiz tartibi:** orqaga "Imtihonlarga qaytish" va "kurs · imtihon" izohi → ikki holatdan biri:
+  (a) tekshiruv kutilmoqda: sarlavha "Ustoz tekshiruvi kutilmoqda" + izoh; (b) tekshirilgan: **natija kartasi**
+  (katta foiz, "O‘tdingiz"/"O‘tmadingiz", "O‘tish bali P%. Ustoz tasdiqlagan, sana") → "Bo‘limlar" (har bo'lim
+  qatori: nom, ball / maksimal, izoh) → "Ustoz izohi" → "Javoblaringizga izohlar" → pastda bitta asosiy tugma.
+- **Kontekstda bor:** `result` (`score`, `passed`, `is_reviewed`, `passing_score`, `review_notes`, `reviewed_at`,
+  `details_unavailable`), `attempt` (`attempt_number`, `completed_time`), `exam` (`title`, `max_attempts`),
+  `course.title`, `duration_minutes`, `section_reviews[]` (`section.title`, `section.get_section_type_display`,
+  `section.max_score`, `awarded_score`, `feedback`), `feedback_answers[]` (`question.text`, `question.points`,
+  `question.exam_section.get_section_type_display`, `awarded_score`, `grader_feedback`), `can_retake`,
+  `remaining_attempts`, `course_certificate`.
+- **Qilinadi:**
+  1. Eski shablonni to'liq o'qing; har shart (`result.details_unavailable`, `is_reviewed`, `can_retake`,
+     `course_certificate`) va havola (`exam_center`, `exam_detail`, `certificate_detail`, `certificates`,
+     `course_detail`) saqlanadi.
+  2. Tekshirilmagan holatda **ball ko'rsatilmaydi** (eski shablon shunday qilsa — aynan saqlang; bu rostlik
+     qoidasi).
+  3. Bo'limlar va izohlar boshqaruvdagi `d2-admin-rows--plain` ga o'xshash oddiy qatorlar — `calm-pages.css`da
+     mavjud `d2-sketch-row`/`d2-sketch-list` dan foydalaning.
+  4. Pastki tugma eski mantiqdan: qayta topshirish mumkin → "Qayta topshirish" (`exam_detail`), sertifikat bor →
+     "Sertifikatni ko‘rish", aks holda "Imtihonlarga qaytish".
+- **Chizilmaydi:** "sizga xabar ham boradi" jumlasi (natija e'lonida bildirishnoma yuborilmaydi — reja §7),
+  ustoz ismi (kontekstda yo'q bo'lsa).
+- **Test:** natija testlari turgan modulda: ON'da `data-calm-page="exam-result"`, kutilayotgan holatda ball
+  matni yo'q, tekshirilganida bo'lim qatorlari va izohlar, OFF o'zgarmagan.
+
+### K7 — Chek holati (`Chek.dc.html`)
+
+- **Haqiqiy:** `calm/checkout/status.html` hozir faqat `frontend_v1/checkout/status.html`ni kengaytiradi.
+  **To'liq yangi shablon** (eski shablon qaysi ramkani ishlatsa o'shani — odatda `calm/platform.html`).
+- **Eskiz tartibi:** sarlavha (holatga qarab) + bir satr izoh → **uch qadam** raqam bilan: 01 "Guruh va tarif"
+  (guruh · tarif, summa / davr), 02 "Chek yuklandi" (vaqt · davr), 03 "Administrator tasdig‘i" → kutilayotgan
+  holatda: izoh "Sahifani yopish mumkin: chek saqlangan." + tugmalar "Holatni yangilash", "Chekni ko‘rish" →
+  tasdiqlangan holatda: "Keyingi qadam" kartasi va "Kurslarimga o‘tish".
+- **Kontekstda bor:** `receipt` (`is_verified`, `kind`, `amount`, `discount_amount`, `promo_code_snapshot`,
+  `plan_label`, `submitted_at`, `period_start`, `period_end`, `receipt_image`, `pk`,
+  `enrollment.cohort.course.title`), `access_open`.
+- **Qilinadi:**
+  1. Eski shablonni to'liq o'qing; har shart va havola (`checkout_pending`, `receipt_file`, `my_courses`,
+     `subscriptions`) saqlanadi. "Holatni yangilash" — shu sahifaning o'ziga havola (`checkout_pending`).
+  2. Sarlavha: tasdiqlangan → "To‘lov tasdiqlandi"; aks holda "Chekingiz tekshirilmoqda". `access_open` sharti
+     eski shablondagidek ishlatiladi.
+  3. Uch qadam `ol` bilan; bajarilgan qadam raqami ko'k, kutilayotgani kulrang. Summa `|floatformat:"0g"`.
+  4. Tasdiqlangan holatda asosiy tugma "Kurslarimga o‘tish" (`my_courses`), ostida "Cheklar tarixi To‘lovlar
+     sahifasida" (`subscriptions`).
+- **Chizilmaydi:** Telegram guruhiga havola va "Birinchi dars: sana" (kontekstda yo'q), "Administratorga
+  yozish", "Natija chiqqach bildirishnoma keladi" (eski shablonda shunday va'da bo'lsa saqlang, bo'lmasa yozmang),
+  "Faqat eskizda" almashtirgich.
+- **Test:** `cohorts.test_frontend_v1_checkout`: ON'da `data-calm-page="checkout-status"`, ikki holat matni,
+  begona chek 404 o'zgarmagan, OFF o'zgarmagan.
+
+### K8 — Profil (`Profil.dc.html`) — faqat solishtirish
+
+- **Haqiqiy:** `templates/frontend_v1/calm/profile.html` allaqachon alohida yozilgan (S5). Qayta yozilmaydi.
+- **Qilinadi:** `tuzilish.py Profil.dc.html` chiqishi va etalon rasm bilan solishtiring. Eskiz tartibi: avatar +
+  ism + guruh, o'ngda "Tahrirlash" → bio → uch ko'rsatkich (Daraja, XP, Nishon) → "Hisob" qatorlari (tarif →
+  To‘lovlar; Telegram → Boshqarish; Sozlamalar → Ochish; Yordam → Ochish) → "Boshqa bo‘limlar" havolalari →
+  "Hisobdan chiqish". Tartib yoki qator ko'rinishi farq qilsa — tuzating; farq bo'lmasa commit qilmang va
+  hisobotda "mos" deb yozing.
+- **Kontekstda bor:** `request.user` (`get_full_name`, `bio`, `current_level`, `total_xp`, `avatar`),
+  `earned_badges`, `current_plan.name`, `telegram_linked`, `telegram_username`, `unread_notifications_count`.
+- **Chizilmaydi:** tarif narxi va keyingi to'lov sanasi profil qatorida (kontekstda yo'q), guruh nomi (kontekstda
+  yo'q bo'lsa).
+- **Tegilmaydi:** chiqish formasi (`logout`, POST, CSRF), ustoz uchun shartlar (`teacher_cohorts`,
+  `teacher_grading`).
+
+### Sahifasi yo'q eskizlar
+
+- **Mashqlar** (`Mashqlar.dc.html`) va **Materiallar/Kutubxona** o'quvchi uchun alohida ro'yxat sahifasi sifatida
+  saytda yo'q: mashq va materiallar dars ichida (`lesson.html`, `?tab=homework|quiz|materials`). Yangi view
+  qo'shilmaydi; bu ikki eskiz uchun karta yo'q. Dars ichidagi mashq ko'rinishi K3 doirasida.
