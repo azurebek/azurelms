@@ -278,6 +278,10 @@ serverda owner qabulidan o'tgach alohida kichik PR bilan olib tashlanadi — aks
 
 ## 10. Keyingi qadam
 
+**2026-11-15:** owner S3–S8 sahifalari eskiz tuzilishida emasligini aytdi (eskiz papkasida `support.js` yo'q
+edi). Moslik ishi `claude/design-02-fidelity` branchida; har sahifa uchun aniq topshiriq —
+[DESIGN-02-ISH-KARTALARI.md](DESIGN-02-ISH-KARTALARI.md). S10 shu ish tugaguncha boshlanmaydi.
+
 - [x] D1–D4: owner eskiz dizayn tizimini tanladi (2026-11-07).
 - [x] DASH1.0a `main`ga qo'shildi (PR #252, `6dff8c4`, 2026-11-08) — D5 darvozasi.
 - [x] S0: shu reja, README, PORT-LEDGER, PUBLIC-02 va marinebook yozuvi — branch `claude/design-02-plan`.
