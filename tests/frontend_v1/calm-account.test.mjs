@@ -36,6 +36,20 @@ test('payments follows K4 cards while preserving every canonical action', () => 
   assert.match(payments, /url 'my_courses'/);
 });
 
+test('receipt status follows K7 steps while preserving every canonical branch', () => {
+  const status = read('checkout/status.html');
+  assert.match(status, /extends "frontend_v1\/calm\/platform\.html"/);
+  assert.match(status, /data-calm-page="checkout-status"/);
+  assert.match(status, /<ol class="d2-receipt-steps">[\s\S]*01[\s\S]*Guruh va tarif[\s\S]*02[\s\S]*Chek yuklandi[\s\S]*03[\s\S]*Administrator tasdig‘i/);
+  assert.match(status, /receipt\.is_verified[\s\S]*not receipt\.receipt_image[\s\S]*receipt\.kind == 'difference'[\s\S]*access_open/);
+  assert.match(status, /amount\|floatformat:"0g"/);
+  assert.match(status, /discount_amount\|floatformat:"0g"/);
+  assert.match(status, /promo_code_snapshot/);
+  for (const route of ['cohorts:checkout_pending', 'cohorts:receipt_file', 'my_courses', 'subscriptions']) {
+    assert.match(status, new RegExp(`url '${route}'`));
+  }
+});
+
 test('CALM account CSS stays scoped and uses only approved breakpoints', () => {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const selector of rules.matchAll(/(^|})\s*([^@][^{]+)\{/gm)) {
