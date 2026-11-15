@@ -28,6 +28,7 @@
 .s-calm .d2-state p:not(.d2-kicker) { margin-top: var(--az-space-1); color: var(--az-muted); }
 .s-calm .d2-state .c-button { border-radius: var(--az-radius-round); }
 .s-calm .d2-before, .s-calm .d2-my-learning { margin-top: var(--az-space-8); }
+.s-calm .d2-ai-row { margin-top: var(--az-space-6); border-top: 1px solid var(--az-border); }
 .s-calm .d2-before > h2 { margin-bottom: var(--az-space-2); font-size: var(--az-text-lg); font-weight: 600; }
 .s-calm .d2-sketch-list { border-top: 1px solid var(--az-border); }
 .s-calm .d2-sketch-row { display: flex; min-height: 3.75rem; align-items: center; justify-content: space-between; gap: var(--az-space-4); padding-block: var(--az-space-3); border-bottom: 1px solid var(--az-border); color: var(--az-text); }
@@ -36,6 +37,7 @@
 .s-calm .d2-sketch-row strong { font-size: var(--az-text-md); font-weight: 500; }
 .s-calm .d2-sketch-row small, .s-calm .d2-sketch-row time { color: var(--az-faint); font-size: var(--az-text-sm); }
 .s-calm .d2-sketch-row time { flex: none; }
+.s-calm .d2-sketch-row > .d2-text-action { flex: none; white-space: nowrap; }
 .s-calm .d2-section-head { display: flex; min-height: var(--az-control); align-items: flex-end; justify-content: space-between; gap: var(--az-space-4); margin-bottom: var(--az-space-3); }
 .s-calm .d2-section-head h2 { margin-top: var(--az-space-1); font-size: var(--az-text-lg); font-weight: 600; }
 .s-calm .d2-text-action { display: inline-flex; min-height: var(--az-control); align-items: center; color: var(--az-action); font-size: var(--az-text-sm); font-weight: 500; }

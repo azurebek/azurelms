@@ -116,6 +116,51 @@ class FrontendV1Tests(TestCase):
         self.assertLessEqual(len(calm_queries), len(baseline_queries) + 3)
         self.assertEqual([(finding.rule, finding.detail) for finding in probe(dashboard.content.decode())], [])
 
+    def test_calm_dashboard_follows_k1_and_preserves_all_access_states(self):
+        self.sign_in()
+        notice = Notification.objects.create(
+            recipient=self.student,
+            title="Dars materiali",
+            message="Darsga qadar ko‘rib chiqing",
+        )
+        set_flag("platform_calm_v1", enabled=False, reason="K1 query baseline")
+        self.client.get(reverse("dashboard"))
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(reverse("dashboard"))
+
+        set_flag("platform_calm_v1", enabled=True, reason="K1 sketch regression")
+        self.client.get(reverse("dashboard"))
+        with CaptureQueriesContext(connection) as calm_queries:
+            active = self.client.get(reverse("dashboard"))
+
+        self.assertTemplateUsed(baseline, "frontend_v1/dashboard.html")
+        self.assertTemplateNotUsed(baseline, "frontend_v1/calm/dashboard.html")
+        self.assertTemplateUsed(active, "frontend_v1/calm/dashboard.html")
+        self.assertContains(active, 'data-calm-page="dashboard"')
+        self.assertContains(active, "1 / 2 dars")
+        self.assertContains(active, "2 darsdan 1 tasi tugatilgan")
+        self.assertContains(active, self.course.title)
+        self.assertContains(active, self.cohort.name)
+        self.assertContains(active, f'href="{self.study_url()}"')
+        self.assertContains(active, f'href="{reverse("notifications")}#notice-{notice.pk}"')
+        self.assertContains(active, ">Ochish</span>")
+        self.assertContains(active, f'href="{reverse("messenger:ai")}"')
+        self.assertContains(active, "Savolingiz bormi? AI repetitor o‘zbek tilida tushuntiradi.")
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        Enrollment.objects.filter(pk=self.enrollment.pk).update(status="pending")
+        pending = self.client.get(reverse("dashboard"))
+        self.assertContains(pending, "Darsga kirish uchun obuna holatini tekshiring")
+        self.assertContains(pending, f'href="{reverse("subscriptions")}"')
+        self.assertContains(pending, f'href="{reverse("messenger:ai")}"')
+
+        Enrollment.objects.filter(pk=self.enrollment.pk).delete()
+        empty = self.client.get(reverse("dashboard"))
+        self.assertContains(empty, "Hali kursga yozilmagansiz")
+        self.assertContains(empty, f'href="{reverse("courses")}"')
+        self.assertContains(empty, f'href="{reverse("messenger:ai")}"')
+        self.assertEqual([(finding.rule, finding.detail) for finding in probe(active.content.decode())], [])
+
     def test_calm_courses_follows_k2_without_new_queries_or_foreign_data(self):
         self.sign_in()
         private_course = Course.objects.create(title="Begona yashirin kurs", instructor=self.teacher)

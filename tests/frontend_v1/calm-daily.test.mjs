@@ -28,7 +28,11 @@ test('daily flow templates are real-data views with calm page identities', () =>
 
 test('learner home follows the sketch single-column reading order', () => {
   const dashboard = read('dashboard.html');
-  assert.match(dashboard, /d2-next-card[\s\S]*d2-before[\s\S]*d2-my-learning/);
+  assert.match(dashboard, /d2-next-card[\s\S]*d2-before[\s\S]*d2-my-learning[\s\S]*d2-ai-row/);
+  assert.match(dashboard, /dashboard_completed_lessons[\s\S]*dashboard_total_lessons[\s\S]*Keyingi darsni ochish/);
+  assert.match(dashboard, /notifications[\s\S]*d2-text-action">Ochish/);
+  assert.match(dashboard, /messenger:ai[\s\S]*AI repetitor o‘zbek tilida tushuntiradi/);
+  assert.doesNotMatch(dashboard, /include "frontend_v1\/calm\/course_card\.html"/);
   assert.doesNotMatch(dashboard, /d2-(?:journey|dashboard-grid|action-list)/);
   assert.match(css, /\.d2-page--dashboard \{ width: min\(100%, 47\.5rem\)/);
   assert.match(css, /\.d2-page\[data-calm-page="lesson"\] \{ width: min\(100%, 65rem\)/);

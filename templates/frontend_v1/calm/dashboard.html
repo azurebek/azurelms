@@ -9,11 +9,10 @@
 
   {% if resume_enrollment %}
   <section class="d2-next-card" aria-labelledby="today-title">
-    <div class="d2-next-card__progress" aria-hidden="true"><span>Davom eting</span><strong>{{ resume_enrollment.dashboard_progress }}%</strong></div>
+    <div class="d2-next-card__progress"><span>Davom eting</span><strong>{{ resume_enrollment.dashboard_completed_lessons }} / {{ resume_enrollment.dashboard_total_lessons }} dars</strong></div>
     <div class="d2-next-card__copy">
-      <p class="d2-kicker">Qolgan joyingizdan</p>
       <h2 id="today-title">{{ resume_enrollment.cohort.course.title }}</h2>
-      <p>{{ resume_enrollment.cohort.name }} · {{ resume_enrollment.dashboard_completed_lessons }} / {{ resume_enrollment.dashboard_total_lessons }} dars</p>
+      <p>{{ resume_enrollment.cohort.name }}</p>
     </div>
     <a class="c-button c-button--primary" href="{% url 'course_study' course_id=resume_enrollment.cohort.course_id %}?cohort={{ resume_enrollment.cohort_id }}">Keyingi darsni ochish</a>
   </section>
@@ -36,8 +35,8 @@
     <div class="d2-sketch-list">
       {% for item in notifications|slice:":3" %}
       <a class="d2-sketch-row" href="{% url 'notifications' %}#notice-{{ item.pk }}">
-        <span><strong>{{ item.title|default:"Bildirishnoma" }}</strong><small>{{ item.message|truncatechars:96 }}</small></span>
-        <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|timesince }} oldin</time>
+        <span><strong>{{ item.title|default:"Bildirishnoma" }}</strong><small>{{ item.message|truncatechars:80 }} · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'d.m.Y, H:i' }}</time></small></span>
+        <span class="d2-text-action">Ochish</span>
       </a>
       {% empty %}
       <p class="d2-empty-row">Hozir darsdan oldin bajariladigan yangi ish yo‘q.</p>
@@ -46,10 +45,10 @@
   </section>
 
   <section class="d2-my-learning" aria-labelledby="courses-title">
-    <div class="d2-section-head"><h2 id="courses-title">Darslarim</h2><a class="d2-text-action" href="{% url 'my_courses' %}">Barcha darslar</a></div>
-    <div class="d2-list d2-course-list">
-      {% for enrollment in active_dashboard_enrollments|slice:":3" %}{% include "frontend_v1/calm/course_card.html" %}{% empty %}<p class="d2-empty-row">Faol kurs bo‘lsa, shu yerda ko‘rinadi.</p>{% endfor %}
-    </div>
+    <div class="d2-section-head"><h2 id="courses-title">{% if active_dashboard_enrollments|length == 1 %}{{ resume_enrollment.cohort.course.title }}{% else %}Darslarim{% endif %}</h2><a class="d2-text-action" href="{% url 'my_courses' %}">Barcha darslar</a></div>
+    {% if resume_enrollment %}<p class="d2-list-summary">{{ resume_enrollment.dashboard_total_lessons }} darsdan {{ resume_enrollment.dashboard_completed_lessons }} tasi tugatilgan</p><progress class="c-progress" max="100" value="{{ resume_enrollment.dashboard_progress }}" aria-label="{{ resume_enrollment.cohort.course.title }} — o‘quv natijasi">{{ resume_enrollment.dashboard_progress }}%</progress>{% else %}<p class="d2-empty-row">Faol kurs bo‘lsa, shu yerda ko‘rinadi.</p>{% endif %}
   </section>
+
+  <a class="d2-sketch-row d2-ai-row" href="{% url 'messenger:ai' %}"><span><strong>Savolingiz bormi? AI repetitor o‘zbek tilida tushuntiradi.</strong></span><span class="d2-text-action">So‘rash</span></a>
 </div>
 {% endblock %}
