@@ -16,6 +16,20 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-11-15 [Codex]: DESIGN-02 — T1 va K5–K8 ish kartalari yakunlandi
+
+To‘lovlar tuzatishi, imtihonlar ro‘yxati, imtihon natijasi va chek holati eskizdagi sokin bir ustunli oqimga
+moslandi; barcha eski holatlar, havolalar va renderer rollback chegarasi saqlandi. Profil desktop va mobil
+etalon bilan qayta solishtirildi va mos bo‘lgani uchun K8’da kod o‘zgarmadi.
+
+- Branch: `codex/design-02-cards-2`; kartalar: T1 `e45101f`, K5 `1fc07e3`, K6 `9a0ef8f`, K7 `bea8df5`;
+  K8 uchun commit yo‘q.
+- Test: to‘liq frontend Node **245/245**; imtihonlar **36/36**; checkout **32/32**; records/account **40/40**;
+  `check` va `git diff --check` toza.
+- Brauzer: K7 pending/tasdiqlangan holatlari 1280px va 390px’da, K8 profil 1280px va 390px’da tekshirildi;
+  gorizontal overflow yoki console error/warning yo‘q. Lokal server `127.0.0.1:8000` da ochiq qoldirildi.
+- Davom etilishi kerak: owner T1 va K5–K8’ni lokal ko‘radi; kartalarda yozilmagan domen qarori qabul qilinmadi.
+
 ## 2026-11-12 [Codex]: DESIGN-02 / S9 — Telegram Mini App CALM ramkasi owner ko‘rigiga tayyor
 
 Mini-ilova eskizdagi kichik profil/bosh sahifa, real XP/kurs/dars ko‘rsatkichlari, tezkor plitkalar, Menyu va
