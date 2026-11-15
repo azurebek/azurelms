@@ -1,8 +1,11 @@
 """Records V1 consumes canonical data; synthetic DB, no live services."""
 import datetime
+import re
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -111,6 +114,65 @@ class RecordsV1Tests(TestCase):
         self.assertTemplateNotUsed(old, 'frontend_v1/calm/records/subscriptions.html')
         self.assertTrue(old.context['records_has_tabs'])
         self.assertContains(old, '<h1>Obunalar</h1>', html=True)
+
+    def test_calm_payments_follow_k4_without_new_queries_or_foreign_receipts(self):
+        plan = Plan.objects.create(code='k4-plan', name='K4 Standard', price=10000)
+        self.enrollment.plan = plan
+        self.enrollment.save(update_fields=['plan'])
+        pending = PaymentReceipt.objects.create(
+            enrollment=self.enrollment,
+            plan=plan,
+            amount=10000,
+            receipt_image='receipts/k4-own.png',
+        )
+        difference = PaymentReceipt.objects.create(
+            enrollment=self.enrollment2,
+            kind='difference',
+            amount=5000,
+        )
+        foreign = PaymentReceipt.objects.create(
+            enrollment=self.other_enrollment,
+            amount=9000,
+            receipt_image='receipts/k4-foreign.png',
+        )
+        set_flag('frontend_v1_checkout', enabled=True, reason='K4 canonical actions')
+
+        set_flag('platform_calm_v1', enabled=False, reason='K4 byte baseline')
+        self.client.get(reverse('subscriptions'))
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(reverse('subscriptions'))
+
+        set_flag('platform_calm_v1', enabled=True, reason='K4 sketch regression')
+        self.client.get(reverse('subscriptions'))
+        with CaptureQueriesContext(connection) as calm_queries:
+            calm = self.client.get(reverse('subscriptions'))
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/records/subscriptions.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/records/subscriptions.html')
+        self.assertNotContains(baseline, 'data-calm-page="payments"')
+        self.assertTemplateUsed(calm, 'frontend_v1/calm/records/subscriptions.html')
+        self.assertContains(calm, 'data-calm-page="payments"')
+        self.assertContains(calm, 'K4 Standard')
+        self.assertContains(calm, self.course.title)
+        self.assertContains(calm, self.cohort.name)
+        for label in ('Navbatdagi to‘lov', 'Kirish huquqi', 'Qo‘shilgan sana'):
+            self.assertContains(calm, label)
+        self.assertContains(calm, 'Chekingiz tekshirilmoqda')
+        self.assertContains(calm, reverse('cohorts:checkout_pending', args=[pending.pk]))
+        self.assertContains(calm, reverse('cohorts:receipt_file', args=[pending.pk]))
+        self.assertContains(calm, f'action="{reverse("cohorts:difference_upload", args=[difference.pk])}"')
+        self.assertContains(calm, 'enctype="multipart/form-data"')
+        self.assertContains(calm, 'name="receipt_image" accept="image/*"')
+        self.assertNotContains(calm, reverse('cohorts:checkout_pending', args=[foreign.pk]))
+        self.assertNotContains(calm, reverse('cohorts:receipt_file', args=[foreign.pk]))
+        self.assertNotContains(calm, 'FOREIGN PRIVATE GROUP')
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        set_flag('platform_calm_v1', enabled=False, reason='K4 byte rollback')
+        rollback = self.client.get(reverse('subscriptions'))
+        csrf = rb'name="csrfmiddlewaretoken" value="[^"]+"'
+        self.assertEqual(re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', rollback.content),
+                         re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', baseline.content))
 
     def test_default_off_and_independent_rollback(self):
         self.assertFalse(flag_by_slug('frontend_v1_records').default)

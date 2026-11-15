@@ -21,6 +21,21 @@ test('account and commerce routes are complete CALM renderer groups', () => {
   }
 });
 
+test('payments follows K4 cards while preserving every canonical action', () => {
+  const payments = read('records/subscriptions.html');
+  assert.match(payments, /extends "frontend_v1\/records\/base\.html"/);
+  assert.match(payments, /block records_intro[\s\S]*block records_body/);
+  assert.match(payments, /data-calm-page="payments"[\s\S]*Chekingiz tekshirilmoqda/);
+  assert.match(payments, /d2-subscription-card[\s\S]*d2-payment-facts[\s\S]*Navbatdagi to‘lov[\s\S]*Kirish huquqi[\s\S]*Qo‘shilgan sana/);
+  assert.match(payments, /d2-difference-card[\s\S]*method="post" enctype="multipart\/form-data"[\s\S]*name="receipt_image" accept="image\/\*"/);
+  assert.match(payments, /cohorts:difference_upload/);
+  assert.match(payments, /cohorts:checkout_pending/);
+  assert.match(payments, /cohorts:receipt_file/);
+  assert.match(payments, /subscriptions:pricing/);
+  assert.match(payments, /url 'courses'/);
+  assert.match(payments, /url 'my_courses'/);
+});
+
 test('CALM account CSS stays scoped and uses only approved breakpoints', () => {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const selector of rules.matchAll(/(^|})\s*([^@][^{]+)\{/gm)) {
