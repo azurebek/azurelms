@@ -116,6 +116,43 @@ class FrontendV1Tests(TestCase):
         self.assertLessEqual(len(calm_queries), len(baseline_queries) + 3)
         self.assertEqual([(finding.rule, finding.detail) for finding in probe(dashboard.content.decode())], [])
 
+    def test_calm_courses_follows_k2_without_new_queries_or_foreign_data(self):
+        self.sign_in()
+        private_course = Course.objects.create(title="Begona yashirin kurs", instructor=self.teacher)
+        private_cohort = Cohort.objects.create(
+            course=private_course,
+            name="Begona guruh",
+            start_date=timezone.localdate(),
+        )
+        Enrollment.objects.create(student=self.other, cohort=private_cohort, status="active")
+
+        set_flag("platform_calm_v1", enabled=False, reason="K2 query baseline")
+        self.client.get(reverse("my_courses"))
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(reverse("my_courses"))
+
+        set_flag("platform_calm_v1", enabled=True, reason="K2 sketch regression")
+        self.client.get(reverse("my_courses"))
+        with CaptureQueriesContext(connection) as calm_queries:
+            calm = self.client.get(reverse("my_courses"))
+
+        self.assertTemplateUsed(baseline, "frontend_v1/courses.html")
+        self.assertTemplateNotUsed(baseline, "frontend_v1/calm/courses.html")
+        self.assertTemplateUsed(calm, "frontend_v1/calm/courses.html")
+        self.assertContains(calm, 'data-calm-page="courses"')
+        self.assertContains(calm, '<nav class="d2-tabs" aria-label="Darslarim bo‘limi">')
+        self.assertContains(calm, f'href="{reverse("my_courses")}" aria-current="page">Darslar</a>')
+        self.assertNotContains(calm, "Mashqlar")
+        self.assertNotContains(calm, "Materiallar")
+        self.assertContains(calm, "Haqiqiy Turk tili")
+        self.assertContains(calm, "Ertalabgi guruh · 2 darsdan 1 tasi tugatilgan")
+        self.assertContains(calm, 'class="d2-course-line d2-course-line--active"')
+        self.assertContains(calm, f'href="{self.study_url()}"')
+        self.assertNotContains(calm, private_course.title)
+        self.assertNotContains(calm, private_cohort.name)
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+        self.assertEqual([(finding.rule, finding.detail) for finding in probe(calm.content.decode())], [])
+
     def test_calm_learner_shell_has_compact_role_navigation_and_safe_popovers(self):
         self.sign_in()
         set_flag("platform_calm_v1", enabled=True, reason="CALM shell regression")

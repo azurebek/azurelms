@@ -51,6 +51,17 @@
 .s-calm .d2-course-row__note { margin-top: var(--az-space-3); color: var(--az-muted); font-size: var(--az-text-sm); }
 .s-calm .d2-course-list .d2-course-row { padding-block: var(--az-space-6); }
 .s-calm .d2-list-summary { margin-bottom: var(--az-space-4); color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-page[data-calm-page="courses"] .d2-sketch-head { margin-bottom: var(--az-space-3); }
+.s-calm .d2-course-lines { border-top: 1px solid var(--az-border); }
+.s-calm .d2-course-line { display: grid; min-height: 4rem; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--az-space-4); padding: var(--az-space-3) var(--az-space-4); border-bottom: 1px solid var(--az-border); color: var(--az-text); }
+.s-calm .d2-course-line:hover { color: var(--az-action); }
+.s-calm .d2-course-line--active { border-radius: var(--az-radius); background: var(--az-action-soft); }
+.s-calm .d2-course-line__number, .s-calm .d2-course-line__status { color: var(--az-faint); font-size: var(--az-text-sm); font-variant-numeric: tabular-nums; }
+.s-calm .d2-course-line--active .d2-course-line__number, .s-calm .d2-course-line--active .d2-course-line__status { color: var(--az-action); }
+.s-calm .d2-course-line__copy { min-width: 0; }
+.s-calm .d2-course-line__copy strong, .s-calm .d2-course-line__copy small { display: block; overflow-wrap: anywhere; }
+.s-calm .d2-course-line__copy strong { font-size: var(--az-text-md); font-weight: 500; }
+.s-calm .d2-course-line__copy small { margin-top: var(--az-space-1); color: var(--az-faint); font-size: var(--az-text-sm); }
 .s-calm .d2-empty-row { padding: var(--az-space-6) 0; color: var(--az-muted); }
 
 /* Lesson and practice: one reading column plus a compact course outline. */
@@ -179,6 +190,8 @@
   .s-calm .d2-state { grid-template-columns: auto minmax(0, 1fr); padding: var(--az-space-4); }
   .s-calm .d2-state .c-button { grid-column: 1 / -1; width: 100%; }
   .s-calm .d2-course-row__icon { display: none; }
+  .s-calm .d2-course-line { grid-template-columns: 2rem minmax(0, 1fr); gap: var(--az-space-3); padding-inline: var(--az-space-2); }
+  .s-calm .d2-course-line__status { grid-column: 2; }
   .s-calm .d2-tabs { gap-inline: var(--az-space-4); }
   .s-calm .d2-tabs a { font-size: var(--az-text-xs); }
   .s-calm .d2-results-body .c-tabs { gap-inline: var(--az-space-4); }

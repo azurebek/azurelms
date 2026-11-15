@@ -1,4 +1,10 @@
-<article class="d2-course-row" data-enrollment="{{ enrollment.pk }}">
+{% if course_list_row %}
+<a class="d2-course-line{% if enrollment.dashboard_effective_status == 'active' %} d2-course-line--active{% endif %}" data-enrollment="{{ enrollment.pk }}" href="{% if enrollment.dashboard_effective_status == 'active' %}{% url 'course_study' course_id=enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}{% else %}{% url 'subscriptions' %}{% endif %}">
+  <span class="d2-course-line__number" aria-hidden="true">{{ course_index|stringformat:"02d" }}</span>
+  <span class="d2-course-line__copy"><strong>{{ enrollment.cohort.course.title }}</strong><small>{{ enrollment.cohort.name }} · {{ enrollment.dashboard_total_lessons }} darsdan {{ enrollment.dashboard_completed_lessons }} tasi tugatilgan</small></span>
+  <span class="d2-course-line__status">{{ enrollment.dashboard_status_label }}</span>
+</a>
+{% else %}<article class="d2-course-row" data-enrollment="{{ enrollment.pk }}">
   <span class="d2-course-row__icon" aria-hidden="true">{% include "frontend_v1/icon.html" with name="book" %}</span>
   <div class="d2-course-row__body">
     <div class="d2-course-row__title"><div><p>{{ enrollment.cohort.course.get_level_display }} · {{ enrollment.cohort.name }}</p><h3>{{ enrollment.cohort.course.title }}</h3></div><span class="d2-status{% if enrollment.dashboard_effective_status == 'active' %} d2-status--active{% endif %}">{{ enrollment.dashboard_status_label }}</span></div>
@@ -10,4 +16,4 @@
       <a class="d2-text-action" href="{% url 'subscriptions' %}">Obuna holatini ko‘rish →</a>
     {% endif %}
   </div>
-</article>
+</article>{% endif %}
