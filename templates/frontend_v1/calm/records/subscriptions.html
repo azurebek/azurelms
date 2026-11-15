@@ -18,7 +18,7 @@
         <article class="d2-subscription-card" aria-labelledby="subscription-{{ e.pk }}">
           <header class="d2-subscription-head">
             <div><p>{{ e.cohort.course.title }} · {{ e.cohort.name }}</p><h3 id="subscription-{{ e.pk }}">{{ item.plan.name|default:'Tarif ko‘rsatilmagan' }}</h3></div>
-            <span class="d2-status{% if e.has_active_access %} d2-status--active{% endif %}">{{ e.get_status_display }}</span>
+            <span class="d2-status{% if e.has_active_access %} d2-status--active{% endif %}">{% if e.has_active_access or e.status == "active" %}Faol{% elif e.status == "pending" %}To‘lov kutilmoqda{% elif e.status == "expired" %}Muddati tugagan{% elif e.status == "frozen" %}Muzlatilgan{% endif %}</span>
           </header>
           <dl class="d2-payment-facts">
             <div><dt>Navbatdagi to‘lov</dt><dd>{{ e.next_payment_deadline|date:'d.m.Y'|default:'Ko‘rsatilmagan' }}</dd></div>
@@ -38,7 +38,7 @@
 
   {% if open_difference %}
     <section class="d2-difference-card" aria-labelledby="difference-title">
-      <div class="d2-difference-head"><div><h2 id="difference-title">Tarif farqi</h2><p>{{ open_difference.enrollment.cohort.course.title }}</p></div><strong>{{ open_difference.amount|floatformat:'2' }} so‘m</strong></div>
+      <div class="d2-difference-head"><div><h2 id="difference-title">Tarif farqi</h2><p>{{ open_difference.enrollment.cohort.course.title }}</p></div><strong>{{ open_difference.amount|floatformat:"0g" }} so‘m</strong></div>
       <p>Tarif farqi uchun to‘lov joriy obuna muddatini uzaytirmaydi.</p>
       {% if open_difference.receipt_image %}
         <p class="d2-payment-sent" role="status">Chek yuborilgan, tasdiqlanishi kutilmoqda.</p>
@@ -59,7 +59,7 @@
     <div class="d2-payment-history">
       {% for receipt in payment_receipts %}
         <article class="d2-payment-row" id="receipt-{{ receipt.id }}">
-          <div><strong>{{ receipt.get_kind_display }}</strong><p>{{ receipt.plan_label|default:'Tarif ko‘rsatilmagan' }} · {{ receipt.amount|floatformat:'2' }} so‘m</p>{% if receipt.period_start and receipt.period_end %}<small>{{ receipt.period_start|date:'d.m.Y' }} — {{ receipt.period_end|date:'d.m.Y' }}</small>{% endif %}</div>
+          <div><strong>{{ receipt.get_kind_display }}</strong><p>{{ receipt.plan_label|default:'Tarif ko‘rsatilmagan' }} · {{ receipt.amount|floatformat:"0g" }} so‘m</p>{% if receipt.period_start and receipt.period_end %}<small>{{ receipt.period_start|date:'d.m.Y' }} — {{ receipt.period_end|date:'d.m.Y' }}</small>{% endif %}</div>
           <div class="d2-payment-row__status"><span class="d2-status{% if receipt.is_verified %} d2-status--active{% endif %}">{% if receipt.is_verified %}Tasdiqlangan{% elif receipt.receipt_image %}Tekshiruvda{% else %}Chek kutilmoqda{% endif %}</span><time datetime="{{ receipt.submitted_at|date:'c' }}">{{ receipt.submitted_at|date:'d.m.Y H:i' }}</time></div>
           <div class="d2-payment-row__links">{% if frontend_v1_checkout_ready %}<a href="{% url 'cohorts:checkout_pending' receipt.pk %}">Natijani ko‘rish</a>{% endif %}{% if receipt.receipt_image %}<a href="{% url 'cohorts:receipt_file' receipt.id %}" target="_blank" rel="noopener">Chek fayli</a>{% endif %}</div>
         </article>

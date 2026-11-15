@@ -153,6 +153,10 @@ class RecordsV1Tests(TestCase):
         self.assertTemplateUsed(calm, 'frontend_v1/calm/records/subscriptions.html')
         self.assertContains(calm, 'data-calm-page="payments"')
         self.assertContains(calm, 'K4 Standard')
+        self.assertContains(calm, '<span class="d2-status d2-status--active">Faol</span>', html=True)
+        self.assertNotContains(calm, 'Faol (To&#x27;lov qilingan)')
+        self.assertNotContains(calm, '10000.00 so‘m')
+        self.assertNotContains(calm, '5000.00 so‘m')
         self.assertContains(calm, self.course.title)
         self.assertContains(calm, self.cohort.name)
         for label in ('Navbatdagi to‘lov', 'Kirish huquqi', 'Qo‘shilgan sana'):
