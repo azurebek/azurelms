@@ -229,7 +229,8 @@
   .s-calm .d2-backoffice-body .ws-nav-link.ws-nav-key-design { display: none; }
   .s-calm .d2-backoffice-body .ws-nav-link.is-active { background: transparent; color: var(--az-action); }
   .s-calm .d2-backoffice-body .ws-nav-symbol { width: auto; font-size: var(--az-text-lg); }
-  .s-calm .d2-backoffice-body .ws-nav-settings { margin-top: 0; }
+  .s-calm .d2-backoffice-body .ws-nav-settings { flex: 0 0 20%; margin-top: 0; }
+  .s-calm .d2-backoffice-body .ws-nav-link > span:last-child { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
   .s-calm .d2-backoffice-body .ws-main,
   .s-calm .d2-backoffice-body .ws-main-course { width: 100%; padding: var(--az-space-6) var(--az-space-4) 5.5rem; }
   .s-calm .d2-backoffice-body .ws-nav-dialog { display: none; }
