@@ -140,6 +140,54 @@ class ExamV1Tests(TestCase):
         self.assertContains(passed, 'O‘tdingiz · 81%')
         self.assertContains(passed, 'd2-status--active')
 
+    def test_calm_result_follows_k6_truth_and_review_rows_without_new_queries(self):
+        attempt, review, _ = self.pending()
+        set_flag('platform_calm_v1', enabled=False, reason='K6 byte baseline')
+        self.client.get(self.result)
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(self.result)
+
+        set_flag('platform_calm_v1', enabled=True, reason='K6 sketch regression')
+        self.client.get(self.result)
+        with CaptureQueriesContext(connection) as calm_queries:
+            pending = self.client.get(self.result)
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/exams/result.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/exams/result.html')
+        self.assertTemplateUsed(pending, 'frontend_v1/calm/exams/result.html')
+        self.assertContains(pending, 'data-calm-page="exam-result"')
+        self.assertContains(pending, 'Ustoz tekshiruvi kutilmoqda')
+        self.assertNotContains(pending, 'd2-result-score')
+        self.assertNotContains(pending, 'SECRET')
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        set_flag('platform_calm_v1', enabled=False, reason='K6 byte rollback')
+        rollback = self.client.get(self.result)
+        csrf = rb'name="csrfmiddlewaretoken" value="[^"]+"'
+        self.assertEqual(re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', rollback.content),
+                         re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', baseline.content))
+
+        attempt.finalize_review(reviewed_by=self.teacher)
+        set_flag('platform_calm_v1', enabled=True, reason='K6 reviewed state')
+        reviewed = self.client.get(self.result)
+        self.assertContains(reviewed, 'd2-result-score')
+        self.assertContains(reviewed, 'Bo‘limlar')
+        self.assertContains(reviewed, self.section.title)
+        self.assertContains(reviewed, 'SECRET section feedback')
+        self.assertContains(reviewed, 'SECRET draft notes')
+        self.assertContains(reviewed, 'SECRET answer feedback')
+        self.assertContains(reviewed, reverse('course_detail', args=[self.course.pk]))
+        self.assertContains(reviewed, reverse('certificates'))
+
+        certificate, _ = Certificate.objects.get_or_create(
+            student=self.student,
+            course=self.course,
+            defaults={'final_score': Decimal('72.50'), 'certificate_id': 'K6-CERT'},
+        )
+        with_certificate = self.client.get(self.result)
+        self.assertContains(with_certificate, reverse('certificate_detail', args=[certificate.certificate_id]))
+        self.assertContains(with_certificate, 'Sertifikatni ko‘rish')
+
     def test_no_attempt_created_by_get_head_refresh_or_query(self):
         for method, url in [('get', self.center), ('head', self.center), ('get', self.center + '?start=1&exam=1'), ('get', self.detail)]:
             self.assertEqual(getattr(self.client, method)(url).status_code, 200)
