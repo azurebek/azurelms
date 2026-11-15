@@ -72,6 +72,11 @@
 .s-calm .d2-lesson-head__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--az-space-5); }
 .s-calm .d2-lesson-head h1 { margin-top: var(--az-space-1); font-size: var(--az-text-2xl); font-weight: 600; line-height: 1.2; }
 .s-calm .d2-lesson-head p:not(.d2-kicker) { margin-top: var(--az-space-2); color: var(--az-muted); }
+.s-calm .d2-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--az-space-1); margin-bottom: var(--az-space-6); border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-steps a { display: grid; min-height: 3.75rem; align-content: center; gap: var(--az-space-1); padding-inline: var(--az-space-2); border-bottom: 2px solid transparent; color: var(--az-muted); }
+.s-calm .d2-steps a[aria-current="page"] { border-bottom-color: var(--az-action); color: var(--az-text); }
+.s-calm .d2-steps span { color: var(--az-faint); font-size: var(--az-text-xs); font-variant-numeric: tabular-nums; }
+.s-calm .d2-steps strong { font-size: var(--az-text-md); font-weight: 500; }
 .s-calm .d2-tabs { display: flex; flex-wrap: wrap; gap: 0 var(--az-space-6); margin-bottom: var(--az-space-6); border-bottom: 1px solid var(--az-border); }
 .s-calm .d2-tabs a { display: inline-flex; min-height: var(--az-control); align-items: center; padding-top: .125rem; border-bottom: 2px solid transparent; color: var(--az-muted); font-size: var(--az-text-sm); font-weight: 500; }
 .s-calm .d2-tabs a[aria-current="page"] { border-bottom-color: var(--az-action); color: var(--az-text); }
@@ -84,9 +89,12 @@
 .s-calm .d2-completion { border-top: 1px solid var(--az-border); padding-top: var(--az-space-5); }
 .s-calm .d2-completion > p { color: var(--az-muted); font-size: var(--az-text-sm); }
 .s-calm .d2-completion form { margin-top: var(--az-space-4); }
+.s-calm .d2-lesson-nav { justify-content: space-between; }
 .s-calm .d2-outline { position: sticky; top: var(--az-space-6); }
-.s-calm .d2-outline__head { display: flex; align-items: center; justify-content: space-between; gap: var(--az-space-3); margin-bottom: var(--az-space-3); }
-.s-calm .d2-outline__head h2 { margin: 0; font-size: var(--az-text-md); }
+.s-calm .d2-outline > summary { display: flex; min-height: var(--az-control); align-items: center; justify-content: space-between; gap: var(--az-space-3); cursor: pointer; list-style: none; }
+.s-calm .d2-outline > summary::-webkit-details-marker { display: none; }
+.s-calm .d2-outline > summary strong { font-size: var(--az-text-md); font-weight: 600; }
+.s-calm .d2-outline__body { margin-top: var(--az-space-4); }
 .s-calm .d2-outline h3 { margin-top: var(--az-space-5); color: var(--az-faint); font-size: var(--az-text-sm); font-weight: 500; }
 .s-calm .d2-outline .p-outline { list-style: none; padding: 0; }
 .s-calm .d2-outline .c-step { padding-block: var(--az-space-3); }
@@ -94,6 +102,14 @@
 .s-calm .d2-practice .f-assignment { padding: var(--az-space-6); border-color: var(--az-border); box-shadow: none; }
 .s-calm .d2-practice .f-assignment h2 { font-size: var(--az-text-lg); }
 .s-calm .d2-practice .c-button { border-radius: var(--az-radius-round); }
+.s-calm .d2-side-materials h2 { margin-bottom: var(--az-space-2); color: var(--az-muted); font-size: var(--az-text-sm); font-weight: 500; }
+.s-calm .d2-side-materials ul { border-top: 1px solid var(--az-border); }
+.s-calm .d2-side-materials li { border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-side-materials a { display: flex; min-height: var(--az-control); align-items: center; justify-content: space-between; gap: var(--az-space-3); color: var(--az-text); }
+.s-calm .d2-side-materials a small { color: var(--az-faint); font-size: var(--az-text-sm); }
+.s-calm .d2-ai-help { background: var(--az-side); }
+.s-calm .d2-ai-help p { margin-bottom: var(--az-space-4); color: var(--az-muted); font-size: var(--az-text-sm); }
+.s-calm .d2-ai-help .c-button { width: 100%; }
 
 /* Lists, notifications, library and messenger inherit their proven behavior. */
 .s-calm .d2-records-body .s-calm-main > .p-page-heading, .s-calm .d2-records-body .s-calm-main > .f-records-stack { width: min(100%, 54rem); margin-inline: auto; }

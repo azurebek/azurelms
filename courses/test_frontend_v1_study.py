@@ -2,7 +2,9 @@
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -214,6 +216,44 @@ class FrontendStudyTests(TestCase):
         self.assertIn('no-store', response['Cache-Control'])
         self.client.force_login(self.other)
         self.assertEqual(self.client.get(self.lesson_url).status_code, 302)
+
+    def test_calm_lesson_follows_k3_without_new_queries_or_form_changes(self):
+        material = self.material()
+        Assignment.objects.create(lesson=self.lesson, title='Real assignment')
+        self.enable()
+        self.client.force_login(self.student)
+
+        set_flag('platform_calm_v1', enabled=False, reason='K3 query baseline')
+        self.client.get(self.lesson_url, {'cohort': self.cohort.pk, 'tab': 'text'})
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(self.lesson_url, {'cohort': self.cohort.pk, 'tab': 'text'})
+
+        set_flag('platform_calm_v1', enabled=True, reason='K3 sketch regression')
+        self.client.get(self.lesson_url, {'cohort': self.cohort.pk, 'tab': 'text'})
+        with CaptureQueriesContext(connection) as calm_queries:
+            calm = self.client.get(self.lesson_url, {'cohort': self.cohort.pk, 'tab': 'text'})
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/lesson.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/lesson.html')
+        self.assertTemplateUsed(calm, 'frontend_v1/calm/lesson.html')
+        self.assertContains(calm, 'data-calm-page="lesson"')
+        self.assertContains(calm, f'Darslarim / {self.course.title}')
+        self.assertContains(calm, f'1-dars: {self.lesson.title}')
+        self.assertContains(calm, f'{self.cohort.name} · {self.module.title}')
+        self.assertContains(calm, 'class="d2-steps"')
+        for tab in ('text', 'homework', 'materials'):
+            self.assertContains(calm, f'?cohort={self.cohort.pk}&amp;tab={tab}')
+        self.assertContains(calm, 'method="post"')
+        self.assertContains(calm, f'action="{reverse("lesson_completion", args=[self.course.pk, self.lesson.pk])}?cohort={self.cohort.pk}"')
+        self.assertContains(calm, 'name="tab" value="text"')
+        self.assertContains(calm, 'name="action" value="set"')
+        self.assertContains(calm, reverse('library:material_file', args=[material.pk]))
+        self.assertContains(calm, f'href="{reverse("messenger:ai")}?lesson={self.lesson.pk}"')
+        self.assertContains(calm, '<details class="d2-panel d2-outline">')
+        self.assertContains(calm, 'Keyingi dars:')
+        self.assertContains(calm, 'tasdiqlanmaguncha')
+        self.assertNotContains(calm, f'href="{reverse("lesson_detail", args=[self.course.pk, self.second.pk])}?cohort={self.cohort.pk}">Keyingi:')
+        self.assertEqual(len(calm_queries), len(baseline_queries))
 
     def test_empty_content_invalid_tab_and_video(self):
         self.enable()

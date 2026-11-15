@@ -56,6 +56,17 @@ test('messenger, AI, notifications and practice preserve their canonical parents
   assert.match(read('practice_quizzes.html'), /include "frontend_v1\/practice_quizzes\.html"/);
 });
 
+test('lesson follows the K3 numbered steps content actions and aside order', () => {
+  const lesson = read('lesson.html');
+  assert.match(lesson, /Darslarim \/ \{\{ course\.title \}\}[\s\S]*\{\{ lesson_position \}\}-dars: \{\{ lesson\.title \}\}/);
+  assert.match(lesson, /d2-steps[\s\S]*forloop\.counter\|stringformat:"02d"[\s\S]*section\.label/);
+  assert.match(lesson, /name="tab"[\s\S]*name="action"[\s\S]*d2-lesson-nav/);
+  assert.match(lesson, /d2-side-materials[\s\S]*d2-ai-help[\s\S]*<details class="d2-panel d2-outline"/);
+  assert.match(lesson, /lesson\.content\|safe/);
+  assert.match(lesson, /data-practice-scope[\s\S]*data-practice-lesson/);
+  assert.match(lesson, /allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen/);
+});
+
 test('daily CALM asset stays inside the internal page budget', () => {
   const bytes = gzipSync(Buffer.from(css), {level: 9}).length;
   assert.ok(bytes <= 4300, `calm-pages.css is ${bytes} gzip bytes`);
