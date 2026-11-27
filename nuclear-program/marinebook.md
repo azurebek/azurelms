@@ -16,6 +16,20 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-11-27 [Codex]: DESIGN-02 / K9 — ochiq bosh sahifa eskizga moslandi
+
+Landing CALM uchun alohida shablon oldi. Kirish qismi haqiqiy matn va mavjud media bilan, qadamlar chiziqli
+ustunlarda, kurslar esa yassi qatorlarda ko‘rinadi. Amaldagi tariflar o‘z sahifasida ochiladi. Daraja filtri,
+tasdiqlangan raqamlar va fikrlar, Journal va Turkiyada o‘qish mavjud proyeksiyadan chiqadi.
+
+- Branch: `codex/design-02-cards-2`; K9: `8d85bd0`.
+- Test: `node --test tests/frontend_v1/*.test.mjs` 245/245. `manage.py test frontend.test_public_editorial
+  frontend.test_public_content frontend.test_public_a11y --noinput` 52/52. `manage.py check` va
+  `git diff --check` toza. CALM yoqilganda so‘rov soni o‘zgarmadi, o‘chiq editorial javob baytlari teng.
+- Brauzer: 1280/390px eskiz bilan solishtirildi, 320px ham tekshirildi. Gorizontal toshish va console xatolari
+  yo‘q. Kurslar tugmasi ichki bo‘limga, tariflar tugmasi `/pricing/` ga olib bordi.
+- Davomi: owner lokal `http://localhost:8000/` sahifasini mehmon sifatida ko‘radi. Keyingi karta Katalog.
+
 ## 2026-11-15 [Codex]: DESIGN-02 — T1 va K5–K8 ish kartalari yakunlandi
 
 To‘lovlar tuzatishi, imtihonlar ro‘yxati, imtihon natijasi va chek holati eskizdagi sokin bir ustunli oqimga
