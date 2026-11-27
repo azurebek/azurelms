@@ -15,6 +15,7 @@ from django.urls import reverse
 
 from aicontrol.models import FeatureFlag
 from core.flags import flags_enabled
+from frontend.a11y_probe import missing_fragment_targets, probe
 from frontend.models import LegalPage, SiteSettings
 from frontend.public_content import CALM, EDITORIAL, LEGACY, V1, current_renderer
 from frontend.public_v1 import public_template_names
@@ -23,6 +24,7 @@ from frontend import test_public_v1 as v1_world
 
 EDITORIAL_BASE = "frontend_v1/editorial/base.html"
 CALM_PUBLIC_BASE = "frontend_v1/calm/public/base.html"
+CALM_LANDING = "frontend_v1/calm/index.html"
 # Editorial nusxasi bor sahifalar (PE3+ har kesimda to'ldiradi); qolganlari hozirgi V1 shablonida.
 PORTED = {
     "index.html",
@@ -89,13 +91,14 @@ class RendererChoiceTests(TestCase):
             "frontend_v1/calm/index.html", "frontend_v1/editorial/index.html", "frontend_v1/public/index.html",
         ])
 
-    def test_calm_flag_uses_the_quiet_public_frame_and_canonical_editorial_page(self):
+    def test_calm_flag_selects_the_dedicated_landing_in_the_quiet_public_frame(self):
         set_flags(v1=True, editorial=False, calm=True)
         response = self.client.get(reverse("home"))
-        self.assertTemplateUsed(response, "frontend_v1/editorial/index.html")
+        self.assertTemplateUsed(response, CALM_LANDING)
+        self.assertTemplateNotUsed(response, "frontend_v1/editorial/index.html")
         self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
         self.assertContains(response, 'class="s-calm s-editorial d2-public"')
-        self.assertContains(response, 'class="d2-public-body"')
+        self.assertContains(response, 'class="d2-public-body d2-landing-body"')
         self.assertContains(response, "/static/frontend_v1/css/calm.css")
         self.assertContains(response, "/static/frontend_v1/css/calm-public.css")
         self.assertNotContains(response, "/static/frontend_v1/css/public-editorial.css")
@@ -156,7 +159,7 @@ class EditorialFrameTests(TestCase):
             with self.subTest(name=name):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)
-                self.assertTemplateUsed(response, "frontend_v1/editorial/" + template)
+                self.assertTemplateUsed(response, CALM_LANDING if name == "home" else "frontend_v1/editorial/" + template)
                 self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
                 self.assertContains(response, 'class="s-calm s-editorial d2-public"')
                 self.assertContains(response, "/static/frontend_v1/css/calm-public.css")
@@ -261,6 +264,53 @@ class EditorialHomeAboutTests(TestCase):
             counts.append(total)
         self.assertEqual(counts[0], counts[1], "maqola/universitet soniga qarab so'rov ko'paymasin")
         self.assertLessEqual(counts[1], EDITORIAL_HOME_BUDGET, counts)
+
+    def test_calm_landing_uses_real_content_and_keeps_editorial_query_count(self):
+        from courses.models import Course
+        from frontend.models import LandingPage, Statistic
+        from frontend.test_public_claims import approve_for_test
+
+        page = LandingPage.load()
+        page.hero_title_start = "Egasi yozgan sarlavha"
+        page.hero_image = ""
+        page.hero_video = ""
+        page.save()
+        SiteSettings.load()
+        SiteSettings.objects.update(telegram_url="https://t.me/azurelms")
+        course = Course.objects.create(title="Sinov kursi", level="beginner")
+        Course.objects.create(title="Yashirin kurs", level="beginner", is_active=False)
+        approve_for_test(Statistic.objects.create(value="31", label="Tasdiqlangan raqam"))
+        Statistic.objects.create(value="999", label="Dalilsiz raqam")
+        self.journal_and_sit(2)
+
+        home = reverse("home")
+        set_flags(v1=True, editorial=True, calm=False)
+        baseline, baseline_queries = self.count(home)
+        set_flags(v1=True, editorial=True, calm=True)
+        response, calm_queries = self.count(home)
+        self.assertEqual(calm_queries, baseline_queries)
+        self.assertTemplateUsed(response, CALM_LANDING)
+        self.assertTemplateNotUsed(baseline, CALM_LANDING)
+        for content in (
+            'data-calm-page="landing"', "Egasi yozgan sarlavha", 'class="p-public-card-grid d2-landing-steps"',
+            "Sinov kursi", reverse("course_detail", args=[course.pk]), reverse("subscriptions:pricing"),
+            'href="#kurslar"', 'id="kurslar"', 'name="level"', 'href="https://t.me/azurelms"',
+            "Tasdiqlangan raqam", "Maqola 0", "Universitet 0",
+        ):
+            self.assertContains(response, content)
+        for content in ("p-public-feature__media", "Yashirin kurs", "Dalilsiz raqam"):
+            self.assertNotContains(response, content)
+        html = response.content.decode()
+        self.assertLess(html.index('id="hero-title"'), html.index('id="how-title"'))
+        self.assertLess(html.index('id="how-title"'), html.index('id="courses-title"'))
+        self.assertEqual(probe(html), [])
+        self.assertEqual(missing_fragment_targets(html), [])
+
+        SiteSettings.objects.update(telegram_url="javascript:invalid()")
+        self.assertNotContains(self.client.get(home), "javascript:invalid()")
+        SiteSettings.objects.update(telegram_url="https://t.me/azurelms")
+        set_flags(v1=True, editorial=True, calm=False)
+        self.assertEqual(self.client.get(home).content, baseline.content)
 
     def test_home_draws_owner_content_and_only_verified_or_consented_claims(self):
         from courses.models import Course

@@ -90,9 +90,10 @@ boshlang.
 | AdminOquvchilar, AdminOquvchi, AdminCheklar, AdminTariflar, Guruhlar (admin), Menyu (admin) | Tayyor | 2026-11-12…15, `claude/design-02-fidelity` |
 | AdminBosh, AdminKurslar | Tuzilish yaqin | AdminBosh: "N ta chek kutmoqda" kartasi va "Bugungi darslar" — ma'lumot yo'q (DASHBOARD-01) |
 | K1–K4: Main, Kurs, Dars, Tolov | Tayyor | Codex, 2026-11-15, `codex/design-02-cards` (`d8d1711`…`fe97b65`); Dars ko'rinishi owner ko'rigida |
-| T1, K5–K8: Imtihonlar, Natija, Chek, Profil | Karta tayyor | o'quvchining natija va to'lov yo'li |
+| T1, K5–K8: Imtihonlar, Natija, Chek, Profil | Lokal tekshiruvdan o'tdi | `codex/design-02-cards-2`, `e45101f`…`bea8df5`; K8 mos, kod o'zgarmadi |
+| K9: Landing | Lokal tekshiruvdan o'tdi | `codex/design-02-cards-2`, owner ko‘rigi ochiq |
 | Mashqlar, Kutubxona | Sahifa yo'q | dars ichida; karta yozilmaydi |
-| Qolganlar | Karta yozilmagan | navbat: Landing, Katalog, KursTafsilot, Kirish, Sertifikatlar, Davomat, Sozlamalar, ustoz sahifalari |
+| Qolganlar | Karta yozilmagan | navbat: Katalog, KursTafsilot, Kirish, Sertifikatlar, Davomat, Sozlamalar, ustoz sahifalari |
 
 ## 6. Kartalar
 
@@ -302,6 +303,23 @@ boshlang.
   yo'q bo'lsa).
 - **Tegilmaydi:** chiqish formasi (`logout`, POST, CSRF), ustoz uchun shartlar (`teacher_cohorts`,
   `teacher_grading`).
+
+### K9 — Ochiq bosh sahifa (`Landing.dc.html`)
+
+- **Haqiqiy:** `/` mehmonlar uchun. CALM ramkasida hozir editorial `index.html` ishlaydi.
+- **Qilinadi:** `calm/index.html` alohida shablon. Kirish matni va amallar chapda, owner yuklagan video yoki rasm
+  o‘ngda; media yo‘q bo‘lsa bo‘sh karta chiqmaydi. Amallar: amaldagi tariflar sahifasi va shu sahifadagi kurslar
+  bo‘limi. Sozlangan va navigatsiya tekshiruvidan o‘tgan Telegram havolasi ko‘rsatiladi.
+  `Qanday ishlaydi` mavjud qadamlarni chiziqli ustunlarda, `Kurslar` mavjud nom, daraja va dars sonini yassi
+  qatorlarda chizadi. Kurs tafsiloti tugmasi o‘ngda, telefonda pastda. Yakunda mavjud CTA saqlanadi.
+- **Tegilmaydi:** mehmon chegarasi, owner matnlari, daraja filtri (`GET`, `level`), tasdiqlangan raqamlar va fikrlar,
+  Journal, Turkiyada o‘qish, Biz haqimizda, navigatsiya va footer. Shablon mavjud kontekst bilan ishlaydi.
+- **Farqlar:** tilga oid dars parchasi, o‘xshash so‘zlar va kabinet namunalari uchun Landing proyeksiyasida
+  tasdiqlangan kontent yo‘q. Narx kartalari uchun tariflar ro‘yxati kontekstda yo‘q, ularni amaldagi tariflar
+  sahifasi ko‘rsatadi. Owner belgilagan qadam va kurslar soni eskizdagi namuna soniga cheklanmaydi.
+  Telefonda ro‘yxatdan o‘tish umumiy CALM menyusida. Yakuniy CTA umumiy footer oldida qoladi.
+- **Test:** `frontend.test_public_editorial`, `frontend.test_public_content` va `frontend.test_public_a11y`.
+  CALM yoqilgan va o‘chiq javoblar, so‘rov soni, amallar, bo‘sh holat va telefon kengligi tekshiriladi.
 
 ### Sahifasi yo'q eskizlar
 

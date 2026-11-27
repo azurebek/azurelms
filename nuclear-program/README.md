@@ -30,6 +30,9 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 | AWS | **Oxirgi hujjatlashtirilgan reliz — 2026-09-26 R2, `8bb6b95`**, o‘sha tekshiruvda 19 ta V1 renderer flagi ON. Oktabrdagi B2 ishlarining serverga chiqarilgani shu dalildan kelib chiqmaydi. | [R2 reliz qaydi](frontend-v1/R2-READY-V1-AWS.md), [deploy yo‘riqnomasi](../deploy/README.md) |
 | Dizayn prototipi va haqiqiy ilova | DESIGN-01 ustaxonasi va uning dalillari bor; haqiqiy Django backoffice dizayn oqimi alohida qurilgan. Prototip, kodga ko‘chirish, lokal test va owner qabuli turli holatlar. | [Frontend indeksi](frontend-v1/README.md), [ko‘chirish ledgeri](frontend-v1/PORT-LEDGER.md), [DC6 qabuli](frontend-v1/DESIGN-01-DC6-ACCEPTANCE.md) |
 
+**DESIGN-02 eskiz mosligi (2026-11-27).** K1–K8, T1 va K9 (ochiq bosh sahifa) lokal branchda yakunlandi.
+K9 uchun owner ko‘rigi ochiq. Navbatda Katalog va Kurs tafsiloti. [Ish kartalari](frontend-v1/DESIGN-02-ISH-KARTALARI.md).
+
 Bu hujjat yangilanishida server holati qayta kuzatilmadi, deploy bajarilmadi.
 
 ## Uch asosiy ishni qayerdan boshlash kerak?
