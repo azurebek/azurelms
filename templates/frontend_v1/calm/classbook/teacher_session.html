@@ -2,3 +2,26 @@
 {% block frame_class %}d2-focus-shell{% endblock %}
 {% block body_class %}{{ block.super }} d2-teacher-body d2-classbook-body d2-classbook-live-body{% endblock %}
 {% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block live_heading %}{% if session.status == 'open' %}{{ session.lesson.title }}{% elif session.status == 'closed' %}Dars yakunlandi{% else %}{{ session.get_status_display }}{% endif %}{% endblock %}
+{% block live_intro %}{% if session.status != 'open' %}{{ session.lesson.title }} · {% endif %}{{ session.cohort.name }} · {{ session.started_at|date:'d.m.Y H:i' }}{% endblock %}
+{% block live_back %}<a class="c-text-link" href="{% url 'classbook:playbook_edit' session.cohort_id session.lesson_id %}">‹ Dars rejasiga qaytish</a>{% endblock %}
+{% block live_layout %}
+<div class="f-classbook-grid d2-live-workspace">
+  <div class="f-classbook-stack">
+    {% if session.status == 'open' and focus_activity %}
+      <section class="c-card p-panel f-classbook-stack" aria-labelledby="live-focus-title">
+        <div class="c-section-title"><p class="c-caption">{% if current_activity %}Joriy mashq{% else %}Navbatdagi mashq{% endif %} · {{ focus_activity.order }}</p>{% if current_activity.closes_at %}<time class="c-caption" datetime="{{ current_activity.closes_at|date:'c' }}">Javob muddati: {{ current_activity.closes_at|date:'H:i:s' }}</time>{% endif %}</div>
+        <h2 id="live-focus-title">{{ focus_activity.snapshot.title }}</h2>
+        <p class="p-preserve-text">{{ focus_activity.snapshot.prompt }}</p>
+        {% include "frontend_v1/classbook/teacher_activity_controls.html" with activity=focus_activity %}
+      </section>
+    {% endif %}
+    {% include "frontend_v1/classbook/teacher_session_steps.html" %}
+    {% include "frontend_v1/classbook/teacher_session_finish.html" %}
+  </div>
+  <div class="f-classbook-stack">
+    {% include "frontend_v1/classbook/teacher_session_status.html" %}
+    {% include "frontend_v1/classbook/teacher_session_ranking.html" %}
+  </div>
+</div>
+{% endblock %}

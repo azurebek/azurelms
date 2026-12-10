@@ -83,6 +83,19 @@ class LiveV1Tests(ClassbookFixtureMixin, TestCase):
         self.assertTemplateUsed(response, 'frontend_v1/classbook/teacher_session.html')
         self.assertNotContains(response, 'frontend_v1/css/calm-teacher.css')
 
+    def test_calm_live_focus_reuses_the_single_activity_action(self):
+        set_flag('platform_calm_v1', enabled=True, reason='Teacher sketch live focus')
+        response = self.client.get(self.url('teacher_session', self.session.pk))
+        self.assertContains(response, 'Navbatdagi mashq')
+        self.assertContains(response, self.exercise.prompt)
+        self.assertContains(response, reverse('classbook:activity_open', args=[self.activity.pk]), count=1)
+        self.open()
+        response = self.client.get(self.url('teacher_session', self.session.pk))
+        self.assertContains(response, 'Joriy mashq')
+        self.assertContains(response, 'Javob muddati')
+        self.assertContains(response, reverse('classbook:activity_close', args=[self.activity.pk]), count=1)
+        self.assertNotContains(response, 'answer_key')
+
     def test_scope_and_get_no_write(self):
         for name, pk in [('teacher_session', self.session.pk), ('teacher_activity_result', self.activity.pk), ('live_home', None)]:
             self.client.get(self.url(name, pk)); self.client.head(self.url(name, pk))

@@ -82,6 +82,21 @@ class PreparationV1Tests(ClassbookFixtureMixin, TestCase):
         self.assertEqual(TelegramLessonSession.objects.count(), 0)
         self.assertEqual(TelegramGroupDelivery.objects.count(), 0)
 
+    def test_calm_bank_filters_and_editor_preserve_scoped_preparation(self):
+        set_flag('platform_calm_v1', enabled=True, reason='Teacher sketch Classbook')
+        url = reverse('classbook:exercise_list')
+        matched = self.client.get(url, {'q': 'shahri', 'kind': self.exercise.kind, 'course': self.course.pk})
+        self.assertContains(matched, 'data-calm-page="teacher-exercise-bank"')
+        self.assertEqual(list(matched.context['exercises']), [self.exercise])
+        self.assertEqual(list(self.client.get(url, {'kind': 'poll'}).context['exercises']), [])
+        editor = self.client.get(self.edit_url)
+        self.assertContains(editor, 'data-exercise-preview')
+        self.assertContains(editor, 'name="creation_key"')
+        plan = self.client.get(self.play_url)
+        content = plan.content.decode()
+        self.assertLess(content.index('Mashqlar ketma-ketligi'), content.index('Telegram guruhiga boradigan xabarlar'))
+        self.assertContains(plan, 'name="confirm_scope"')
+
     def test_unknown_teacher_student_anonymous_and_foreign_ids(self):
         for user in (self.other_teacher, self.student, self.outsider):
             self.client.force_login(user)

@@ -1,0 +1,17 @@
+<form method="post" class="c-card p-panel f-classbook-form" data-library-form{% if form.is_bound %} data-library-unsaved{% endif %}>
+{% include 'frontend_v1/classbook/guard.html' with token=revision %}<input type="hidden" name="action" value="save"><h2>Dars oqimi</h2>
+{% include 'frontend_v1/classbook/errors.html' %}
+{% if platform_calm_v1 %}
+  <h3>Telegram guruhiga boradigan xabarlar</h3>
+  <details class="d2-teacher-filter-toggle"{% if form.is_bound and form.errors %} open{% endif %}><summary>Kirish xabari</summary>{% include 'frontend_v1/classbook/field.html' with field=form.opening_message %}</details>
+  <details class="d2-teacher-filter-toggle"{% if form.is_bound and form.errors %} open{% endif %}><summary>Material xabari</summary>{% include 'frontend_v1/classbook/field.html' with field=form.materials_message %}</details>
+  <details class="d2-teacher-filter-toggle"{% if form.is_bound and form.errors %} open{% endif %}><summary>Uyga vazifa xabari</summary>{% include 'frontend_v1/classbook/field.html' with field=form.homework_message %}</details>
+  <h3>Dars qoidalari</h3>
+  {% include 'frontend_v1/classbook/field.html' with field=form.status %}
+  {% include 'frontend_v1/classbook/field.html' with field=form.late_after_minutes %}
+  {% include 'frontend_v1/classbook/field.html' with field=form.auto_release_lesson %}
+  {% include 'frontend_v1/classbook/field.html' with field=form.announce_names %}
+{% else %}{% for field in form %}{% include 'frontend_v1/classbook/field.html' %}{% endfor %}{% endif %}
+<label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>Aynan {{ cohort.name }} guruhining shu dars sozlamalarini saqlashni tasdiqlayman.</span></label>
+<button class="c-button c-button--primary" type="submit"{% if conflict %} disabled{% endif %}>Sozlamalarni saqlash</button>
+</form>

@@ -1,3 +1,18 @@
 {% extends "frontend_v1/classbook/playbook_form.html" %}
 {% block body_class %}{{ block.super }} d2-teacher-body d2-classbook-body d2-classbook-editor-body d2-classbook-playbook-body{% endblock %}
 {% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block heading %}Jonli dars{% endblock %}
+{% block intro %}{% endblock %}
+{% block heading_action %}{% endblock %}
+{% block classbook_body %}
+<div class="f-classbook-stack" data-calm-page="teacher-playbook">
+  <nav class="d2-classbook-tabs" aria-label="Jonli dars bo‘limi"><a aria-current="page" href="{% url 'classbook:teacher_home' %}">Dars rejasi</a><a href="{% url 'classbook:exercise_list' %}?course={{ cohort.course_id }}">Mashqlar banki</a></nav>
+  <header><p class="c-caption">{{ cohort.name }} · {{ cohort.course.title }}</p><h2 class="d2-teacher-scope">{{ lesson.title }}</h2>
+    {% if cohort.telegram_chat_id %}<p class="c-caption">Telegram guruhi bog‘langan{% if cohort.telegram_chat_title %}: {{ cohort.telegram_chat_title }}{% endif %}.</p>{% else %}<p class="c-alert c-alert--info">Telegram guruhi bog‘lanmagan. Rejani tayyorlash mumkin; darsni boshlash uchun guruhni bog‘lang.</p>{% endif %}
+  </header>
+  {% if not playbook.pk %}<p class="c-caption">Mashqlar qo‘shish uchun avval dars sozlamalarini saqlang.</p>{% endif %}
+  {% include "frontend_v1/classbook/playbook_steps.html" %}
+  {% include "frontend_v1/classbook/playbook_settings.html" %}
+  {% include "frontend_v1/classbook/playbook_start.html" %}
+</div>
+{% endblock %}

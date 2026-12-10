@@ -1,3 +1,27 @@
 {% extends "frontend_v1/classbook/exercise_form.html" %}
+{% block frame_class %}d2-focus-shell{% endblock %}
 {% block body_class %}{{ block.super }} d2-teacher-body d2-classbook-body d2-classbook-editor-body d2-classbook-exercise-editor-body{% endblock %}
 {% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block classbook_header %}
+<header class="d2-teacher-page d2-teacher-focus"><a class="c-text-link" href="{% url 'classbook:exercise_list' %}{% if exercise %}?course={{ exercise.course_id }}{% endif %}">‹ Mashqlar banki</a><div class="d2-editor-actions"><a class="c-button c-button--secondary" href="#exercise-text-preview" data-exercise-preview-link>Ko‘rish</a><button class="c-button c-button--primary" form="classbook-exercise-form" type="submit"{% if conflict %} disabled{% endif %}>Saqlash</button></div></header>
+<div class="p-page-heading"><div><h1>{% if exercise %}Mashqni tahrirlash{% else %}Yangi mashq{% endif %}</h1><p class="c-lead">Javob kaliti o‘quvchi ekraniga yuborilmaydi. O‘zgarishlar boshlangan darsga ta’sir qilmaydi.</p></div></div>
+{% endblock %}
+{% block exercise_fields %}
+<div class="f-classbook-stack" data-calm-page="teacher-exercise-editor">
+  <section class="d2-teacher-review-section f-classbook-stack"><h2>Mashq ma’lumotlari</h2>
+    <div class="f-classbook-grid">{% include 'frontend_v1/classbook/field.html' with field=form.course %}{% include 'frontend_v1/classbook/field.html' with field=form.lesson %}</div>
+    <div class="f-classbook-grid">{% include 'frontend_v1/classbook/field.html' with field=form.title %}{% include 'frontend_v1/classbook/field.html' with field=form.kind %}</div>
+  </section>
+  <section class="d2-teacher-review-section f-classbook-stack"><h2>Savol va javob</h2>
+    {% include 'frontend_v1/classbook/field.html' with field=form.prompt %}
+    {% include 'frontend_v1/classbook/field.html' with field=form.instructions %}
+    <details class="d2-teacher-preview" id="exercise-text-preview"><summary>Mashq matnini ko‘rish</summary><p class="p-preserve-text" data-exercise-preview>{{ form.prompt.value|default_if_none:'' }}</p></details>
+    <div>{% include 'frontend_v1/classbook/field.html' with field=form.definition %}<p class="c-caption" id="definitionHelp"></p></div>
+    {% include 'frontend_v1/classbook/field.html' with field=form.explanation %}
+  </section>
+  <section class="d2-teacher-review-section f-classbook-stack"><h2>Media, vaqt va ball</h2>
+    <div class="f-classbook-grid">{% include 'frontend_v1/classbook/field.html' with field=form.media %}{% include 'frontend_v1/classbook/field.html' with field=form.media_kind %}</div>
+    <div class="f-classbook-numbers">{% include 'frontend_v1/classbook/field.html' with field=form.time_limit_seconds %}{% include 'frontend_v1/classbook/field.html' with field=form.max_points %}{% include 'frontend_v1/classbook/field.html' with field=form.speed_bonus_percent %}</div>
+  </section>
+</div>
+{% endblock %}

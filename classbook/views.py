@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db import transaction
-from django.db.models import Count, Max
+from django.db.models import Count, Max, Q
 from django.db.models.fields.files import FieldFile
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,6 +22,7 @@ from cohorts.models import Enrollment, enrollment_active_access_q
 from core.access import teacher_cohort_queryset, teacher_course_queryset
 from core.private_media_views import serve_private_file
 from courses.models import Lesson
+from courses.submission_service import _positive_id
 
 from .access import active_enrollment_for, can_join_session, can_manage_cohort
 from . import frontend_v1 as v1
@@ -116,11 +117,24 @@ def teacher_home(request):
 @user_passes_test(_is_teacher)
 def exercise_list(request):
     context = _teacher_context(request.user)
-    context["exercises"] = (
+    exercises = (
         Exercise.objects.filter(course__in=context["teacher_courses"])
         .select_related("course", "lesson")
-        .order_by("course__title", "-updated_at")
+        .order_by("course__title", "-updated_at", "-pk")
     )
+    query = (request.GET.get("q") or "").strip()[:150]
+    course_id = _positive_id(request.GET.get("course"))
+    kinds = Exercise.KIND_CHOICES
+    kind = request.GET.get("kind")
+    if kind not in dict(kinds):
+        kind = ""
+    if query:
+        exercises = exercises.filter(Q(title__icontains=query) | Q(prompt__icontains=query))
+    if course_id:
+        exercises = exercises.filter(course_id=course_id)
+    if kind:
+        exercises = exercises.filter(kind=kind)
+    context.update(exercises=exercises, bank_query=query, bank_course=course_id, bank_kind=kind, bank_kinds=kinds)
     return v1.render_page(request, "exercise_list", context)
 
 
@@ -379,9 +393,12 @@ def teacher_session(request, session_id):
         state = live_v1.session_revision(request.user, session)
         context['session_revision'] = state
         context['finish_revision'] = live_v1.action_revision(request.user, session, 'finish', state)
+        focus = context['current_activity'] or context['next_activity']
         for activity in context['activities']:
             activity.open_revision = live_v1.action_revision(request.user, session, f'open:{activity.pk}', state)
             activity.close_revision = live_v1.action_revision(request.user, session, f'close:{activity.pk}', state)
+            if focus and activity.pk == focus.pk:
+                context['focus_activity'] = activity
     return live_v1.render_page(request, 'teacher_session', context, teacher=True)
 
 
