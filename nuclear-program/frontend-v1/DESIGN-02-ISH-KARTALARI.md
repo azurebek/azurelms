@@ -94,7 +94,7 @@ boshlang.
 | K9: Landing | Lokal tekshiruvdan o'tdi | `codex/design-02-cards-2`, owner ko‘rigi ochiq |
 | K10–K15: Katalog, Kurs tafsiloti, Kirish, Sertifikatlar, Davomat, Sozlamalar | CALM shablonlari eskizga moslandi | `codex/design-02-cards-2`, owner ko‘rigi ochiq |
 | Mashqlar, Kutubxona | Sahifa yo'q | dars ichida; karta yozilmaydi |
-| Qolganlar | Karta yozilmagan | navbat: ustoz sahifalari |
+| K16–K18: Ustoz maydoni | Eskizga moslandi va lokal tekshiruvdan o‘tdi | `codex/design-02-cards-2`, `72fb755`, `9d73894`, `4a2a0de`; owner ko‘rigi ochiq |
 
 ## 6. Kartalar
 
@@ -365,6 +365,34 @@ boshlang.
 - **Farqlar:** parol Hisob tabida. Maxfiylik, To‘lov va AI repetitor mavjud servis ma’lumotlari va shakllari
   bilan ishlaydi. Eskizdagi alohida demo boshqaruvlari uchun endpoint qo‘shilmagan.
 - **Test:** flag OFF, avatar, profil reviziyasi, parol shakli va sozlama tablari.
+
+### K16 — Ustoz bosh sahifasi va o‘quv jarayoni
+
+- `UstozBosh`, `Guruhlar`, `Guruh`, `UstozOquvchilar`, `UstozKurslar`: ustoz bosh sahifasi, guruh
+  kartalari, guruhdagi o‘quvchilar, dars ruxsati, davomat va kurs kartalari. Guruh bo‘limlari mavjud uchta
+  manzil orqali ochiladi. Yopiq guruhda yozish tugmalari chiqmaydi.
+- **Farqlar:** bosh sahifada haqiqiy ochiq sessiya ko‘rsatiladi; sessiya yo‘q paytda dars rejasi ochiladi.
+  Dars jadvali ko‘rinishi va mavjud bo‘lmagan hisoblar chizilmaydi. O‘quvchilar ism, a’zolik sanasi va
+  oxirgi dars faolligi bo‘yicha saralanadi. Davomat bir darsga amaldagi holat bilan olinadi.
+- **Test:** kurs va guruh ko‘lami, holat filtri, yopiq guruh, kanonik davomat va dars ruxsati.
+
+### K17 — Tekshiruv, vazifa va imtihon
+
+- `Oqituvchi`, `Tekshirish`, `UstozImtihon`: o‘quvchi va ish nomi bo‘yicha yassi navbat, vazifa va
+  javobning ketma-ket o‘qish oqimi, ochiladigan imtihon bo‘limlari va alohida natijani e’lon qilish qismi.
+- **Farqlar:** kurs va holat filtrlari ochiladigan blokda. Topshiriq qarori, XP va tasdiq amaldagi shaklda.
+  Imtihon bo‘limining ochilmasi saqlangan balni ko‘rsatadi. Qoralama mustaqil saqlanadi va e’lon qilishda faqat
+  saqlangan ballar qo‘llanadi.
+- **Test:** navbat va qaytish havolalari, shaxsiy javoblar, qoralama va e’lon qilish shakllari.
+
+### K18 — Ustozning Classbook sahifalari
+
+- `UstozDars`, `UstozMashqlar`, `UstozMashq`: dars rejasi, mashqlar banki, mashq yaratish va tahrirlash,
+  jonli boshqaruv va mashq natijalari. Darsda joriy yoki navbatdagi mashq va haqiqiy javob muddati ko‘rinadi.
+- **Farqlar:** mashq matnini jonli ko‘rish faqat savol matnini chizadi. Variantlar va kalit amaldagi matn
+  sintaksisida saqlanadi. Eskizdagi alohida proyektor ekrani, kodsiz javob konstruktori va uch bosqichli
+  davomat CLASSBOOK-01 uchun ochiq. Telegram jo‘natish tayyorlovdan ajratilgan amaldagi sessiya amallarida.
+- **Test:** bank filtrlari, revision tokenlar, snapshot va javob kaliti maxfiyligi, mashq va sessiya amallari.
 
 ### Sahifasi yo'q eskizlar
 

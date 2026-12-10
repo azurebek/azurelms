@@ -16,6 +16,23 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-10 [Codex]: DESIGN-02 / K16–K18 — ustoz maydoni
+
+Ustoz bosh sahifasi, guruhlar, o‘quvchilar, kurslar, ishlarni tekshirish va Classbook ekranlari eskizga
+moslandi. Jonli darsda joriy mashq, ochish yoki yopish amali va sessiya holati bir ekranda ko‘rinadi.
+Proyektor ekrani, kodsiz javob muharriri va uch bosqichli davomat CLASSBOOK-01 doirasida.
+
+- `codex/design-02-cards-2` branchi. K16 `72fb755`, K17 `9d73894`, K18 `4a2a0de`.
+- `manage.py check --fail-level WARNING` toza. `manage.py test core.test_frontend_v1_directory
+  core.test_frontend_v1_review core.test_frontend_v1_exam_review core.tests.TeacherPanelTests
+  core.tests.TeacherScopeDefaultDenyTests classbook frontend.test_public_route_registry --noinput` —
+  161 muvaffaqiyatli, 9 skip. Ochiq sayt, auth va hisob regressiya to‘plamida 167/167.
+  `node --test tests/frontend_v1/*.test.mjs` — 245/245. `calm-teacher.css` gzip hajmi 2 909 / 3 600 bayt.
+- Lokal sinov bazasida 17 sahifa va holat 1280, 390 va 320px’da tekshirildi. Filtrlar, davomat, darsni ochish,
+  vazifa bahosi, imtihon qoralamasi va e’loni, mashq muharriri hamda jonli sessiya amallari ishladi.
+  `a11y_probe` 17 HTML hujjatida ogohlantirish bermadi. Sinov real Telegram jo‘natmalarisiz bajarildi.
+- Owner ko‘rigi, Telegram Mini App qurilma qabuli (S9) va dizaynning yakuniy S10 qabuli ochiq.
+
 ## 2026-12-10 [Codex]: DESIGN-02 / K10–K15 — olti sahifa eskizga moslandi
 
 Katalog va Kurs tafsiloti alohida CALM shablonlarini oldi. Kirish ixcham auth ramkasi va mavjud Telegram
