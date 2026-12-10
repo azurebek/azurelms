@@ -49,6 +49,10 @@ BUDGETS = {
     ("calm", "auth"): {"css": 14_600, "js": 9_100},
 }
 
+# DESIGN-02 Katalog: maxsus kartalar va filtr qatori uchun alohida CSS;
+# CALM'dagi boshqa ochiq sahifalar 13 500 bayt chegarasida qoladi.
+PAGE_CSS_BUDGETS = {("calm", "courses"): 13_700}
+
 
 def _attr(attrs, name):
     match = ATTR_RE[name].search(attrs)

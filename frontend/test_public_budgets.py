@@ -93,7 +93,8 @@ class AssetBudgetTests(BudgetWorld):
                     self.assertEqual(weight["external"], [])
                     self.assertTrue(weight["paths"])
                     budget = public_budgets.BUDGETS[(renderer, kind)]
-                    self.assertLessEqual(weight["css"], budget["css"], f"CSS {weight['css']} > {budget['css']}")
+                    css_limit = public_budgets.PAGE_CSS_BUDGETS.get((renderer, name), budget["css"])
+                    self.assertLessEqual(weight["css"], css_limit, f"CSS {weight['css']} > {css_limit}")
                     self.assertLessEqual(weight["js"], budget["js"], f"JS {weight['js']} > {budget['js']}")
 
     def test_v1_public_pages_do_not_load_the_app_bundle(self):

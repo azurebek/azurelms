@@ -1,0 +1,40 @@
+{% extends "frontend_v1/calm/public/base.html" %}
+{% load static public_content %}
+{% block public_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-catalog.css' %}">{% endblock %}
+{% block content %}
+<div class="d2-catalog" data-calm-page="catalog">
+  <header class="p-public-heading">
+    <p class="c-eyebrow">KURSLAR KATALOGI</p>
+    <h1>O‘zingizga mos boshlanishni toping</h1>
+    <p class="c-lead">Kurs tarkibi bilan tanishing va keyingi qadamni tanlang.</p>
+  </header>
+  <form class="d2-catalog-filters" action="{% url 'courses' %}" method="get" role="search">
+    <div><label class="c-field__label" for="catalog-q">Qidiruv</label><input class="c-field" id="catalog-q" type="search" name="q" value="{{ search_query }}" maxlength="{{ max_query_chars }}" placeholder="Kurs nomi yoki tavsif"></div>
+    <div><span class="c-field__label" id="catalog-level">Daraja</span><details class="d2-catalog-levels">
+      <summary class="c-field" aria-labelledby="catalog-level catalog-level-summary"><span id="catalog-level-summary">{% if selected_levels %}{{ selected_levels|length }} ta daraja{% else %}Barcha darajalar{% endif %}</span></summary>
+      <fieldset><legend>Darajalarni tanlang</legend>{% for value, label in level_choices %}<label><input type="checkbox" name="level" value="{{ value }}"{% if value in selected_levels %} checked{% endif %}> {{ label }}</label>{% endfor %}</fieldset>
+    </details></div>
+    <div><label class="c-field__label" for="catalog-sort">Tartib</label><select class="c-field" id="catalog-sort" name="sort"><option value="newest"{% if current_sort == 'newest' %} selected{% endif %}>Eng yangi</option><option value="oldest"{% if current_sort == 'oldest' %} selected{% endif %}>Avvalgi</option><option value="popular"{% if current_sort == 'popular' %} selected{% endif %}>Ommabop</option></select></div>
+    <button class="c-button c-button--primary" type="submit">Qo‘llash</button>
+  </form>
+  <p class="c-caption d2-catalog-count" role="status">{% if catalog.is_filtered %}{% if search_query %}Qidiruv: <strong>{{ search_query }}</strong> · {% endif %}{{ page_obj.paginator.count }} ta natija. <a class="c-text-link" href="{% url 'courses' %}">Filtrni tozalash</a>{% else %}{{ page_obj.paginator.count }} ta kurs.{% endif %}</p>
+  <div class="p-public-card-grid">
+    {% for item in courses %}
+      <article class="c-card d2-catalog-card">
+        <a href="{% url 'course_detail' item.pk %}?return_to={{ catalog_return_to|urlencode }}" aria-labelledby="catalog-course-{{ item.pk }}">
+          <div class="d2-catalog-cover{% if item.uses_uploaded_image_cover %} d2-catalog-cover--image{% endif %}">
+            {% if item.uses_uploaded_image_cover %}<img src="{{ item.cover_media_url }}" alt="" loading="lazy" decoding="async">{% else %}<strong>{{ item.get_level_display }}</strong>{% endif %}
+          </div>
+          <div class="d2-catalog-copy">
+            <h2 id="catalog-course-{{ item.pk }}">{{ item.title }}</h2>
+            {% if item.description %}<p class="c-muted">{{ item.description|public_plain|truncatewords:30 }}</p>{% endif %}
+            <div class="d2-catalog-facts"><span class="c-badge c-badge--soft">{{ item.get_level_display }}</span>{% with lessons=item.lessons_count %}{% if lessons %}<span class="c-badge">{{ lessons }} dars</span>{% endif %}{% endwith %}{% if item.instructor %}<span class="c-badge">{{ item.instructor|public_person:"teacher" }}</span>{% endif %}</div>
+            <div class="d2-catalog-offer">{% if item.public_offer.lowest_price is not None %}<span><strong>{{ item.public_offer.lowest_price|public_som }} so‘mdan</strong> / {{ item.public_offer.period_days }} kun</span>{% endif %}<span class="c-muted">{{ item.public_offer.reason_label }}{% if item.public_offer.starts_later %} · keyingi guruh {{ item.public_offer.next_start|date:"d.m.Y" }}{% endif %}</span></div>
+          </div>
+        </a>
+      </article>
+    {% empty %}<div class="c-empty d2-catalog-empty">{% if catalog.is_filtered %}<h2>Bu filtr bo‘yicha kurs yo‘q</h2><p>Boshqa so‘z yoki darajani tanlang.</p><a class="c-button c-button--secondary" href="{% url 'courses' %}">Filtrni tozalash</a>{% else %}<h2>Hozircha kurslar e’lon qilinmagan</h2>{% endif %}</div>{% endfor %}
+  </div>
+  {% include "frontend_v1/public/catalog_pagination.html" %}
+</div>
+{% endblock %}

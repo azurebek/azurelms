@@ -5,6 +5,7 @@ hozirgi V1 shablonidan (sahifama-sahifa ko'chish). Ikkala flag bitta so'rovda o'
 qulflangan ochiq sahifalarga yangi so'rov qo'shilmaydi.
 """
 from unittest.mock import patch
+from urllib.parse import quote
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -159,7 +160,8 @@ class EditorialFrameTests(TestCase):
             with self.subTest(name=name):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)
-                self.assertTemplateUsed(response, CALM_LANDING if name == "home" else "frontend_v1/editorial/" + template)
+                prefix = "frontend_v1/calm/" if name in ("home", "courses") else "frontend_v1/editorial/"
+                self.assertTemplateUsed(response, prefix + template)
                 self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
                 self.assertContains(response, 'class="s-calm s-editorial d2-public"')
                 self.assertContains(response, "/static/frontend_v1/css/calm-public.css")
@@ -392,6 +394,22 @@ class EditorialCatalogCoursePricingTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         return response, response.content.decode()
+
+    def test_calm_catalog_keeps_multiple_filters_and_normalized_return(self):
+        path = reverse("courses") + "?q=KURS&level=beginner&level=intermediate&sort=oldest"
+        with CaptureQueriesContext(connection) as previous:
+            off = self.client.get(path)
+        self.assertTemplateNotUsed(off, "frontend_v1/calm/courses/course_list.html")
+        set_flags(v1=True, editorial=True, calm=True)
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(path)
+        self.assertEqual(len(current), len(previous))
+        self.assertContains(response, 'data-calm-page="catalog"')
+        self.assertContains(response, 'name="level" value="beginner" checked')
+        self.assertContains(response, 'name="level" value="intermediate" checked')
+        self.assertContains(response, 'value="oldest" selected')
+        self.assertContains(response, f'?return_to={quote(path)}')
+        self.assertNotContains(response, "YOPIQ-KURS")
 
     def test_catalog_cards_get_a_cover_without_extra_queries(self):
         counts = {}
