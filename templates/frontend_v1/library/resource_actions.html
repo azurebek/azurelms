@@ -1,0 +1,10 @@
+    <details class="c-card p-panel f-library-details"><summary>Arxivlash yoki o‘chirish</summary><div class="f-records-stack">
+      <form method="post" action="{% url 'library_backoffice:resource_archive' resource.pk %}" class="f-records-stack" data-library-form>{% csrf_token %}<input type="hidden" name="frontend_v1_library" value="1"><input type="hidden" name="library_revision" value="{{ archive_revision }}">
+        <label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>{% if resource.is_archived %}Yangi darslarga yana tanlash mumkin bo‘lishini tasdiqlayman.{% else %}Arxivlashni tasdiqlayman. Mavjud dars bog‘lanishlari ishlashda qoladi.{% endif %}</span></label>
+        <button class="c-button c-button--secondary" type="submit">{% if resource.is_archived %}Arxivdan qaytarish{% else %}Arxivlash{% endif %}</button>
+      </form>
+      {% if resource.is_in_use %}<p class="c-caption">Ishlatilayotgan materialni o‘chirib bo‘lmaydi. Arxivlash mumkin.</p>{% else %}
+      <form method="post" action="{% url 'library_backoffice:resource_delete' resource.pk %}" class="f-records-stack" data-library-form>{% csrf_token %}<input type="hidden" name="frontend_v1_library" value="1"><input type="hidden" name="library_revision" value="{{ delete_revision }}">
+        <label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>“{{ resource.title }}” yozuvi va fayli butunlay o‘chishini tasdiqlayman. Amal qaytarilmaydi.</span></label><button class="c-button c-button--secondary" type="submit">Butunlay o‘chirish</button>
+      </form>{% endif %}
+    </div></details>

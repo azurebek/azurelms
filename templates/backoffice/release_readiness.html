@@ -57,12 +57,7 @@
     {% if last_sign_off %}<p data-release-last>Oxirgi tasdiq: {{ last_sign_off.created_at|date:"d.m.Y H:i" }}{% if last_sign_off.actor %} · {{ last_sign_off.actor.get_full_name|default:last_sign_off.actor.username }}{% endif %} · {{ last_sign_off.target_label }}</p>{% else %}<p data-release-last>Hali tasdiqlanmagan.</p>{% endif %}
   </div></div>
   {% if readiness.ready_for_pilot %}
-  <form method="post" class="lc-form" data-release-signoff>{% csrf_token %}
-    <input type="hidden" name="digest" value="{{ readiness.digest }}">
-    <label class="lc-field"><span>Sabab va izoh</span><textarea name="reason" rows="2" class="lc-input" maxlength="240" required></textarea></label>
-    <label class="lc-check"><input type="checkbox" name="confirm" required> <span>Majburiy bandlarni o‘zim tekshirdim; ochiq sahifalarni pilotga ochishga roziman</span></label>
-    <button class="lc-save" type="submit">Tasdiqlash</button>
-  </form>
+{% include 'backoffice/release_signoff_form.html' %}
   {% else %}
   <p data-release-locked>Tasdiq tugmasi majburiy bandlarning hammasi yashil bo‘lganda chiqadi.</p>
   {% endif %}

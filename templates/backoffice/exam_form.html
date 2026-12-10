@@ -13,64 +13,7 @@
   {% if action_error %}<div class="bo-editor-section" role="alert" tabindex="-1"><strong>{{ action_error }}</strong><p>Hech narsa saqlanmadi. Yozgan matningizni olib, <a href="{{ request.get_full_path }}">so‘nggi holatni oching</a>.</p></div>{% endif %}
   {% if in_use %}<div class="bo-editor-section" role="status"><strong>Bu imtihonni o‘quvchilar boshlagan.</strong><p>Ularning ishlarini saqlash uchun bu yerda tahrirlash yopilgan. Imtihonlar ro‘yxatidan shu kursga yangi imtihon tayyorlashingiz mumkin.</p></div>{% endif %}
   {% if sections %}<nav class="bo-editor-section" aria-label="Imtihon bo‘limlari"><h2>Qaysi bo‘limni ko‘ramiz?</h2><ul>{% for item in sections %}<li><a href="{{ item.editor_url }}"{% if section.pk == item.pk %} aria-current="page"{% endif %}>{{ item.title }}</a> · {{ item.max_score }} ball</li>{% endfor %}</ul>{% if not section %}<p>Quyida imtihonning umumiy sozlamalari. Bo‘limni tahrirlash uchun uning nomini tanlang.</p>{% endif %}</nav>{% endif %}
-  <form method="post" enctype="multipart/form-data" class="bo-form">
-    {% csrf_token %}
-    <input type="hidden" name="editor_revision" value="{{ editor_revision }}">
-    <input type="hidden" name="section_id" value="{{ section.pk|default:'' }}">
-    {{ exam_form.non_field_errors }}
-    <fieldset{% if in_use %} disabled{% endif %} style="border:0;padding:0;margin:0;min-width:0;">
-    <legend class="visually-hidden">Imtihon sozlamalari</legend>
-    <section class="bo-editor-section">
-      <h2>Imtihon haqida</h2>
-      <div class="bo-editor-fields">
-      {% for field in exam_form %}{% if field.name == 'title' or field.name == 'course' or field.name == 'exam_type' %}
-        {% include 'backoffice/editor_field.html' %}
-      {% endif %}{% endfor %}
-      </div>
-    </section>
-    <section class="bo-editor-section">
-      <h2>Baholash va urinishlar</h2>
-      <div class="bo-editor-fields">
-      {% for field in exam_form %}{% if field.name == 'weight_percentage' or field.name == 'passing_score' or field.name == 'max_attempts' %}
-        {% include 'backoffice/editor_field.html' %}
-      {% endif %}{% endfor %}
-      </div>
-    </section>
-    <details class="bo-editor-details"{% if exam_form.prerequisite_exam.errors or exam_form.requires_all_assignments_approved.errors or exam_form.minimum_lesson_completion_percent.errors or exam_form.minimum_attendance_percent.errors %} open{% endif %}>
-      <summary>Imtihonga kirish shartlari<span>Oldingi imtihon, topshiriqlar, darslarni tugatish va davomat.</span></summary>
-      <div class="bo-editor-fields">
-      {% for field in exam_form %}{% if field.name == 'prerequisite_exam' or field.name == 'requires_all_assignments_approved' or field.name == 'minimum_lesson_completion_percent' or field.name == 'minimum_attendance_percent' %}
-        {% include 'backoffice/editor_field.html' %}
-      {% endif %}{% endfor %}
-      </div>
-    </details>
-    {% if section_form %}
-    <section class="bo-editor-section">
-      <h2>{{ section.title|default:'Birinchi bo‘lim' }}</h2>
-      <p class="bo-editor-help">Bu bo‘limda {{ questions_count }} ta savol bor.</p>
-      {{ section_form.non_field_errors }}
-      <div class="bo-editor-fields">
-      {% for field in section_form %}{% if field.name == 'title' or field.name == 'section_type' %}
-        {% include 'backoffice/editor_field.html' %}
-      {% endif %}{% endfor %}
-      </div>
-      {% include 'backoffice/editor_field.html' with field=section_form.instructions %}
-      <div class="bo-editor-fields">
-      {% for field in section_form %}{% if field.name == 'max_score' or field.name == 'time_limit_minutes' or field.name == 'order' %}
-        {% include 'backoffice/editor_field.html' %}
-      {% endif %}{% endfor %}
-      </div>
-    </section>
-    <details class="bo-editor-details"{% if section_form.reading_text.errors or section_form.media_url.errors %} open{% endif %}>
-      <summary>Bo‘lim uchun matn yoki audio/video<span>Faqat ushbu bo‘limga kerak bo‘lsa to‘ldiring.</span></summary>
-      {% include 'backoffice/editor_field.html' with field=section_form.reading_text %}
-      {% include 'backoffice/editor_field.html' with field=section_form.media_url %}
-    </details>
-    {% endif %}
-    {% if not in_use %}<div class="bo-editor-actions"><button class="bo-editor-save" type="submit">Imtihonni saqlash</button></div><p class="bo-editor-help">Saqlash amaldagi imtihonni yangilaydi. O‘quvchining kirish huquqi kurs qoidalariga bog‘liq.</p>{% endif %}
-    </fieldset>
-  </form>
-  <details class="bo-editor-details bo-exam-summary">
+{% include 'backoffice/exam_editor_fields.html' %}  <details class="bo-editor-details bo-exam-summary">
     <summary>Imtihon tarkibi va jami ball<span>{{ sections|length }} ta bo‘lim · {{ total_score }} ball · {{ total_time }} daqiqa.</span></summary>
     <ul>{% for s in sections %}<li>{{ s.title|default:s.get_section_type_display }} — {{ s.max_score }} ball</li>{% empty %}<li>Hali bo‘lim qo‘shilmagan.</li>{% endfor %}</ul>
   </details>

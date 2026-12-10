@@ -1,0 +1,9 @@
+<form method="post" style="padding:18px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_settings">
+        <div class="bo-check" style="margin-bottom:12px;"><input type="checkbox" name="enforcement_enabled" id="ee"{% if ai_settings.enforcement_enabled %} checked{% endif %}><label for="ee" style="font-size:13.5px;color:var(--ink);">Limitlar yoqilgan (o'chirilsa hech kim bloklanmaydi)</label></div>
+        <div class="bo-check" style="margin-bottom:16px;"><input type="checkbox" name="exempt_staff" id="es"{% if ai_settings.exempt_staff %} checked{% endif %}><label for="es" style="font-size:13.5px;color:var(--ink);">{% if backoffice_unified_enabled %}Xodimlarga limit qo‘llanmaydi{% else %}Xodimlar (staff) limitdan ozod{% endif %}</label></div>
+        <label class="fld"><span class="bo-lbl">{% if backoffice_unified_enabled %}5 soat uchun umumiy token chegarasi{% else %}Default 5 soatlik token limiti{% endif %}</span><input type="number" name="default_5h_token_limit" value="{{ ai_settings.default_5h_token_limit }}" min="0" class="field-input"></label>
+        <label class="fld"><span class="bo-lbl">{% if backoffice_unified_enabled %}Hafta uchun umumiy token chegarasi{% else %}Default haftalik token limiti{% endif %}</span><input type="number" name="default_weekly_token_limit" value="{{ ai_settings.default_weekly_token_limit }}" min="0" class="field-input"></label>
+        <button type="submit" style="margin-top:8px;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 18px;border-radius:9px;background:var(--azure);color:var(--on-azure);border:none;font-size:13.5px;font-weight:600;cursor:pointer;"><i class="bi bi-check2"></i> Saqlash</button>
+      </form>

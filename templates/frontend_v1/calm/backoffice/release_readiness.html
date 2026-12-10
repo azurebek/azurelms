@@ -1,0 +1,19 @@
+{% extends "backoffice/release_readiness.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<div class="d2-admin-editor" data-calm-page="admin-release-readiness">
+  <header class="d2-editor-head"><div><h1>Sozlamalar</h1><p class="d2-admin-note">Platforma holati · reliz tayyorligi</p></div><a class="ws-button" href="{% url 'backoffice_control' %}">Xizmatlar holati</a></header>
+  {% if errors %}<div class="ws-notice ws-notice-error" role="alert" data-release-errors>{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  <section class="d2-editor-part" aria-labelledby="release-status" data-release-status="{{ readiness.status }}">
+    <h2 id="release-status">{% if readiness.ready_for_pilot %}Majburiy bandlar yashil{% else %}Hali tayyor emas: {{ readiness.blockers|length }} ta majburiy band{% endif %}</h2><p class="c-caption">Tekshirildi {{ readiness.checked_at|date:"d.m.Y H:i" }}</p><details><summary>Holat izi</summary><code data-release-digest>{{ readiness.digest }}</code></details>
+  </section>
+  <section class="d2-editor-part" aria-labelledby="release-required"><h2 id="release-required">Majburiy</h2>{% include 'frontend_v1/calm/backoffice/release_rows.html' with items=required_items kind='required' %}</section>
+  <section class="d2-editor-part" aria-labelledby="release-optional"><h2 id="release-optional">Ixtiyoriy</h2>{% include 'frontend_v1/calm/backoffice/release_rows.html' with items=optional_items kind='optional' %}</section>
+  <section class="d2-editor-part" aria-labelledby="release-signoff"><h2 id="release-signoff">Egasining tasdig‘i</h2>
+    {% if last_sign_off %}<p data-release-last>Oxirgi tasdiq {{ last_sign_off.created_at|date:"d.m.Y H:i" }}{% if last_sign_off.actor %} · {{ last_sign_off.actor.get_full_name|default:last_sign_off.actor.username }}{% endif %} · {{ last_sign_off.target_label }}</p>{% else %}<p data-release-last>Hali tasdiqlanmagan.</p>{% endif %}
+    {% if readiness.ready_for_pilot %}{% include 'backoffice/release_signoff_form.html' %}{% else %}<p data-release-locked>Tasdiq tugmasi majburiy bandlarning hammasi yashil bo‘lganda chiqadi.</p>{% endif %}
+    {% if sign_offs %}<details><summary>Tasdiqlar tarixi</summary><ul data-release-history>{% for event in sign_offs %}<li>{{ event.created_at|date:"d.m.Y H:i" }} · {{ event.reason }}</li>{% endfor %}</ul></details>{% endif %}
+  </section>
+</div>
+{% endblock %}

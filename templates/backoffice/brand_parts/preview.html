@@ -1,0 +1,10 @@
+    <section class="brand-panel brand-preview">
+      <span class="brand-kicker">HOZIR SAYTDA</span>
+      <p class="bo-editor-help">Bu namuna oxirgi saqlangan logolarni ko‘rsatadi. Yangi rasm saqlangach shu yerda ko‘rinadi.</p>
+      <div class="brand-preview-light"><a>{% include "components/brand_logo.html" with use_wordmark=True image_class="brand-logo-image--large" %}</a><small>Yorug‘ fonda</small></div>
+      <div class="brand-preview-dark"><a>{% include "components/brand_logo.html" with use_wordmark=True dark=True image_class="brand-logo-image--large" %}</a><small>Qorong‘i fonda</small></div>
+      <div class="brand-preview-marks">
+        <div>{% include "components/brand_logo.html" with mark_only=True %}<small>Ixcham belgi</small></div>
+        <div class="brand-favicon-preview">{% if brand_settings.favicon_image %}<img src="{{ brand_settings.favicon_image.url }}" alt="">{% elif brand_settings.logo_mark_image %}<img src="{{ brand_settings.logo_mark_image.url }}" alt="">{% else %}<span>{{ brand_settings.logo_mark_text|default:"A" }}</span>{% endif %}<small>Brauzer belgisi</small></div>
+      </div>
+    </section>

@@ -1,0 +1,25 @@
+{% extends "backoffice/ai_control.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<div class="d2-admin-editor" data-calm-page="admin-ai">
+  <header class="d2-editor-head"><div><h1>Sozlamalar</h1><p class="d2-admin-note">AI yordamchi</p></div><a class="ws-button" href="{% url 'backoffice_ai_cost' %}">AI sarfi va narxlari</a></header>
+  <dl class="d2-admin-facts"><div><dt>So‘nggi 5 soat</dt><dd class="d2-admin-facts__strong">{{ usage.tokens_5h|floatformat:0 }} token</dd></div><div><dt>So‘nggi hafta</dt><dd class="d2-admin-facts__strong">{{ usage.tokens_week|floatformat:0 }} token</dd></div><div><dt>Faol foydalanuvchi</dt><dd class="d2-admin-facts__strong">{{ usage.active_users }}</dd></div><div><dt>Limitga yetgan</dt><dd class="d2-admin-facts__strong">{{ usage.blocked }}</dd></div></dl>
+  <section class="d2-editor-part" aria-labelledby="ai-defaults"><h2 id="ai-defaults">Umumiy limitlar</h2>{% include 'backoffice/ai_control_forms/defaults.html' %}</section>
+  <section class="d2-editor-part" aria-labelledby="ai-plan-limits"><h2 id="ai-plan-limits">Tarif bo‘yicha limitlar</h2>
+    {% for row in plan_rows %}<details class="d2-editor-part"><summary>{{ row.plan.name }}</summary>
+      <form method="post" class="d2-editor-flow">{% csrf_token %}<input type="hidden" name="action" value="save_policy"><input type="hidden" name="plan_id" value="{{ row.plan.id }}">
+        <div class="d2-editor-columns"><label>5 soatlik token chegarasi<input type="number" class="c-field" name="token_limit_5h" min="0" value="{{ row.policy.token_limit_5h|default_if_none:'' }}" placeholder="Umumiy limit"></label><label>Haftalik token chegarasi<input type="number" class="c-field" name="token_limit_weekly" min="0" value="{{ row.policy.token_limit_weekly|default_if_none:'' }}" placeholder="Umumiy limit"></label></div>
+        <label class="c-choice"><input type="checkbox" name="is_active"{% if row.policy.is_active or not row.policy %} checked{% endif %}>Faol</label>
+        <button type="submit" class="c-button c-button--primary">Limitni saqlash</button>
+      </form>
+    </details>{% empty %}<p class="c-muted">Tariflar hali qo‘shilmagan.</p>{% endfor %}
+  </section>
+  <section class="d2-editor-part" aria-labelledby="ai-events"><h2 id="ai-events">Bonus yoki qayta boshlash</h2>{% include 'backoffice/ai_control_forms/event.html' %}
+    {% if recent_events %}<details class="d2-editor-part"><summary>So‘nggi amallar</summary><div class="d2-editor-rows">{% for event in recent_events %}<div><span><strong>{{ event.get_kind_display }}</strong> · {{ event.get_scope_display }} · {{ event.affected_count }} ta</span><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m H:i" }}</time>{% if event.reason %}<p>{{ event.reason }}</p>{% endif %}</div>{% endfor %}</div></details>{% endif %}
+  </section>
+  <details class="d2-editor-part"><summary>Haftalik foydalanish</summary><div class="d2-editor-rows">{% for user in top_users %}<div><strong>{{ user.student__first_name|default:user.student__username }} {{ user.student__last_name }}</strong><span>{{ user.runs }} so‘rov · {{ user.tokens|floatformat:0 }} token</span></div>{% empty %}<p class="c-muted">Hafta ichida AI ishlatilmagan.</p>{% endfor %}</div></details>
+  <section class="d2-editor-part" aria-labelledby="ai-emergency"><h2 id="ai-emergency">Favqulodda to‘xtatish</h2><div class="c-actions"><a class="c-button c-button--secondary" href="{% url 'backoffice_ai_kill_switch' %}">AI holatini boshqarish</a><a class="c-text-link" href="{% url 'backoffice_ai_circuit_reset' %}">AI cooldown holati</a></div></section>
+</div>
+{% include 'backoffice/ai_control_forms/event_script.html' %}
+{% endblock %}

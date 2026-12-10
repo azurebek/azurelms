@@ -1,0 +1,11 @@
+{% extends "backoffice/workspace/design.html" %}
+{% load static %}
+{% block workspace_main_class %}dw-main d2-design-studio{% endblock %}
+{% block workspace_media %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}"><script defer src="{% static 'frontend_v1/js/design-layout.js' %}"></script>{% endblock %}
+{% block design_heading %}
+<header class="d2-editor-head" data-calm-page="admin-design"><div><h1>Dizayn ustaxonasi</h1><p class="d2-admin-note">Platformaning ranglari, matni va shakllarini moslang.</p></div><a class="ws-button" href="{% url 'backoffice_brand' %}">Brend va logolar</a></header>
+{% endblock %}
+{% block design_savebar %}
+{{ block.super }}
+<div class="d2-design-panes" role="group" aria-label="Ko‘rinish paneli" data-design-panes hidden><button type="button" class="ws-button" data-design-pane="edit" aria-pressed="true">Sozlash</button><button type="button" class="ws-button" data-design-pane="preview" aria-pressed="false">Ko‘rinish</button></div>
+{% endblock %}

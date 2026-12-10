@@ -1,13 +1,19 @@
 """DESIGN-02: eskiz tuzilishidagi boshqaruv sahifalari — tarif kartalari va o'quvchi kartasi."""
+from collections import Counter
 from datetime import date
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from blog.models import BlogPost
 from cohorts.models import Cohort, Enrollment
 from core.flags import set_flag
-from courses.models import Course, Lesson, Module
+from courses.models import Course, Exam, Lesson, Module
+from frontend.a11y_probe import page_forms, probe
+from sit.models import University
 from subscriptions.models import Plan, PlanFeature
 
 
@@ -99,3 +105,68 @@ class CalmAdminPagesTests(TestCase):
         owner_page = self.client.get(url)
         for owner_only in ('Yangi guruh', 'Guruh sozlamalari', 'A’zolar'):
             self.assertContains(owner_page, owner_only)
+
+    def test_remaining_sketch_pages_choose_calm_only_when_enabled(self):
+        self.client.force_login(self.owner)
+        for slug in ('backoffice_course_workspace', 'backoffice_practice_authoring', 'backoffice_design_workspace',
+                     'frontend_v1_library', 'frontend_v1_editors'):
+            set_flag(slug, enabled=True, reason='DESIGN-02 remaining admin pages')
+        cohort = Cohort.objects.get(course=self.course)
+        exam = Exam.objects.create(course=self.course, title='Nazorat', exam_type='midterm', weight_percentage=100)
+        post = BlogPost.objects.create(author=self.owner, title='Namuna maqola')
+        university = University.objects.create(name='Namuna universitet', short_name='NU', city='Istanbul')
+        cases = (
+            ('backoffice_ai_control', (), 'admin-ai'),
+            ('backoffice_brand', (), 'admin-brand'),
+            ('backoffice_lesson_edit', (self.lesson.pk,), 'admin-lesson'),
+            ('backoffice_design', (), 'admin-design'),
+            ('backoffice_control', (), 'admin-status'),
+            ('backoffice_release_readiness', (), 'admin-release-readiness'),
+            ('backoffice_exam_edit', (exam.pk,), 'admin-exam'),
+            ('blog:studio', (), 'admin-blog'),
+            ('blog:studio_edit', (post.slug,), 'admin-blog-editor'),
+            ('backoffice_legal_documents', (), 'admin-legal-content'),
+            ('backoffice_workspace_course', (self.course.pk,), 'admin-course'),
+            ('library_backoffice:resources', (), 'admin-materials'),
+            ('library_backoffice:resource_create', (), 'admin-material-editor'),
+            ('backoffice_workspace_search', (), 'admin-search'),
+            ('backoffice_landing', (), 'admin-site-home'),
+            ('sit_backoffice:dashboard', (), 'admin-sit'),
+            ('sit_backoffice:university_edit', (university.pk,), 'admin-university-editor'),
+            ('backoffice_workspace_settings', (), 'admin-backoffice_workspace_settings'),
+            ('backoffice_workspace_quiz_new', (self.course.pk, self.lesson.pk), 'admin-quiz'),
+            ('backoffice_workspace_assignment_new', (self.course.pk, self.lesson.pk), 'admin-assignment'),
+            ('backoffice_users', (), 'admin-staff'),
+            ('backoffice_cohort_members', (cohort.pk,), 'admin-group-members'),
+            ('backoffice_cohort_edit', (cohort.pk,), 'admin-group-settings'),
+        )
+        logout_url = reverse('logout')
+        legacy_contracts = {}
+        for enabled in (False, True):
+            set_flag('platform_calm_v1', enabled=enabled, reason='DESIGN-02 renderer boundary')
+            for name, args, marker in cases:
+                with self.subTest(name=name, calm=enabled):
+                    params = {'role': 'teachers'} if name == 'backoffice_users' else {}
+                    with CaptureQueriesContext(connection) as queries:
+                        response = self.client.get(reverse(name, args=args), params)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(f'data-calm-page="{marker}"'.encode() in response.content, enabled)
+                    html = response.content.decode()
+                    post_forms = Counter(
+                        (form['action'], tuple(sorted(form['controls'])))
+                        for form in page_forms(html) if form['method'] == 'post' and form['action'] != logout_url
+                    )
+                    if enabled:
+                        legacy_queries, legacy_forms = legacy_contracts[name]
+                        self.assertLessEqual(len(queries), legacy_queries)
+                        self.assertEqual(post_forms, legacy_forms)
+                        if name == 'backoffice_workspace_course':
+                            self.assertContains(response, 'data-active-pane="outline"')
+                        self.assertEqual(
+                            [finding for finding in probe(html) if finding.rule in {
+                                'aria-valid-ref', 'label', 'label-for-missing', 'duplicate-id', 'duplicate-id-active',
+                            }],
+                            [],
+                        )
+                    else:
+                        legacy_contracts[name] = (len(queries), post_forms)

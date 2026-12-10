@@ -1,0 +1,15 @@
+{% extends "subscriptions/backoffice_catalog_form.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<div class="d2-admin-editor" data-calm-page="admin-group-settings">
+  <header class="d2-editor-head"><div><a class="ws-link" href="{% if backoffice_unified_enabled %}{% url 'backoffice_workspace_groups' %}{% else %}{% url 'backoffice_catalog' %}{% endif %}">Guruhlarga qaytish</a><h1>{{ form.instance.name|default:'Yangi guruh' }}</h1></div></header>
+  {% if form.instance.pk %}{% include 'frontend_v1/calm/subscriptions/group_tabs.html' with group=form.instance current='settings' %}{% endif %}
+  <p class="d2-admin-note">{{ note }}</p>
+  {% include 'subscriptions/catalog_form_body.html' %}
+  {% if form.instance.pk %}<section class="d2-editor-part" aria-labelledby="group-telegram"><h2 id="group-telegram">Telegram guruhi</h2>
+    {% if form.instance.telegram_chat_id %}<p><strong>{{ form.instance.telegram_chat_title|default:'Telegram guruhi' }}</strong> ulangan. Boshqa guruhga o‘tkazsangiz, buyruqni yangi guruhda yuboring.</p>{% else %}<p>Botni Telegram guruhiga administrator qilib qo‘shing. Buyruqni guruhning o‘zida yuboring.</p>{% endif %}
+    <p><code>/link_cohort {{ form.instance.pk }}</code></p><p class="c-caption">Buyruqni kurs ustozi yoki administrator yuboradi. Telegram profilingiz saytdagi hisobga ulangan bo‘lishi kerak.</p>
+  </section>{% endif %}
+</div>
+{% endblock %}

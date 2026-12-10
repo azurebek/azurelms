@@ -62,7 +62,8 @@
     var errored = sections.filter(function (s) { return s.getAttribute("data-lc-error") === "1"; });
     if (errored.length) initial = errored[0].getAttribute("data-lc-section");
     if (!initial && hash && keys.indexOf(hash) !== -1) initial = hash;
-    if (!initial) initial = keys[0];
+    var preferred = form.getAttribute("data-landing-first-section");
+    if (!initial) initial = keys.includes(preferred) ? preferred : keys[0];
 
     activate(initial);
   }

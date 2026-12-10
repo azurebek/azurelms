@@ -1,0 +1,6 @@
+    <details class="lc-panel lc-audit bo-editor-details">
+      <summary>So‘nggi o‘zgarishlar</summary>
+      {% for entry in recent_landing_changes %}
+        <article><strong>{{ entry.actor_label|default:"tizim" }}</strong><time>{{ entry.created_at|date:"d.m.Y H:i" }}</time><p>{{ entry.display_message }}</p></article>
+      {% empty %}<p class="lc-empty">Hali bosh sahifa o'zgarishi yozilmagan.</p>{% endfor %}
+    </details>

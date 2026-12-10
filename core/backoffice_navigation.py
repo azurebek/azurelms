@@ -50,7 +50,8 @@ def section_for(request):
         return 'courses'
     if namespace:
         return None
-    if name == 'backoffice_claim_evidence' and flags(request)[CALM_FLAG]:
+    if name in {'backoffice_claim_evidence', 'backoffice_legal_documents', 'backoffice_legal_new',
+                'backoffice_legal_edit', 'backoffice_legal_preview'} and flags(request)[CALM_FLAG]:
         return 'design'
     if name in {'backoffice_dashboard', 'backoffice_workspace_home', 'backoffice_catalog', 'backoffice_workspace_search'}:
         return 'home' if name != 'backoffice_catalog' else 'payments'
@@ -150,6 +151,7 @@ def section_links(request, section):
         'backoffice_cohort_create': 'backoffice_workspace_groups', 'backoffice_cohort_edit': 'backoffice_workspace_groups',
         'backoffice_cohort_members': 'backoffice_workspace_groups', 'backoffice_plan_edit': 'backoffice_workspace_plans',
         'blog:studio_create': 'blog:studio', 'blog:studio_edit': 'blog:studio',
+        'backoffice_legal_new': 'backoffice_legal_documents', 'backoffice_legal_edit': 'backoffice_legal_documents',
         'backoffice_exam_edit': 'backoffice_exams', 'backoffice_workspace_course': 'backoffice_workspace_courses',
         'backoffice_workspace_course_create': 'backoffice_workspace_courses', 'backoffice_workspace_course_edit': 'backoffice_workspace_courses',
         'backoffice_workspace_assignment_new': 'backoffice_workspace_courses',

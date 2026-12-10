@@ -134,7 +134,9 @@ def backoffice_control(request):
         "counts": {},
         "snapshot": build_control_center_snapshot(),
     }
-    return render(request, "backoffice/control_center.html", context)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    return render(request, calm_template_names("backoffice/control_center.html", enabled=flags(request)[CALM_FLAG]), context)
 
 
 @login_required
@@ -174,7 +176,9 @@ def backoffice_brand(request):
         "brand_settings": brand_settings,
         "recent_brand_changes": audit_trail_for(brand_settings),
     }
-    return render(request, "backoffice/brand_control.html", context)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    return render(request, calm_template_names("backoffice/brand_control.html", enabled=flags(request)[CALM_FLAG]), context)
 
 
 @login_required
@@ -745,7 +749,9 @@ def backoffice_landing(request):
         "form": form,
         "recent_landing_changes": audit_trail_for(landing),
     }
-    return render(request, "backoffice/landing_editor.html", context)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    return render(request, calm_template_names("backoffice/landing_editor.html", enabled=flags(request)[CALM_FLAG]), context)
 
 
 def _private_support_handoff(view):
@@ -1338,7 +1344,9 @@ def backoffice_exam_editor(request, exam_id=None):
                         # validation remains unchanged on the next submission.
                         field.widget.input_type = "text"
                         field.widget.attrs["inputmode"] = "numeric"
-    return render(request, "backoffice/exam_form.html", {
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    return render(request, calm_template_names("backoffice/exam_form.html", enabled=flags(request)[CALM_FLAG]), {
         **_backoffice_context("exams", request.user), "exam": exam, "course": course,
         "section": section, "sections": sections, "section_form": section_form, "exam_form": exam_form,
         "questions_count": section.questions.count() if section else 0,
@@ -1459,7 +1467,12 @@ def backoffice_users(request):
             "active_percent": round((active_users / total_users) * 100, 1) if total_users else 0,
         },
     }
-    return render(request, "backoffice/users.html", context)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    calm_staff = request.user.is_superuser and role in {"teachers", "admins"} and flags(request)[CALM_FLAG]
+    if calm_staff:
+        context["frontend_v1_title"] = "Xodimlar"
+    return render(request, calm_template_names("backoffice/users.html", enabled=calm_staff), context)
 
 
 @login_required
@@ -1565,7 +1578,9 @@ def backoffice_ai_control(request):
         "top_users": top_users,
         "recent_events": AIUsageResetEvent.objects.select_related("cohort", "plan", "created_by")[:8],
     }
-    return render(request, "backoffice/ai_control.html", context)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    return render(request, calm_template_names("backoffice/ai_control.html", enabled=flags(request)[CALM_FLAG]), context)
 
 
 def csrf_failure(request, reason=""):

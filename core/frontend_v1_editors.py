@@ -6,8 +6,9 @@ from django.utils.cache import patch_cache_control
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from core.access import teacher_course_queryset
+from core.backoffice_navigation import CALM_FLAG, flags
 from core.flags import flag_enabled
-from core.frontend_v1 import teacher_v1_navigation
+from core.frontend_v1 import calm_template_names, teacher_v1_navigation
 from core.backoffice_forms import CourseBackofficeForm, LessonBackofficeForm
 from library.frontend_v1 import style_form
 from library import material_authoring
@@ -116,6 +117,7 @@ def render_editor(request, page, context, *, status=200):
     if page == 'lesson' and context.get('lesson'):
         for material, mform in context['material_forms']:
             style_form(mform)
-    response = render(request, f'frontend_v1/editors/{page}.html', context, status=status)
+    templates = calm_template_names(f'frontend_v1/editors/{page}.html', enabled=flags(request)[CALM_FLAG])
+    response = render(request, templates, context, status=status)
     patch_cache_control(response, private=True, no_store=True)
     return response

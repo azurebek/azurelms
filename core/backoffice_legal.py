@@ -118,7 +118,10 @@ def legal_documents(request):
         "recent_changes": SystemAuditEvent.objects.filter(
             action__in=legal_revisions.AUDIT_ACTIONS).select_related("actor")[:10],
     }
-    return render(request, "backoffice/legal_documents.html", context, status=400 if errors else 200)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    templates = calm_template_names("backoffice/legal_documents.html", enabled=flags(request)[CALM_FLAG])
+    return render(request, templates, context, status=400 if errors else 200)
 
 
 @_owner

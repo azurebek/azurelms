@@ -1,0 +1,19 @@
+{% extends "subscriptions/backoffice_cohort_members.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<div class="d2-admin-editor" data-calm-page="admin-group-members">
+  <header class="d2-editor-head"><div><a class="ws-link" href="{% if backoffice_unified_enabled %}{% url 'backoffice_workspace_groups' %}{% else %}{% url 'backoffice_catalog' %}{% endif %}">Guruhlarga qaytish</a><p class="d2-admin-note">{{ cohort.course.title }}</p><h1>{{ cohort.name }}</h1></div><span class="d2-admin-chip{% if cohort.is_active %} d2-admin-chip--active{% endif %}">{% if cohort.is_active %}Faol{% else %}Yopiq{% endif %}</span></header>
+  <p class="d2-admin-note">Band joylar {{ cohort.occupied_seats }} / {{ cohort.capacity|default:'chegarasiz' }}{% if cohort.stale_seats %} · {{ cohort.stale_seats }} ta to‘lov muddati o‘tgan{% endif %}</p>
+  {% include 'frontend_v1/calm/subscriptions/group_tabs.html' with group=cohort current='members' %}
+  {% if selected_enrollment %}<div class="ws-notice"><p>Tanlangan o‘quvchi <strong>{{ selected_enrollment.student.get_full_name|default:selected_enrollment.student.username }}</strong>. Qaror faqat shu a’zolikka qo‘llanadi.</p>{% if support_return_url %}<a class="ws-link" href="{{ support_return_url }}">O‘quvchini qayta tekshirish</a>{% endif %}</div>{% endif %}
+  <section class="d2-editor-part" aria-labelledby="group-members-title"><h2 id="group-members-title">O‘quvchilar</h2>
+    {% for member in members %}<details class="d2-group-member"{% if selected_enrollment.pk == member.pk %} open{% endif %}>
+      <summary><span><strong>{{ member.student.get_full_name|default:member.student.username }}</strong><small class="d2-admin-note">{{ member.plan.name|default:'Tarif belgilanmagan' }}{% if member.next_payment_deadline %} · {{ member.next_payment_deadline|date:"d.m.Y" }}{% endif %}</small></span><span class="d2-admin-chip{% if member.access_is_open %} d2-admin-chip--active{% endif %}">{{ member.get_status_display }}</span></summary>
+      <div class="d2-editor-part"><p>{% if member.holds_a_seat %}Joy band{% else %}Joy bo‘sh{% endif %} · {% if member.access_is_open %}Kirish ochiq{% else %}Kirish yopiq{% endif %}</p>
+      {% if workspace_support_enabled %}<a class="ws-link" href="{% url 'backoffice_workspace_student' member.student_id %}?course={{ cohort.course_id }}">O‘quvchi kartasi</a>{% endif %}
+      {% include 'subscriptions/cohort_member_actions.html' %}</div>
+    </details>{% empty %}<p class="d2-admin-empty">Bu guruhda hali a’zo yo‘q.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

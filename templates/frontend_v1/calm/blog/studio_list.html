@@ -1,0 +1,9 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_section %}Blog{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-blog">
+  <header class="d2-admin-title"><h1>Blog</h1><a class="ws-button ws-button-primary" href="{% url 'blog:studio_create' %}">Yangi maqola</a></header>
+  <p class="d2-admin-lead">Qoralama saytda ko‘rinmaydi. Nashr vaqti kelajakda bo‘lsa, maqola o‘sha vaqtda ochiladi.</p>
+  <div class="d2-admin-rows">{% for post in posts %}<a href="{% url 'blog:studio_edit' post.slug %}"><span><strong>{{ post.title }}</strong><small>{% if post.is_live %}Nashr {{ post.published_at|date:"d.m.Y" }}{% else %}Yangilangan {{ post.updated_at|date:"d.m.Y" }}{% endif %}{% for tag in post.tags.all|slice:':1' %} · {{ tag.name }}{% endfor %}</small></span><span class="d2-admin-chip{% if post.is_live %} d2-admin-chip--active{% endif %}">{% if post.is_live %}Nashrda{% elif post.status == 'published' %}Rejalashtirilgan{% else %}{{ post.get_status_display }}{% endif %}</span></a>{% empty %}<p class="d2-admin-empty">Hali maqola yo‘q.</p>{% endfor %}</div>
+</div>
+{% endblock %}

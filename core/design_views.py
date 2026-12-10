@@ -16,9 +16,11 @@ from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from core import design_service as service
+from core.backoffice_navigation import CALM_FLAG, flags
 from core.backoffice_workspace import _nav
 from core.design_schema import CATALOG, compile_css
 from core.flags import flag_enabled
+from core.frontend_v1 import calm_template_names
 
 FLAG = 'backoffice_design_workspace'
 MAX_BODY = 40000
@@ -58,7 +60,8 @@ def studio(request):
         raise Http404
     scope = salted_hmac('design-workspace', json.dumps([
         request.user.pk, request.session.session_key]), algorithm='sha256').hexdigest()
-    response = _private(render(request, 'backoffice/workspace/design.html', {
+    templates = calm_template_names('backoffice/workspace/design.html', enabled=flags(request)[CALM_FLAG])
+    response = _private(render(request, templates, {
         'design_catalog': CATALOG, 'design_state': service.read_state(request.user),
         'design_scope': scope, 'workspace_nav': _nav(request, 'design'),
         'frontend_v1_title': 'Sayt va dizayn', 'page_title': 'Sayt va dizayn',

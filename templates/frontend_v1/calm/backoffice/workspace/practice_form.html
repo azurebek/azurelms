@@ -1,0 +1,10 @@
+{% extends "backoffice/workspace/practice_form.html" %}
+{% load static %}
+{% block workspace_main_class %}d2-practice-editor{% endblock %}
+{% block workspace_media %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block practice_heading %}
+<header class="d2-editor-head" data-calm-page="admin-{{ practice_kind }}">
+  <div><a class="ws-link" href="{{ back_url }}">Darsga qaytish</a><p class="d2-admin-note">{{ course.title }} · {{ lesson.title }}</p><h1>{{ page_title }}</h1></div>
+  {% if not block_reason and not shape_error and not show_preview %}<div class="ws-inline-actions"><button class="ws-button" type="submit" form="calm-practice-editor" name="action" value="preview" formnovalidate>Ko‘rinishini tekshirish</button><button class="ws-button ws-button-primary" type="submit" form="calm-practice-editor" name="action" value="save" formnovalidate>Saqlash</button></div>{% endif %}
+</header>
+{% endblock %}

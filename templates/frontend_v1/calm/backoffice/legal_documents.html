@@ -1,0 +1,21 @@
+{% extends "backoffice/legal_documents.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<div class="d2-admin-editor" data-calm-page="admin-legal-content">
+  <header class="d2-editor-head"><h1>Huquqiy hujjatlar</h1><a class="ws-button" href="{% url 'privacy_policy' %}" target="_blank" rel="noopener">Saytda ko‘rish</a></header>
+  <p class="d2-admin-note">Saytda tasdiqlangan va nashr qilingan versiya ko‘rinadi. Matn o‘zgarsa, yangi qoralama yarating.</p>
+  {% if errors %}<div class="ws-notice ws-notice-error" role="alert" data-legal-errors>{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  {% for doc in documents %}<section class="d2-editor-part" aria-labelledby="legal-{{ doc.kind }}" data-legal-document="{{ doc.kind }}">
+    <div class="d2-editor-head"><div><h2 id="legal-{{ doc.kind }}">{{ doc.label }}</h2>{% if doc.effective %}<p class="c-caption" data-legal-effective>Amalda «{{ doc.effective.version_label }}» · {{ doc.effective.effective_at|date:"d.m.Y H:i" }} dan</p>{% else %}<p class="c-caption" data-legal-effective>Saytda e’lon qilinmagan.</p>{% endif %}</div><a class="ws-button" href="{% url 'backoffice_legal_new' doc.kind %}">Yangi qoralama</a></div>
+    {% for item in doc.scheduled %}<p class="c-caption" data-legal-scheduled>Rejalashtirilgan «{{ item.version_label }}» · {{ item.effective_at|date:"d.m.Y H:i" }}</p>{% endfor %}
+    {% include 'backoffice/legal_backfill_form.html' %}
+    {% if doc.revisions %}<div class="d2-editor-rows">{% for rev in doc.revisions %}<details class="d2-editor-part" data-legal-revision="{{ rev.pk }}" data-legal-status="{{ rev.status }}"><summary>«{{ rev.version_label }}» {{ rev.title }} · {{ rev.get_status_display }}</summary>
+      <p class="c-caption">Yaratilgan {{ rev.created_at|date:"d.m.Y H:i" }}{% if rev.created_by %} · {{ rev.created_by.username }}{% endif %}{% if rev.approved_at %} · Tasdiqlangan {{ rev.approved_at|date:"d.m.Y H:i" }}{% endif %}</p>
+      <div class="c-actions"><a class="c-text-link" href="{% url 'backoffice_legal_preview' rev.pk %}" target="_blank" rel="noopener">Ko‘rib chiqish</a>{% if rev.status == 'draft' %}<a class="c-text-link" href="{% url 'backoffice_legal_edit' rev.pk %}">Tahrirlash</a>{% endif %}</div>
+      {% include 'backoffice/legal_revision_actions.html' %}
+    </details>{% endfor %}</div>{% elif not doc.legacy_page %}<p class="c-caption">Hali versiya yo‘q.</p>{% endif %}
+  </section>{% endfor %}
+  <section class="d2-editor-part" aria-labelledby="legal-audit"><h2 id="legal-audit">So‘nggi o‘zgarishlar</h2><div class="d2-editor-rows">{% for event in recent_changes %}<div><span><strong>{{ event.target_label }}</strong><br><span class="c-caption">{{ event.actor_label|default:'—' }}{% if event.reason %} · {{ event.reason }}{% endif %}</span></span><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y H:i" }}</time></div>{% empty %}<p class="c-caption">Hali o‘zgarish yo‘q.</p>{% endfor %}</div></section>
+</div>
+{% endblock %}

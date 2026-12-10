@@ -160,7 +160,9 @@ def dashboard(request):
         )[:6],
         recent_guides=KnowledgeArticle.objects.order_by("-updated_at")[:6],
     )
-    return render(request, "backoffice/sit_dashboard.html", context)
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+    return render(request, calm_template_names("backoffice/sit_dashboard.html", enabled=flags(request)[CALM_FLAG]), context)
 
 
 @login_required
@@ -290,9 +292,11 @@ def university_editor(request, university_id=None):
                 university_id=university.pk,
             )
 
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
     return render(
         request,
-        "backoffice/sit_university_form.html",
+        calm_template_names("backoffice/sit_university_form.html", enabled=flags(request)[CALM_FLAG]),
         _base_context(
             "sit",
             university=university,

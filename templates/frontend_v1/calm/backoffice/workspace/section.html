@@ -1,0 +1,8 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-{{ request.resolver_match.url_name }}">
+  <header class="d2-admin-title"><h1>{{ section_title }}</h1></header>
+  <p class="d2-admin-lead">{{ section_description }}</p>
+  <div class="d2-admin-rows">{% for card in section_cards %}<a href="{{ card.url }}"><span><strong>{{ card.title }}</strong><small>{{ card.description }}</small></span><span>{{ card.action }} →</span></a>{% endfor %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "frontend_v1/library/list.html" %}
+{% load static %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block library_header %}{% endblock %}
+{% block library_body %}
+<div class="d2-admin-editor" data-calm-page="admin-materials">
+  <header class="d2-editor-head"><div><h1>Material kutubxonasi</h1><p class="c-muted">Materialni bir marta yuklang, keyin kerakli darsga biriktiring.</p></div><a class="c-button c-button--primary" href="{% url 'library_backoffice:resource_create' %}">Material yuklash</a></header>
+  {% if library_invalid_filters %}{% include 'frontend_v1/library/results.html' %}{% else %}
+    {% include 'frontend_v1/library/filters.html' %}
+    <p class="c-caption" role="status">{{ page_obj.paginator.count }} ta material</p>
+    <section class="d2-editor-rows" aria-label="Materiallar">
+      {% for item in page_obj %}<a href="{% url 'library_backoffice:resource_edit' item.pk %}" data-library-resource="{{ item.pk }}"><div><strong>{{ item.title }}</strong><p class="c-caption">{{ item.get_resource_type_display }} · {{ item.get_language_display }} · {{ item.get_level_display }}{% if item.topic %} · {{ item.topic }}{% endif %}</p></div><div><p class="c-caption">{{ item.file_kind_label }} · {{ item.size_display }} · {{ item.usage_total }} darsda</p><p class="c-caption">{% if item.is_teacher_only %}Faqat ustozga · {% endif %}{% if item.is_archived %}Arxiv{% else %}Faol{% endif %}</p></div></a>{% empty %}<p class="c-muted">Bu filtrda material yo‘q.</p>{% endfor %}
+    </section>
+    {% if page_obj.has_other_pages %}<nav class="c-actions" aria-label="Kutubxona sahifalari">{% if page_obj.has_previous %}<a class="c-button c-button--secondary" href="?{{ querystring }}&amp;page={{ page_obj.previous_page_number }}">Oldingi</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="c-button c-button--secondary" href="?{{ querystring }}&amp;page={{ page_obj.next_page_number }}">Keyingi</a>{% endif %}</nav>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

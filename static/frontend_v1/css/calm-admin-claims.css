@@ -3,8 +3,8 @@
   margin-inline: auto;
 }
 
-.s-calm .d2-claims-facts { margin-block: var(--az-space-5); }
-.s-calm .d2-claims-facts > div { min-width: 7rem; }
+.s-calm .d2-claims-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--az-space-2); margin-block: var(--az-space-5); }
+.s-calm .d2-claims-facts > div { min-width: 0; padding: var(--az-space-3); border-radius: var(--az-radius); background: var(--az-soft); }
 .s-calm .d2-claims-facts dt { margin-top: var(--az-space-1); }
 .s-calm .d2-claims-list { margin-top: var(--az-space-4); border-top: 1px solid var(--az-border); }
 .s-calm .d2-claims-row { padding-block: var(--az-space-4); border-bottom: 1px solid var(--az-border); overflow-wrap: anywhere; }

@@ -19,68 +19,6 @@
 </section>
 
 <div class="lc-layout">
-  <section class="lc-panel lc-nav-jump" aria-label="Tahrirlanadigan bo‘lim">
-    <label class="lc-mobile-nav" for="lc-section-picker">Qaysi bo‘limni tahrirlaysiz?
-      <select id="lc-section-picker" class="lc-input" data-lc-picker>
-        {% for section in form.sections %}<option value="{{ section.key }}">{{ section.title }}{% if section.has_error %} — xatoni tuzating{% endif %}</option>{% endfor %}
-      </select>
-    </label>
-    <nav class="lc-toc" aria-label="Bosh sahifa bo‘limlari">
-      {% for section in form.sections %}
-      <button type="button" class="lc-toc-item" data-lc-target="{{ section.key }}" aria-controls="lc-{{ section.key }}"{% if section.has_error %} data-lc-error="1"{% endif %}><span class="lc-toc-num">{{ section.number }}</span><span class="lc-toc-label">{{ section.title }}</span>{% if section.has_error %}<span class="lc-toc-dot" title="Xatolik bor"></span>{% endif %}</button>
-      {% endfor %}
-    </nav>
-  </section>
-  <form class="lc-form" method="post" onsubmit="return confirm('Bosh sahifa o‘zgarishlarini saqlaysizmi? Sayt darhol yangilanadi.');">
-    {% csrf_token %}
-    {% if form.non_field_errors %}<div class="lc-errors">{{ form.non_field_errors }}</div>{% endif %}
-
-    {% for section in form.sections %}
-    <section class="lc-panel lc-section" data-lc-section="{{ section.key }}"{% if section.has_error %} data-lc-error="1"{% endif %} id="lc-{{ section.key }}">
-      <div class="lc-panel-head">
-        <span class="lc-num">{{ section.number }}</span>
-        <div class="lc-panel-title">
-          <h2>{{ section.title }}</h2>
-          <p>{{ section.desc }}</p>
-        </div>
-        <a class="lc-jump" href="/{% if section.anchor %}#{{ section.anchor }}{% endif %}" target="_blank" rel="noopener" title="Sahifada ko'rish"><i class="bi bi-arrow-up-right-circle"></i> Ko'rish</a>
-      </div>
-      <div class="lc-fields">
-        {% for field in section.fields %}
-        <label class="lc-field{% if field.field.widget.input_type == 'checkbox' %} lc-field--check{% endif %}">
-          <span class="lc-label">{{ field.label }}</span>
-          {{ field }}
-          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-          {% for error in field.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
-        </label>
-        {% endfor %}
-      </div>
-    </section>
-    {% endfor %}
-
-    <section class="lc-panel lc-approval">
-      <div class="lc-panel-head">
-        <span class="lc-num">✓</span>
-        <div class="lc-panel-title"><h2>O‘zgarishlarni saqlash</h2><p>Barcha bo‘limlar birga saqlanadi va sayt darhol yangilanadi. Kim, qachon va nima sababdan o‘zgartirgani tarixda qoladi.</p></div>
-      </div>
-      <label class="lc-field">
-        <span class="lc-label">{{ form.change_reason.label }}</span>
-        {{ form.change_reason }}
-        <small>{{ form.change_reason.help_text }}</small>
-        {% for error in form.change_reason.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
-      </label>
-      <label class="lc-confirm">{{ form.confirm_change }} <span>{{ form.confirm_change.label }}</span></label>
-      {% for error in form.confirm_change.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
-      <button class="lc-save" type="submit"><i class="bi bi-check2-circle"></i> Bosh sahifani saqlash</button>
-    </section>
-  </form>
-
-    <details class="lc-panel lc-audit bo-editor-details">
-      <summary>So‘nggi o‘zgarishlar</summary>
-      {% for entry in recent_landing_changes %}
-        <article><strong>{{ entry.actor_label|default:"tizim" }}</strong><time>{{ entry.created_at|date:"d.m.Y H:i" }}</time><p>{{ entry.display_message }}</p></article>
-      {% empty %}<p class="lc-empty">Hali bosh sahifa o'zgarishi yozilmagan.</p>{% endfor %}
-    </details>
-</div>
+{% include 'backoffice/landing_parts/navigation.html' %}{% include 'backoffice/landing_parts/form.html' %}{% include 'backoffice/landing_parts/audit.html' %}</div>
 </div>
 {% endblock %}

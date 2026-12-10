@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, statSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 
 const css = readFileSync(new URL('../../static/frontend_v1/css/calm.css', import.meta.url), 'utf8');
 const tokens = readFileSync(new URL('../../static/frontend_v1/css/tokens.css', import.meta.url), 'utf8');
@@ -33,6 +34,22 @@ test('calm uses the accepted light/dark palette, type scale and dimensions', () 
   const media=[...css.matchAll(/(?:min|max)-width\s*:\s*([\d.]+)(px|rem)/g)].map(match=>
     match[2]==='rem' ? Number(match[1])*16 : Number(match[1]));
   assert.ok(media.every(value=>value===560||value===900),media);
+});
+
+test('additional CALM editor and learner styles stay within their gzip budgets', () => {
+  const budgets = {
+    'calm-admin-claims.css': 840,
+    'calm-admin-editors.css': 1420,
+    'calm-exam-focus.css': 790,
+    'calm-learner-live.css': 760,
+    'calm-learner-records.css': 820,
+    'calm-messenger.css': 920,
+  };
+  for (const [name, limit] of Object.entries(budgets)) {
+    const styles = readFileSync(new URL(`../../static/frontend_v1/css/${name}`, import.meta.url));
+    const bytes = gzipSync(styles, {level: 9}).length;
+    assert.ok(bytes <= limit, `${name} uses ${bytes} gzip bytes (limit ${limit})`);
+  }
 });
 
 test('tokens declare exactly the three vendored Figtree weights with swap', () => {

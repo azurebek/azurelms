@@ -14,7 +14,8 @@ from django.views.decorators.http import require_GET
 
 from cohorts.models import Cohort
 from core.access import teacher_cohort_queryset
-from core.backoffice_navigation import FLAG
+from core.backoffice_navigation import CALM_FLAG, FLAG, flags
+from core.frontend_v1 import calm_template_names
 from core.flags import flag_enabled
 from subscriptions.models import Plan
 
@@ -45,7 +46,8 @@ def card(title, description, route, action, *, query=None, primary=False):
 
 
 def hub(request, title, description, cards):
-    return render(request, 'backoffice/workspace/section.html', {
+    templates = calm_template_names('backoffice/workspace/section.html', enabled=flags(request)[CALM_FLAG])
+    return render(request, templates, {
         'frontend_v1_title': title, 'section_title': title, 'section_description': description, 'section_cards': cards,
     })
 
@@ -113,8 +115,6 @@ def groups(request):
         rows = rows.filter(Q(name__icontains=query) | Q(course__title__icontains=query))
     if status != 'all':
         rows = rows.filter(is_active=status == 'active')
-    from core.backoffice_navigation import CALM_FLAG, flags
-    from core.frontend_v1 import calm_template_names
 
     template = calm_template_names('backoffice/workspace/groups.html', enabled=flags(request)[CALM_FLAG])
     return render(request, template, {
@@ -125,8 +125,6 @@ def groups(request):
 
 @section_view(owner=True)
 def plans(request):
-    from core.backoffice_navigation import CALM_FLAG, flags
-    from core.frontend_v1 import calm_template_names
 
     calm_enabled = flags(request)[CALM_FLAG]
     rows = Plan.objects.order_by('order', 'pk')

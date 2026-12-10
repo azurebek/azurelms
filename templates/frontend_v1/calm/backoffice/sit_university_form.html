@@ -1,0 +1,22 @@
+{% extends "backoffice/sit_university_form.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<form method="post" enctype="multipart/form-data" class="sit-bo-wrap content-editor bo-editor d2-admin-editor" data-calm-page="admin-university-editor">
+  {% csrf_token %}
+  <header class="d2-editor-head"><div><a class="ws-link" href="{% url 'sit_backoffice:universities' %}">Universitetlarga qaytish</a><h1>{{ university.name|default:'Yangi universitet' }}</h1>{% if university %}<p class="d2-admin-note">{{ university.city }} · {{ university.get_university_type_display }}</p>{% endif %}</div><div class="ws-inline-actions">{% if university %}<a class="ws-button" href="{{ university.get_absolute_url }}?preview=1" target="_blank" rel="noopener">Ko‘rinishini tekshirish</a>{% endif %}<button class="ws-button" type="submit" name="save_draft" value="1">Qoralamani saqlash</button><button class="ws-button ws-button-primary" type="submit">Saqlash</button></div></header>
+  {% if form.errors %}<div class="ws-notice ws-notice-error" role="alert"><strong>Saqlanmadi.</strong> Belgilangan maydonlarni tekshiring.{{ form.non_field_errors }}</div>{% endif %}
+  {% for section in formset_sections %}{% if section.formset.non_form_errors %}<div class="ws-notice ws-notice-error" role="alert">{{ section.title }} · {{ section.formset.non_form_errors }}</div>{% endif %}{% endfor %}
+  {% for section in form.sections %}
+    {% if forloop.counter == 3 or forloop.counter == 5 %}<details class="d2-editor-part"{% if section.has_error %} open{% endif %}><summary>{{ section.title }}</summary>{% else %}<section class="d2-editor-part"><h2>{{ section.title }}</h2>{% endif %}
+      <p class="d2-admin-note">{{ section.description }}</p><div class="sit-bo-fields">{% for field in section.fields %}{% if field.name != 'is_published' %}{% include 'backoffice/sit_form_field.html' %}{% endif %}{% endfor %}</div>
+    {% if forloop.counter == 3 or forloop.counter == 5 %}</details>{% else %}</section>{% endif %}
+  {% endfor %}
+  <section class="d2-editor-part" aria-labelledby="university-programs"><h2 id="university-programs">Fakultetlar va dasturlar</h2>{% include 'backoffice/sit_university_formsets.html' %}</section>
+  <section class="d2-editor-part" aria-labelledby="university-publish"><h2 id="university-publish">Nashr va saqlash</h2><p class="d2-admin-note">«Nashr etilgan» belgisi sahifani ochiq katalogda ko‘rsatadi.</p>
+    {% include 'backoffice/sit_form_field.html' with field=form.is_published %}{% include 'backoffice/sit_form_field.html' with field=form.change_reason %}{% include 'backoffice/sit_form_field.html' with field=form.confirm_change %}
+    <button class="ws-button ws-button-primary" type="submit">O‘zgarishlarni saqlash</button>
+    {% if recent_changes %}<details><summary>O‘zgarishlar tarixi</summary>{% for change in recent_changes %}<p><strong>{{ change.user.get_full_name|default:change.user.username }}</strong> · {{ change.action_time|date:"d.m.Y H:i" }}<br>{{ change.change_message }}</p>{% endfor %}</details>{% endif %}
+  </section>
+</form>
+{% endblock %}
