@@ -1,0 +1,25 @@
+.s-calm .d2-course-detail { overflow-wrap: anywhere; }
+.s-calm .d2-course-detail .p-public-back { display: inline-flex; min-height: var(--az-control); align-items: center; }
+.s-calm .d2-course-hero, .s-calm .d2-course-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--az-space-6); }
+.s-calm .d2-course-hero { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: var(--az-space-12); padding-block: var(--az-space-6) var(--az-space-12); }
+.s-calm .d2-course-hero h1 { font-size: var(--az-text-display); line-height: 1.1; font-weight: 600; }
+.s-calm .d2-course-hero .p-public-facts { margin-top: var(--az-space-5); }
+.s-calm .d2-course-summary, .s-calm .d2-course-plan { display: grid; align-content: start; gap: var(--az-space-3); padding: var(--az-space-6); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); }
+.s-calm .d2-course-summary { background: var(--az-soft); }
+.s-calm .d2-course-summary strong, .s-calm .d2-course-plan p strong { font-size: var(--az-text-title); font-weight: 600; }
+.s-calm .d2-course-plan .c-button { align-self: end; }
+.s-calm .d2-course-section { padding-block: var(--az-space-8); border-top: 1px solid var(--az-border); }
+.s-calm .d2-course-section h2 { margin-bottom: var(--az-space-4); font-size: var(--az-text-title); font-weight: 600; }
+.s-calm .d2-course-section .p-public-video { max-width: 51.25rem; border-radius: var(--az-radius-lg); }
+.s-calm .d2-course-module { padding: var(--az-space-4) 0; border-top: 1px solid var(--az-border); }
+.s-calm .d2-course-module summary { padding-block: var(--az-space-2); cursor: pointer; }
+.s-calm .d2-course-module summary strong { display: block; font-weight: 500; }
+.s-calm .d2-course-module ol { padding-left: var(--az-space-8); }
+.s-calm .d2-course-module li { padding-block: var(--az-space-2); }
+.s-calm .d2-course-section .c-actions, .s-calm .d2-course-section .c-button + p { margin-top: var(--az-space-4); }
+@media (width < 900px) {
+  .s-calm .d2-course-hero { grid-template-columns: minmax(0, 1fr); gap: var(--az-space-6); }
+}
+@media (width < 560px) {
+  .s-calm .d2-course-columns { grid-template-columns: minmax(0, 1fr); }
+}

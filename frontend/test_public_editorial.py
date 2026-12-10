@@ -160,7 +160,7 @@ class EditorialFrameTests(TestCase):
             with self.subTest(name=name):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)
-                prefix = "frontend_v1/calm/" if name in ("home", "courses") else "frontend_v1/editorial/"
+                prefix = "frontend_v1/calm/" if name in ("home", "courses", "course_detail") else "frontend_v1/editorial/"
                 self.assertTemplateUsed(response, prefix + template)
                 self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
                 self.assertContains(response, 'class="s-calm s-editorial d2-public"')
@@ -410,6 +410,22 @@ class EditorialCatalogCoursePricingTests(TestCase):
         self.assertContains(response, 'value="oldest" selected')
         self.assertContains(response, f'?return_to={quote(path)}')
         self.assertNotContains(response, "YOPIQ-KURS")
+
+    def test_calm_course_detail_uses_the_prefetched_program_and_offer(self):
+        url = reverse("course_detail", args=[self.courses[0].pk])
+        set_flags(v1=True, editorial=False)
+        with CaptureQueriesContext(connection) as previous:
+            off = self.client.get(url)
+        self.assertTemplateNotUsed(off, "frontend_v1/calm/courses/course_detail.html")
+        set_flags(v1=True, editorial=False, calm=True)
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(url)
+        self.assertEqual(len(current), len(previous))
+        self.assertContains(response, 'data-calm-page="course-detail"')
+        self.assertContains(response, 'href="#kurs-taklifi"')
+        self.assertContains(response, 'id="kurs-taklifi"', count=1)
+        self.assertContains(response, "Dars 0")
+        self.assertContains(response, response.context["offer"].reason_label)
 
     def test_catalog_cards_get_a_cover_without_extra_queries(self):
         counts = {}
