@@ -1,3 +1,38 @@
-{% extends "frontend_v1/records/certificates.html" %}
+{% extends "frontend_v1/records/base.html" %}
+{% load static %}
 {% block body_class %}d2-results-body d2-certificates-body{% endblock %}
-{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-certificates.css' %}">{% endblock %}
+{% block records_body %}
+<div class="f-records-stack" data-calm-page="certificates">
+  <section aria-label="Kurs sertifikatlari">
+    {% for cert in course_certificates %}
+      <article class="d2-certificate">
+        <div>
+          <p class="c-caption">Kurs sertifikati · {{ cert.issued_at|date:'d.m.Y' }}</p>
+          <h2>{{ cert.course.title }}</h2>
+          <p class="c-muted">Yakuniy ball {{ cert.final_score }} / 100</p>
+          <p class="c-caption">{{ cert.certificate_id }}</p>
+        </div>
+        <div class="d2-certificate-actions">
+          <a class="c-text-link" href="{% url 'certificate_detail' certificate_id=cert.certificate_id %}" aria-label="{{ cert.course.title }} — sertifikatni ochish">Ko‘rish</a>
+          <a class="c-text-link" href="{% url 'certificate_appendix' certificate_id=cert.certificate_id %}">Ballar ilovasi</a>
+          {% if cert.verify_url %}<a class="c-text-link" href="{{ cert.verify_url }}" data-certificate-verify-link>Tekshirish havolasi</a>{% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <div class="c-empty"><h2>Hali sertifikat yo‘q</h2><p>Tizimda sizga berilgan sertifikatlar shu yerda ko‘rinadi.</p><a class="c-button c-button--secondary" href="{% url 'my_courses' %}">Kurslarimga qaytish</a></div>
+    {% endfor %}
+  </section>
+  {% if earned_badges %}
+    <section aria-labelledby="badges-title">
+      <h2 id="badges-title">Nishonlar</h2>
+      <ul class="d2-earned-badges">
+        {% for item in earned_badges %}
+          <li><span class="c-empty__icon">{% if item.badge.icon %}<img src="{{ item.badge.icon.url }}" alt="">{% else %}{% include "frontend_v1/icon.html" with name="award" %}{% endif %}</span><div><strong>{{ item.badge.name }}</strong><p class="c-caption">{{ item.badge.description|striptags }}</p></div></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  <p class="c-caption">Bu sahifada tizim bergan sertifikatlar ko‘rinadi. <a class="c-text-link" href="{% url 'exam_center' %}">Imtihonlarim</a></p>
+</div>
+{% endblock %}

@@ -91,6 +91,21 @@ class RecordsV1Tests(TestCase):
         self.assertTemplateNotUsed(response, 'frontend_v1/calm/records/attendance.html')
         self.assertNotContains(response, '/static/frontend_v1/css/calm-pages.css')
 
+    def test_calm_certificates_preserve_owned_document_and_appendix(self):
+        certificate = Certificate.objects.create(student=self.user, course=self.course, final_score=82, certificate_id='CALM-CERT')
+        url = reverse('certificates')
+        with CaptureQueriesContext(connection) as original:
+            off = self.client.get(url)
+        self.assertTemplateNotUsed(off, 'frontend_v1/calm/records/certificates.html')
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 certificates')
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(url)
+        self.assertEqual(len(current), len(original))
+        self.assertContains(response, 'data-calm-page="certificates"')
+        self.assertContains(response, '82')
+        for route in ('certificate_detail', 'certificate_appendix'):
+            self.assertContains(response, reverse(route, args=[certificate.certificate_id]))
+
     def test_calm_help_and_payments_leave_results_tabs_and_keep_owned_data(self):
         set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S5 support and payment regression')
         help_response = self.client.get(reverse('help_center'))
