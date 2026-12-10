@@ -1,0 +1,7 @@
+{% for room in human_rooms %}
+  <a class="s-mw-room" href="{{ room.v1_url }}#chat" data-room-link{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
+    <span class="c-avatar" aria-hidden="true">{% include 'frontend_v1/icon.html' with name='message' %}</span>
+    <span class="s-mw-room-copy"><strong>{{ room.name|default:'Suhbat' }}</strong><span class="s-mw-preview">{{ room.last_message_text|default:'Hali xabar yo‘q' }}</span>{% if room.is_pinned %}<small>Mahkamlangan</small>{% endif %}</span>
+    <span class="d2-chat-room-meta">{% if room.last_message_at %}<time class="c-caption" datetime="{{ room.last_message_at|date:'c' }}">{{ room.last_message_at|date:'H:i' }}</time>{% endif %}{% if room.unread_count %}<span class="c-badge" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}</span>
+  </a>
+{% empty %}<p class="s-mw-no-results">Hozircha guruh yoki ustoz suhbati yo‘q.</p>{% endfor %}

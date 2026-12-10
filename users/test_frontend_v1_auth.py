@@ -119,7 +119,7 @@ class AuthV1Tests(TestCase):
         paths = [
             ('login', (), 'frontend_v1/calm/login.html'),
             ('register', (), 'frontend_v1/auth_register.html'),
-            ('onboarding_choice', (), 'frontend_v1/auth_onboarding.html'),
+            ('onboarding_choice', (), 'frontend_v1/calm/auth_onboarding.html'),
             ('password_reset', (), 'frontend_v1/auth_reset.html'),
             ('password_reset_done', (), 'frontend_v1/auth_reset_done.html'),
             ('password_reset_confirm', ('bad', 'bad'), 'frontend_v1/auth_reset_confirm.html'),
@@ -137,7 +137,11 @@ class AuthV1Tests(TestCase):
                 self.assertTemplateUsed(response, 'frontend_v1/calm/public/base.html')
                 self.assertContains(response, 'class="s-calm s-editorial d2-public"')
                 self.assertContains(response, 'class="d2-public-body d2-public-auth-body"')
-                self.assertContains(response, 'class="p-public-auth"')
+                if name == 'onboarding_choice':
+                    self.assertContains(response, 'data-calm-page="ai-onboarding"')
+                    self.assertContains(response, f'action="{reverse("start_smart_onboarding")}"')
+                else:
+                    self.assertContains(response, 'class="p-public-auth"')
                 self.assertContains(response, '/static/frontend_v1/css/calm-public.css')
                 self.assertContains(response, '/static/frontend_v1/css/auth.css')
                 self.assertNotContains(response, '/static/frontend_v1/css/public-editorial.css')

@@ -7,14 +7,14 @@
 <script type="module" src="{% static 'frontend_v1/js/messenger.mjs' %}"></script>
 {% endblock %}
 {% block main %}
-<main id="main" class="s-mw-workspace" tabindex="-1" data-view="chat" data-chat-root data-state-url="{% static 'frontend_v1/js/messenger-state.mjs' %}" data-room-id="{{ active_chat_room.pk|default:'' }}" data-user-id="{{ request.user.pk }}" data-scope="{{ chat_scope }}"
+<main id="main" class="s-mw-workspace" tabindex="-1" data-view="{% block initial_view %}chat{% endblock %}" data-chat-root data-state-url="{% static 'frontend_v1/js/messenger-state.mjs' %}" data-room-id="{{ active_chat_room.pk|default:'' }}" data-user-id="{{ request.user.pk }}" data-scope="{{ chat_scope }}"
   {% if active_chat_room %}data-history-url="{% url 'messenger:get_room_messages' active_chat_room.pk %}" data-pin-url="{% url 'messenger:toggle_room_pin' active_chat_room.pk %}"{% endif %}
   data-upload-url="{% url 'messenger:upload_message_attachment' %}" data-edit-url="{% url 'messenger:edit_message' 0 %}" data-delete-url="{% url 'messenger:delete_message' 0 %}" {% block chat_attributes %}{% endblock %}>
   <section class="s-mw-rooms" aria-labelledby="rooms-title">
     {% block room_heading %}
     <div class="s-mw-rooms-heading"><div><p class="c-eyebrow">MULOQOT</p><h1 id="rooms-title" tabindex="-1">Suhbatlar</h1></div><span class="c-badge">{{ human_rooms|length }}</span></div>
     {% endblock %}
-    <div class="s-mw-search"><label class="c-field__label" for="room-search">Suhbatni qidirish</label><input class="c-field" id="room-search" type="search" placeholder="Ism yoki guruh nomi" autocomplete="off"></div>
+    {% block room_search %}<div class="s-mw-search"><label class="c-field__label" for="room-search">Suhbatni qidirish</label><input class="c-field" id="room-search" type="search" placeholder="Ism yoki guruh nomi" autocomplete="off"></div>{% endblock %}
     <nav class="s-mw-room-list" aria-label="Suhbatlar">
       {% block room_list %}
       {% for room in human_rooms %}<a class="s-mw-room" href="{{ room.v1_url }}" data-room-link{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
@@ -47,7 +47,7 @@
       {% block composer_context %}{% endblock %}
       <label class="c-field__label" for="chat-message">Xabar yozing</label>
       <div class="s-mw-composer-row"><button class="c-icon-button" type="button" data-attach aria-label="Fayl biriktirish" disabled>＋</button><textarea id="chat-message" name="text" rows="1" maxlength="4000" placeholder="Xabaringiz…" aria-describedby="composer-hint" disabled></textarea><button class="c-icon-button s-mw-send" type="submit" aria-label="Xabarni yuborish" disabled>{% include "frontend_v1/icon.html" with name="arrow" %}</button></div>
-      <input type="file" data-file hidden>
+      <input type="file" data-file hidden{% if platform_calm_v1 %} aria-label="Biriktiriladigan fayl"{% endif %}>
       <div class="s-mw-file" data-file-row hidden><span data-file-name></span><button type="button" class="c-icon-button" data-file-clear aria-label="Tanlangan faylni olib tashlash">×</button></div>
       <div class="s-mw-composer-foot"><span id="composer-hint" data-draft-status>Enter — yangi qator</span><span class="s-mw-key-hint">Ctrl + Enter — yuborish</span></div>
     </form>{% endif %}

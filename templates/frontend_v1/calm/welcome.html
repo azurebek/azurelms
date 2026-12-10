@@ -1,0 +1,9 @@
+<div data-calm-page="welcome">
+  <header class="d2-sketch-head"><div><h1>Xush kelibsiz, {{ request.user.first_name|default:request.user.username }}</h1><p class="c-muted">Hali kursga yozilmagansiz. Guruhga qo‘shilgach, darslar va vazifalar shu yerda ko‘rinadi.</p></div></header>
+  <ol class="d2-welcome-steps" aria-label="O‘qishni boshlash"><li aria-current="step">Kurs va tarifni tanlang</li><li>To‘lov chekini yuklang</li><li>Birinchi darsga qatnashing</li></ol>
+  <section class="d2-record-section" aria-labelledby="welcome-courses">
+    <div class="d2-section-head"><h2 id="welcome-courses">Kurslar</h2><a class="d2-text-action" href="{% url 'courses' %}">Barcha kurslar</a></div>
+    <div class="d2-sketch-list">{% for course in recommended_courses %}<div class="d2-sketch-row"><div><strong>{{ course.title }}</strong><p class="c-caption">{{ course.get_level_display }}{% if course.annotated_lessons_count %} · {{ course.annotated_lessons_count }} dars{% endif %}</p></div><a class="c-button {% if forloop.first %}c-button--primary{% else %}c-button--secondary{% endif %}" href="{% url 'course_detail' course.pk %}">Kursni ko‘rish</a></div>{% empty %}<p class="d2-empty-row">Hozircha katalogda kurs yo‘q.</p>{% endfor %}</div>
+  </section>
+  <a class="d2-sketch-row d2-ai-row" href="{% url 'messenger:ai' %}"><span><strong>Savolingiz bormi? AI repetitor o‘zbek tilida tushuntiradi.</strong></span><span class="d2-text-action">So‘rash</span></a>
+</div>

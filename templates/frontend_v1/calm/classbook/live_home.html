@@ -1,0 +1,8 @@
+{% extends "frontend_v1/calm/classbook/learner_live_base.html" %}
+{% block live_heading %}Jonli darslar{% endblock %}
+{% block live_intro %}O‘quv maydoni{% endblock %}
+{% block live_back %}<a class="c-button c-button--secondary" href="{% url 'my_courses' %}">Darslarimga qaytish</a>{% endblock %}
+{% block live_body %}
+  {% if sessions %}<ul class="f-classbook-steps d2-live-rows">{% for session in sessions %}<li><div><p class="c-caption">{{ session.cohort.name }}</p><strong>{{ session.lesson.title }}</strong></div><a class="c-button c-button--primary" href="{% url 'classbook:live_session' session.pk %}">Darsni ochish</a></li>{% endfor %}</ul>
+  {% else %}<section class="d2-live-wait" aria-labelledby="live-waiting"><h2 id="live-waiting">Dars hali boshlanmadi</h2><p class="c-muted">Hozir sizga ochiq jonli dars yo‘q. Ustoz boshlagach, ro‘yxatni yangilang.</p><a class="c-button c-button--primary" href="{{ request.path }}">Ro‘yxatni yangilash</a></section>{% endif %}
+{% endblock %}

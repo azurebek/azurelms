@@ -6,7 +6,7 @@
 {% if activity.snapshot.instructions %}<p>{{ activity.snapshot.instructions|linebreaksbr }}</p>{% endif %}
 {% if activity.snapshot.media_name %}{% if activity.snapshot.media_kind == 'image' %}<img class="f-classbook-media" src="{% url 'classbook:activity_media' activity.id %}" alt="Mashq rasmi">{% else %}<audio class="f-classbook-media" controls preload="none" src="{% url 'classbook:activity_media' activity.id %}"></audio>{% endif %}{% endif %}
 <h2>{{ activity.snapshot.prompt|linebreaksbr }}</h2>{% if activity.snapshot.kind == 'poll' %}<p class="c-caption">Bu so‘rov baholanmaydi.</p>{% endif %}
-{% if response %}<p class="c-alert c-alert--info">Javobingiz serverda qabul qilingan. Natijani ustoz ochadi.</p>{% else %}<form data-live-answer class="f-classbook-form">{% csrf_token %}<fieldset data-live-fields class="f-classbook-form"><legend class="c-caption">Javobingiz</legend><div class="f-classbook-stack" data-live-renderer></div></fieldset><button class="c-button c-button--primary" type="submit" data-live-submit disabled>Javobni yuborish</button><p class="c-caption">Bir mashqqa bitta javob. Yuborilgan javob o‘zgartirilmaydi.</p></form><noscript><p>Javob berish uchun JavaScript yoqilgan bo‘lishi kerak.</p></noscript>{% endif %}
+{% if response %}<p class="c-alert c-alert--info">Javobingiz serverda qabul qilingan. Natijani ustoz ochadi.</p>{% else %}{% include 'frontend_v1/classbook/live_answer_form.html' %}{% endif %}
 <p role="status" aria-live="polite" data-answer-status></p>
 <a class="c-button c-button--primary" href="{% url 'classbook:activity_result' activity.id %}" data-live-result hidden>Natijani ko‘rish</a>
 {% include 'frontend_v1/classbook/live_status.html' %}</section>

@@ -1,3 +1,18 @@
 {% extends "frontend_v1/records/leaderboard.html" %}
+{% load static %}
 {% block body_class %}d2-results-body d2-leaderboard-body{% endblock %}
-{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-learner-records.css' %}">{% endblock %}
+{% block records_header %}<header class="p-page-heading d2-record-heading"><h1>Natijalarim</h1></header>{% endblock %}
+{% block records_body %}
+<div class="d2-ranking" data-calm-page="leaderboard">
+  <section class="d2-record-feature" aria-labelledby="rank-self">
+    <div><h2 id="rank-self">Sizning o‘rningiz</h2><p class="c-caption">{{ leaderboard_cohort.name|default:'Faol guruh' }}</p></div>
+    {% if leaderboard_my_row %}<strong>{{ leaderboard_my_row.rank }}-o‘rin</strong><span>{{ leaderboard_my_row.cohort_score }} XP</span>{% else %}<p class="c-muted">Natija mavjud emas</p>{% endif %}
+  </section>
+  {% include "frontend_v1/records/filter.html" %}
+  <section class="d2-record-section" aria-labelledby="ranking-title">
+    <h2 id="ranking-title">Eng yuqori 10 o‘quvchi</h2>
+    {% if leaderboard_top %}<ol class="f-ranking-list" aria-label="O‘quvchilar reytingi">{% for row in leaderboard_top %}<li class="f-ranking-row{% if row.is_me %} f-ranking-row--self{% endif %}"><span class="f-ranking-rank" aria-label="{{ row.rank }}-o‘rin">{{ row.rank }}</span><div><strong>{{ row.student.get_full_name|default:row.student.username }}</strong>{% if row.is_me %} <span class="c-badge c-badge--soft">Siz</span>{% endif %}</div><div class="f-ranking-score"><strong>{{ row.cohort_score }}</strong><span class="c-caption">XP</span></div></li>{% endfor %}</ol>{% else %}<p class="d2-empty-row">Faol guruhga qo‘shilgach, natijalar shu yerda ko‘rinadi.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

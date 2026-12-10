@@ -1,3 +1,12 @@
 {% extends "frontend_v1/messenger.html" %}
+{% load static %}
 {% block body_class %}{{ block.super }} d2-messenger{% endblock %}
-{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-messenger.css' %}">{% endblock %}
+{% block initial_view %}{% if request.GET.room %}chat{% else %}rooms{% endif %}{% endblock %}
+{% block chat_attributes %}data-calm-page="messenger"{% endblock %}
+{% block room_heading %}<header class="s-mw-rooms-heading"><h1 id="rooms-title" tabindex="-1">Xabarlar</h1></header>{% endblock %}
+{% block room_list %}
+  <a class="s-mw-room" href="{% url 'messenger:ai' %}{% if ai_v1_enabled %}#chat{% endif %}" data-room-link><span class="c-avatar d2-chat-ai">AI</span><span class="s-mw-room-copy"><strong>Azure AI</strong><span class="s-mw-preview">{{ ai_room.last_message_text|default:'AI repetitor' }}</span></span></a>
+  {% include "frontend_v1/calm/messenger_rooms.html" %}
+{% endblock %}
+{% block room_footer %}{% endblock %}

@@ -1,7 +1,11 @@
 {% extends "frontend_v1/calm/platform.html" %}
-{% block extra_head %}{% include "frontend_v1/calm/page_assets.html" %}{% endblock %}
+{% load static %}
+{% block extra_head %}{% include "frontend_v1/calm/page_assets.html" %}{% if not primary_enrollment %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-learner-records.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="d2-page d2-page--dashboard" data-calm-page="dashboard">
+  {% if not primary_enrollment %}
+    {% include "frontend_v1/calm/welcome.html" %}
+  {% else %}
   <header class="d2-sketch-head">
     <h1>Salom, {{ request.user.first_name|default:request.user.username }}</h1>
     <time datetime="{% now 'Y-m-d' %}">{% now "d.m.Y" %}</time>
@@ -21,12 +25,6 @@
     <span class="d2-state__icon">{% include "frontend_v1/icon.html" with name="book" %}</span>
     <div><p class="d2-kicker">{{ primary_enrollment.cohort.course.title }}</p><h2 id="access-title">Darsga kirish uchun obuna holatini tekshiring</h2><p>{{ primary_enrollment.dashboard_status_label }}. Kurs va natijalaringiz saqlangan.</p></div>
     <a class="c-button c-button--primary" href="{% url 'subscriptions' %}">Obunani tekshirish</a>
-  </section>
-  {% else %}
-  <section class="d2-state" aria-labelledby="welcome-title">
-    <span class="d2-state__icon">{% include "frontend_v1/icon.html" with name="book" %}</span>
-    <div><p class="d2-kicker">Birinchi qadam</p><h2 id="welcome-title">Hali kursga yozilmagansiz</h2><p>Darajangiz va maqsadingizga mos kursni tanlang. Yozilgan kurs shu yerda ko‘rinadi.</p></div>
-    <a class="c-button c-button--primary" href="{% url 'courses' %}">Kurslarni ko‘rish</a>
   </section>
   {% endif %}
 
@@ -50,5 +48,6 @@
   </section>
 
   <a class="d2-sketch-row d2-ai-row" href="{% url 'messenger:ai' %}"><span><strong>Savolingiz bormi? AI repetitor o‘zbek tilida tushuntiradi.</strong></span><span class="d2-text-action">So‘rash</span></a>
+  {% endif %}
 </div>
 {% endblock %}
