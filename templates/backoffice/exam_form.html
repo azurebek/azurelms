@@ -8,8 +8,14 @@
   <header class="bo-editor-heading">
     <a href="{{ list_url }}">Imtihonlarga qaytish</a> · <a href="{{ back_url }}">Kursga qaytish</a>
     <h1>{% if exam %}{{ exam.title }}{% else %}Yangi imtihon{% endif %}</h1>
+    {% if exam %}<p>{{ exam.get_publication_status_display }}</p>{% endif %}
     <p>{{ course.title }}. Avval imtihon va baholashni belgilang. Kirish shartlarini kerak bo‘lsa oching.</p>
   </header>
+  {% if exam %}<nav class="bo-editor-actions" aria-label="Imtihonni tayyorlash">
+    <a href="{{ workflow_urls.content }}">Bo‘limlar va savollar</a>
+    <a href="{{ workflow_urls.preview }}">O‘quvchi ko‘rinishi</a>
+    <a href="{{ workflow_urls.check }}">{% if exam.is_published %}Tarkibni tekshirish{% else %}Tekshirish va nashr qilish{% endif %}</a>
+  </nav>{% endif %}
   {% if action_error %}<div class="bo-editor-section" role="alert" tabindex="-1"><strong>{{ action_error }}</strong><p>Hech narsa saqlanmadi. Yozgan matningizni olib, <a href="{{ request.get_full_path }}">so‘nggi holatni oching</a>.</p></div>{% endif %}
   {% if in_use %}<div class="bo-editor-section" role="status"><strong>Bu imtihonni o‘quvchilar boshlagan.</strong><p>Ularning ishlarini saqlash uchun bu yerda tahrirlash yopilgan. Imtihonlar ro‘yxatidan shu kursga yangi imtihon tayyorlashingiz mumkin.</p></div>{% endif %}
   {% if sections %}<nav class="bo-editor-section" aria-label="Imtihon bo‘limlari"><h2>Qaysi bo‘limni ko‘ramiz?</h2><ul>{% for item in sections %}<li><a href="{{ item.editor_url }}"{% if section.pk == item.pk %} aria-current="page"{% endif %}>{{ item.title }}</a> · {{ item.max_score }} ball</li>{% endfor %}</ul>{% if not section %}<p>Quyida imtihonning umumiy sozlamalari. Bo‘limni tahrirlash uchun uning nomini tanlang.</p>{% endif %}</nav>{% endif %}
@@ -67,7 +73,7 @@
       {% include 'backoffice/editor_field.html' with field=section_form.media_url %}
     </details>
     {% endif %}
-    {% if not in_use %}<div class="bo-editor-actions"><button class="bo-editor-save" type="submit">Imtihonni saqlash</button></div><p class="bo-editor-help">Saqlash amaldagi imtihonni yangilaydi. O‘quvchining kirish huquqi kurs qoidalariga bog‘liq.</p>{% endif %}
+    {% if not in_use %}<div class="bo-editor-actions"><button class="bo-editor-save" type="submit">{% if exam.is_published %}Imtihonni saqlash{% else %}Qoralamani saqlash{% endif %}</button></div>{% endif %}
     </fieldset>
   </form>
   <details class="bo-editor-details bo-exam-summary">

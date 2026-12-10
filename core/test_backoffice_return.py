@@ -275,7 +275,7 @@ class BackofficeReturnTests(TestCase):
         self.assertEqual(back.context['lesson'].pk, self.lesson.pk)
 
     def test_filtered_course_exam_pagination_and_course_selector_keep_return(self):
-        Exam.objects.bulk_create([Exam(course=self.course, title=f'Exam {number:02}',
+        Exam.objects.bulk_create([Exam(publication_status=Exam.Publication.PUBLISHED, course=self.course, title=f'Exam {number:02}',
                                        exam_type='final', weight_percentage=60) for number in range(26)])
         token = self.token('courses', q='Return cohort', status='draft', page=2)
         listing = self.client.get(reverse('backoffice_exams'),
@@ -292,7 +292,7 @@ class BackofficeReturnTests(TestCase):
         self.assert_return(selected, source='courses', q='Return cohort', status='draft', page=2)
 
     def test_exam_handoff_rejects_foreign_scope_and_discards_invalid_or_disabled_return(self):
-        exam = Exam.objects.create(course=self.course, title='Return exam', exam_type='final', weight_percentage=60)
+        exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title='Return exam', exam_type='final', weight_percentage=60)
         token = self.token(q='Return introduction', kind='lesson')
         exam_url = reverse('backoffice_exam_edit', args=[exam.pk])
         self.client.force_login(self.other)

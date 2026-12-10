@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.utils.timesince import timesince
 from django.utils import timezone
 
@@ -1196,6 +1197,7 @@ def backoffice_lesson_editor(request, lesson_id=None):
 
 @login_required
 @user_passes_test(_is_backoffice_user)
+@never_cache
 def backoffice_exam_editor(request, exam_id=None):
     """Select an explicit exam/section and delegate every write to one service."""
     from urllib.parse import urlencode
@@ -1203,6 +1205,7 @@ def backoffice_exam_editor(request, exam_id=None):
     from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
     from courses import exam_authoring_service as authoring
     from courses.authoring_service import AuthoringConflict
+    from courses.exam_readiness import exam_readiness_errors
     from core.flags import flag_enabled
     from core.backoffice_return import with_return
 
@@ -1212,8 +1215,8 @@ def backoffice_exam_editor(request, exam_id=None):
             raise Http404
         return result
 
-    if any(len(request.GET.getlist(name)) > 1 for name in ("course", "lesson", "section", "new", "page")) or any(
-        len(request.POST.getlist(name)) > 1 for name in ("section_id", "course", "editor_revision")
+    if any(len(request.GET.getlist(name)) > 1 for name in ("course", "lesson", "section", "new", "page", "view")) or any(
+        len(request.POST.getlist(name)) > 1 for name in ("section_id", "course", "editor_revision", "action", "confirmed")
     ):
         return HttpResponseBadRequest("Tanlov bir necha marta yuborilgan. Sahifani yangilab, qayta urinib ko‘ring.")
     courses = teacher_course_queryset(request.user).order_by("title", "pk")
@@ -1261,6 +1264,61 @@ def backoffice_exam_editor(request, exam_id=None):
         })
     if request.method not in {"GET", "POST"}:
         return HttpResponseNotAllowed(["GET", "POST"])
+    workflow_urls = {}
+    if exam:
+        editor_url = reverse("backoffice_exam_edit", kwargs={"exam_id": exam.pk})
+        workflow_urls = {
+            key: with_return(request, editor_url + "?" + urlencode({**query, "view": key}))
+            for key in ("check", "preview", "content")
+        }
+        workflow_urls["edit"] = with_return(request, editor_url + "?" + urlencode(query))
+        mode = request.GET.get("view")
+        action = request.POST.get("action", "")
+        if mode == "content":
+            from .backoffice_exam_content import exam_content_editor
+
+            return exam_content_editor(request, exam, workflow_urls, _backoffice_context("exams", request.user))
+        if mode == "preview":
+            if request.method != "GET":
+                return HttpResponseNotAllowed(["GET"])
+            from courses.exam_attempt_v1 import exam_preview_sections
+
+            return render(request, "backoffice/exam_preview.html", {
+                "exam": exam, "course": course, "sections": exam_preview_sections(exam, request),
+                "workflow_urls": workflow_urls,
+            })
+        if mode == "check" or action == "publish":
+            status, publish_error = 200, ""
+            if request.method == "POST":
+                if action != "publish":
+                    return HttpResponseBadRequest("Nashr amali tanlanmagan.")
+                try:
+                    authoring.publish_exam(
+                        actor=request.user, course_id=course.pk, exam_id=exam.pk,
+                        expected_revision=request.POST.get("editor_revision"),
+                        confirmed=request.POST.get("confirmed") == "yes", request=request,
+                    )
+                except (Course.DoesNotExist, Exam.DoesNotExist):
+                    raise Http404 from None
+                except (AuthoringConflict, authoring.ExamInUse) as error:
+                    status, publish_error = 409, " ".join(error.messages)
+                except ValidationError as error:
+                    status, publish_error = 400, " ".join(error.messages)
+                else:
+                    messages.success(request, "Imtihon nashr etildi.")
+                    return redirect(workflow_urls["edit"])
+                exam.refresh_from_db()
+            return render(request, "backoffice/exam_readiness.html", {
+                **_backoffice_context("exams", request.user), "exam": exam, "course": course,
+                "workflow_urls": workflow_urls, "readiness_errors": exam_readiness_errors(exam, request=request),
+                "publish_error": publish_error,
+                "editor_revision": authoring.exam_revision(request.user, course, exam),
+                "existing_exams": course.exams.published().exclude(pk=exam.pk).order_by("exam_type", "pk"),
+            }, status=status)
+        if mode:
+            raise Http404
+    if request.method == "POST" and request.POST.get("action") not in (None, "", "save"):
+        return HttpResponseBadRequest("Imtihon amali tanilmadi.")
     section_value = request.POST.get("section_id") if request.method == "POST" else request.GET.get("section")
     section = get_object_or_404(ExamSection, pk=object_id(section_value), exam=exam) if section_value else None
     sections = list(exam.sections.order_by("order", "pk")) if exam else []
@@ -1325,7 +1383,7 @@ def backoffice_exam_editor(request, exam_id=None):
         "total_score": sum(item.max_score for item in sections),
         "total_time": sum(item.time_limit_minutes for item in sections),
         "editor_revision": revision, "in_use": in_use, "action_error": action_error,
-        "list_url": list_url, "back_url": back_url,
+        "list_url": list_url, "back_url": back_url, "workflow_urls": workflow_urls,
     }, status=status)
 
 

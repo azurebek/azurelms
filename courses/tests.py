@@ -81,6 +81,7 @@ class ExamReviewFlowTests(TestCase):
         )
 
         self.visa = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title='Visa',
             exam_type='visa',
@@ -88,6 +89,7 @@ class ExamReviewFlowTests(TestCase):
             passing_score=60,
         )
         self.final = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title='Final',
             exam_type='final',
@@ -290,6 +292,7 @@ class ExamAttemptPolicyTests(TestCase):
             status=Enrollment.STATUS_ACTIVE,
         )
         self.exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Final",
             exam_type="final",
@@ -436,6 +439,7 @@ class ReadingSectionEngineTests(TestCase):
             status=Enrollment.STATUS_ACTIVE,
         )
         self.exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Reading Final",
             exam_type="final",
@@ -811,6 +815,7 @@ class ExamEntryPolicyTests(TestCase):
             status=Enrollment.STATUS_ACTIVE,
         )
         self.visa = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Policy Visa",
             exam_type="visa",
@@ -818,6 +823,7 @@ class ExamEntryPolicyTests(TestCase):
             passing_score=60,
         )
         self.final = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Policy Final",
             exam_type="final",
@@ -951,6 +957,7 @@ class CertificatePolicyTests(TestCase):
             status=Enrollment.STATUS_ACTIVE,
         )
         self.visa = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Certificate Visa",
             exam_type="visa",
@@ -958,6 +965,7 @@ class CertificatePolicyTests(TestCase):
             passing_score=60,
         )
         self.final = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Certificate Final",
             exam_type="final",

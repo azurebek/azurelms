@@ -203,12 +203,12 @@ def exam_answer_audio(request, answer_id):
     """Speaking yozuvi: o'quvchining o'zi, imtihon kursining o'qituvchisi yoki owner."""
     from core.access import teacher_course_queryset
     from core.private_storage import private_media_storage
-    from courses.models import StudentAnswer
+    from courses.models import Exam, StudentAnswer
 
     user = request.user
     _require(user.is_authenticated and user.is_active)
     answer = (
-        StudentAnswer.objects.filter(pk=answer_id)
+        StudentAnswer.objects.filter(pk=answer_id, attempt__exam__publication_status=Exam.Publication.PUBLISHED)
         .select_related("attempt__exam")
         .first()
     )

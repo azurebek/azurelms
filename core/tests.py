@@ -65,6 +65,7 @@ class BackofficeDashboardTests(TestCase):
         module = Module.objects.create(course=course, title="Intro", order=1)
         lesson = Lesson.objects.create(module=module, title="First lesson", order=1, content="<p>Body</p>")
         exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=course,
             title="Final exam",
             exam_type="final",
@@ -165,6 +166,7 @@ class TeacherPanelTests(TestCase):
             assignment=assignment, student=self.student, answer_text="Mening javobim"
         )
         self.exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="Teacher Panel Exam",
             exam_type="final",
@@ -431,6 +433,7 @@ class TeacherScopeDefaultDenyTests(TestCase):
             assignment=assignment, student=self.student, answer_text="javob",
         )
         self.exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course, title="Scoped Exam", exam_type="final",
             weight_percentage=100, passing_score=50, max_attempts=2,
         )

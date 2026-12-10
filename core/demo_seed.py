@@ -269,6 +269,7 @@ def _seed_demo_exam(course):
         course=course,
         title=f"{DEMO_MARK} A1 yakuniy imtihon",
         defaults={
+            "publication_status": Exam.Publication.PUBLISHED,
             "exam_type": "final",
             "weight_percentage": 40,
             "passing_score": 60,
