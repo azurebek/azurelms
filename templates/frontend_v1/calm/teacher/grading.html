@@ -1,3 +1,37 @@
 {% extends "frontend_v1/teacher/grading.html" %}
 {% block body_class %}{{ block.super }} d2-teacher-body d2-teacher-queue-body{% endblock %}
 {% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block content %}
+<div class="d2-teacher-page d2-teacher-queue" data-calm-page="teacher-grading">
+  <header class="p-page-heading">
+    <div><h1>Tekshiruv</h1><p class="c-lead">{{ grading_pending_count }} ish tekshiruvni kutmoqda.</p></div>
+    {% if queue_filter == 'pending' %}
+      {% with first_assignment=assignment_page.0 first_exam=exam_page.0 %}
+        {% if first_assignment and not first_exam or first_assignment and first_assignment.submitted_at <= first_exam.completed_time %}
+          <a class="c-button c-button--primary" href="{% url 'teacher_grade_assignment' first_assignment.pk %}?{{ review_query }}">Tekshirishni boshlash</a>
+        {% elif first_exam %}
+          <a class="c-button c-button--primary" href="{% url 'teacher_grade_exam' first_exam.pk %}?{{ review_query }}">Tekshirishni boshlash</a>
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+  </header>
+  <details class="d2-teacher-filter-toggle"{% if selected_course or queue_filter != 'pending' %} open{% endif %}><summary>Tekshiruv filtrlari</summary>
+  <form method="get" class="d2-teacher-filters"><input type="hidden" name="status" value="{{ queue_filter }}"><div><label class="c-field__label" for="queue-course">Kurs</label><select class="c-field" id="queue-course" name="course"><option value="">Barcha kurslarim</option>{% for course in teacher_courses %}<option value="{{ course.pk }}"{% if selected_course.pk == course.pk %} selected{% endif %}>{{ course.title }}</option>{% endfor %}</select></div><button class="c-button c-button--secondary" type="submit">Ko‘rsatish</button></form>
+  <nav class="c-tabs c-tabs--wrap" aria-label="Topshiriq holati">{% for item in queue_filters %}<a class="c-tabs__item{% if queue_filter == item.id %} is-active{% endif %}" href="{{ item.url }}"{% if queue_filter == item.id %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>
+  </details>
+  <section aria-labelledby="assignment-queue-title">
+    <h2 id="assignment-queue-title" class="d2-teacher-section-title">Vazifalar · {{ assignment_page.paginator.count }}</h2>
+    <ul class="d2-teacher-rows">{% for submission in assignment_page %}
+      <li><a class="d2-teacher-row d2-teacher-review-link" href="{% url 'teacher_grade_assignment' submission.pk %}?{{ review_query }}"><div><strong>{{ submission.student.get_full_name|default:submission.student.username }}</strong><p class="c-caption">{{ submission.assignment.title }} · {{ submission.assignment.lesson.module.course.title }}</p></div><div><time class="c-caption" datetime="{{ submission.updated_at|date:'c' }}">{{ submission.updated_at|date:'d.m.Y H:i' }}</time><p class="c-caption">{{ submission.get_status_display }}</p></div><span aria-hidden="true">→</span></a></li>
+    {% empty %}<li class="d2-teacher-empty">Bu tanlovda vazifa yo‘q.</li>{% endfor %}</ul>
+    {% if assignment_page.has_other_pages %}<nav class="c-actions" aria-label="Topshiriq sahifalari">{% if assignment_page.has_previous %}<a class="c-button c-button--secondary" href="{% querystring assignments_page=assignment_page.previous_page_number %}">Oldingi</a>{% endif %}<span class="c-caption">{{ assignment_page.number }} / {{ assignment_page.paginator.num_pages }}</span>{% if assignment_page.has_next %}<a class="c-button c-button--secondary" href="{% querystring assignments_page=assignment_page.next_page_number %}">Keyingi</a>{% endif %}</nav>{% endif %}
+  </section>
+  <section aria-labelledby="exam-queue-title">
+    <h2 id="exam-queue-title" class="d2-teacher-section-title">Imtihonlar · {{ exam_page.paginator.count }}</h2>
+    <ul class="d2-teacher-rows">{% for attempt in exam_page %}
+      <li><a class="d2-teacher-row d2-teacher-review-link" href="{% url 'teacher_grade_exam' attempt.pk %}?{{ review_query }}"><div><strong>{{ attempt.student.get_full_name|default:attempt.student.username }}</strong><p class="c-caption">{{ attempt.exam.title }} · {{ attempt.exam.course.title }} · Urinish #{{ attempt.attempt_number }}</p>{% if attempt.blur_warnings %}<p class="c-caption">Sahifadan chiqishlar: {{ attempt.blur_warnings }}</p>{% endif %}</div><div><time class="c-caption" datetime="{{ attempt.completed_time|date:'c' }}">{{ attempt.completed_time|date:'d.m.Y H:i' }}</time><p class="c-caption">{% if attempt.is_reviewed %}Tekshirilgan · {{ attempt.score|floatformat:0 }}%{% else %}Kutilmoqda{% endif %}</p></div><span aria-hidden="true">→</span></a></li>
+    {% empty %}<li class="d2-teacher-empty">Bu tanlovda imtihon yo‘q.</li>{% endfor %}</ul>
+    {% if exam_page.has_other_pages %}<nav class="c-actions" aria-label="Imtihon sahifalari">{% if exam_page.has_previous %}<a class="c-button c-button--secondary" href="{% querystring exams_page=exam_page.previous_page_number %}">Oldingi</a>{% endif %}<span class="c-caption">{{ exam_page.number }} / {{ exam_page.paginator.num_pages }}</span>{% if exam_page.has_next %}<a class="c-button c-button--secondary" href="{% querystring exams_page=exam_page.next_page_number %}">Keyingi</a>{% endif %}</nav>{% endif %}
+  </section>
+</div>
+{% endblock %}

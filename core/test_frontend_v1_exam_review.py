@@ -67,6 +67,17 @@ class ExamTeacherV1Tests(TestCase):
         self.assertContains(response, reverse('exam_answer_audio', args=[self.answer.pk]))
         self.assertContains(response, 'preload="none"')
 
+    def test_calm_review_keeps_distinct_draft_and_publish_forms(self):
+        set_flag('platform_calm_v1', enabled=True, reason='Teacher sketch exam review')
+        response = self.client.get(self.url)
+        self.assertContains(response, 'data-calm-page="teacher-exam-review"')
+        self.assertContains(response, self.student.username)
+        self.assertContains(response, 'name="v1_exam_review"', count=2)
+        self.assertContains(response, 'value="save"')
+        self.assertContains(response, 'value="finalize"')
+        self.assertContains(response, '&lt;learner text&gt;')
+        self.assertFalse(ExamResultPublication.objects.exists())
+
     def test_scope_roles_and_unsubmitted(self):
         for user in (self.other, self.student):
             self.client.force_login(user)

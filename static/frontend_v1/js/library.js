@@ -18,6 +18,9 @@
   const pending = document.querySelector('[data-library-pending]');
   const error = document.querySelector('[data-library-error]');
   if (error) error.focus();
+  for (const section of document.querySelectorAll('details[data-exam-review-section]')) {
+    section.addEventListener('invalid', () => { section.open = true; }, true);
+  }
   for (const form of forms) {
     const updateHint = () => {
       const hint = form.querySelector('[data-library-filter-hint]');
