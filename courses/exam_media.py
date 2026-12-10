@@ -1,9 +1,22 @@
 """V1 listening source policy: no external hosts, remote fetch or CSP widening."""
 from urllib.parse import urljoin, urlsplit
+from django.urls import reverse
+
+
+def section_audio_source(section):
+    if section.section_type == "listening" and section.listening_audio:
+        return reverse("exam_listening_audio", args=[section.exam.course_id, section.exam_id, section.pk])
+    return section.media_url or ""
+
+
+def diagram_image_url(task):
+    if task.diagram_image and task.task_type == "diagram_label":
+        return reverse("exam_diagram_image", args=[task.section.exam.course_id, task.section.exam_id, task.pk])
+    return ""
 
 
 def listening_media_url(section, request):
-    value = section.media_url or ''
+    value = section_audio_source(section)
     if section.section_type != 'listening' or not value or any(ord(c) <= 32 or c == '\\' for c in value):
         return ''
     try:

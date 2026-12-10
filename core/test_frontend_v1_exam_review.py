@@ -20,7 +20,7 @@ def fixtures(cls):
     cls.student = User.objects.create_user('review.student', 'student@example.test')
     cls.other = User.objects.create_user('review.other', 'other@example.test', is_staff=True)
     cls.course = Course.objects.create(title='Turk tili A1', instructor=cls.teacher)
-    cls.exam = Exam.objects.create(course=cls.course, title='Yakuniy imtihon', exam_type='final', weight_percentage=100)
+    cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='Yakuniy imtihon', exam_type='final', weight_percentage=100)
     cls.section = ExamSection.objects.create(exam=cls.exam, title='Yozish', section_type='writing', max_score=10)
     cls.question = Question.objects.create(exam_section=cls.section, text='Kendinizi tanıtın.', points=10)
     cls.attempt = ExamAttempt.objects.create(exam=cls.exam, student=cls.student, is_completed=True, completed_time=timezone.now())

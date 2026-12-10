@@ -149,7 +149,7 @@ def build_student_results(*, actor, student_id, course_id, lesson_id=None,
         if lesson is not None:
             assignments = assignments.filter(lesson=lesson)
             quizzes = quizzes.filter(quiz__lesson=lesson)
-        exams = ExamAttempt.objects.filter(student=student, exam__course=course).select_related(
+        exams = ExamAttempt.objects.published_exam().filter(student=student, exam__course=course).select_related(
             'exam', 'result_publication',
         ).only(
             'pk', 'exam_id', 'attempt_number', 'start_time', 'completed_time',

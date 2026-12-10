@@ -589,6 +589,12 @@ mumkinligi manbada topildi. Bu yangi AI funksiyasini qurish emas.
 
 #### B3.2 — Imtihonni qoralamada xavfsiz tayyorlash
 
+**2026-12-11.** `codex/exam-draft-authoring` branchida yozildi. Backoffice ro‘yxatida qoralama va nashr
+holati ko‘rinadi. Barcha learner o‘qish va urinish yo‘llari qoralamani chetlab o‘tadi. `0028` migratsiyasi
+mavjud imtihonlarni nashr etilgan holatda saqlaydi. Qoralama yozuv bor paytda orqaga migratsiya to‘xtaydi.
+Qoralamani o‘qiy olmaydigan eski kodga qaytish uchun draft-aware tuzatish kerak. Namuna sessiya, javob
+yoki natija yaratmaydi. Nashr tasdiq, tarkib tekshiruvi, reviziya va audit bilan ishlaydi.
+
 Builderdan oldingi majburiy poydevor: **qoralama → tayyorlikni tekshirish →
 o‘quvchi namunasini ko‘rish → e’lon qilish**. Imtihonning qoralamasi boshqa
 kontent turlariga avtomatik tatbiq qilinmaydi.
@@ -633,6 +639,12 @@ kontent turlariga avtomatik tatbiq qilinmaydi.
   saqlanadi. Backfill yangi xabar, qayta baholash yoki sertifikat yozmaydi.
 
 #### B3.3 — To‘liq imtihon muharriri
+
+**2026-12-11.** Imtihon sahifasidagi «Bo‘limlar va savollar» havolasi muharrirni ochadi. Beshta bo‘lim
+turi, oddiy savollar hamda reading/listening’ning sakkizta turi mavjud model va baholash orqali ishlaydi.
+Eshitish audiosi va diagramma rasmi maxfiy omborda saqlanadi. Kurs ustozi ularni namunada, o‘quvchi
+esa faol urinishda ochadi. Nashrdan keyin tarkib muharriri ko‘rish holatida. Eskidan nashr etilgan
+imtihonlarda mavjud metadata muharriri amaldagi urinishlar qoidasi bilan ishlaydi.
 
 **B3.2 dan keyin.** Bitta imtihonda bo‘limlar ro‘yxati, tanlangan bo‘lim
 muharriri va yozuvsiz namuna. Barcha maydon birdan ochilmaydi; tanlangan

@@ -1188,6 +1188,24 @@
   "post": "302>login"
  },
  {
+  "name": "exam_diagram_image",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "404",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "exam_listening_audio",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "404",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "exam_result",
   "class": "private",
   "anonymous": "302>login",

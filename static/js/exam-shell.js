@@ -648,29 +648,18 @@
         ${task.instructions ? `<div class="x-taskinstr">${task.instructions}</div>` : ''}
       </div>
       ${task.body ? `<div class="x-taskbody">${task.body}</div>` : ''}
+      ${task.diagram_url ? `<div class="x-taskbody"><img src="${esc(task.diagram_url)}" alt="${esc(task.diagram_alt || '')}"></div>` : ''}
       ${shared}
       ${task.items.map((item) => richItemHTML(task, item)).join('')}`;
   }
 
   function passageHTML(passage, index) {
-    const labels = (passage.paragraph_labels || '').trim();
-    let body;
-    if (labels) {
-      const parts = passage.body.split(/\n\s*\n/);
-      const letters = labels.split(/[,\s]+/).filter(Boolean);
-      body = parts.map((part, pi) => `
-        <div class="x-para">
-          <span class="x-para-label">${esc(letters[pi] || String.fromCharCode(65 + pi))}</span>
-          <p class="x-para-text">${part}</p>
-        </div>`).join('');
-    } else {
-      body = `<div class="x-passage-body">${passage.body || ''}</div>`;
-    }
+    const body = passage.labelled_body || passage.body || '';
     return `
       <div class="x-passage" style="margin-bottom:30px;">
         <span class="x-passage-tag">PASSAGE ${index + 1}</span>
         <h1>${esc(passage.title || '')}</h1>
-        ${body}
+        <div class="x-passage-body">${body}</div>
       </div>`;
   }
 

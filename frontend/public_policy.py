@@ -151,7 +151,8 @@ PRIVATE_ROUTES = frozenset({
     "attendance_calendar", "attendance_manage", "subscriptions", "certificates", "help_center",
     # O'qish, imtihon va private media.
     "exam_center", "course_study", "lesson_detail", "lesson_completion", "assignment_submit", "api_quiz_submit",
-    "exam_detail", "exam_result", "api_exam_v1", "api_exam_start", "api_exam_section_state", "api_exam_save",
+    "exam_detail", "exam_result", "exam_listening_audio", "exam_diagram_image",
+    "api_exam_v1", "api_exam_start", "api_exam_section_state", "api_exam_save",
     "api_exam_audio_upload", "api_exam_audio_play", "api_exam_review_flag", "api_exam_blur", "api_exam_submit",
     "submission_file", "exam_answer_audio",
     # Blog studiyasi va interaktivlik (kirish kerak).

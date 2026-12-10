@@ -28,7 +28,7 @@ class TeacherReviewTests(TestCase):
         cls.assignment.max_xp = 50
         cls.assignment.save()
         cls.submission = AssignmentSubmission.objects.create(assignment=cls.assignment, student=cls.student, answer_text='<learner answer>')
-        cls.exam = Exam.objects.create(course=cls.course, title='Exam waiting', exam_type='final', weight_percentage=100)
+        cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='Exam waiting', exam_type='final', weight_percentage=100)
         cls.attempt = ExamAttempt.objects.create(exam=cls.exam, student=cls.student, is_completed=True, completed_time=timezone.now())
 
     def setUp(self):

@@ -12,7 +12,7 @@ class CertificateDocumentV1Tests(TestCase):
         cls.student = get_user_model().objects.create_user('cert.student', 'cert@example.test', first_name='<Dilnoza>')
         cls.course = Course.objects.create(title='Turk tili <A1>')
         cls.certificate = Certificate.objects.create(student=cls.student, course=cls.course, certificate_id='V1-TEST-ARCHIVE', final_score=82)
-        cls.exam = Exam.objects.create(course=cls.course, title='Final', exam_type='final', weight_percentage=100)
+        cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='Final', exam_type='final', weight_percentage=100)
         cls.section = ExamSection.objects.create(exam=cls.exam, title='Published section', section_type='writing', max_score=10)
 
     def setUp(self):
@@ -60,10 +60,10 @@ class CertificateDocumentV1Tests(TestCase):
         attempt.finalize_review(reviewed_by=self.student)
         review.awarded_score = 9; review.feedback = 'SECRET'; review.save()
         self.section.title = 'SECRET draft rubric'; self.section.save()
-        pending_exam = Exam.objects.create(course=self.course, title='SECRET pending', exam_type='visa', weight_percentage=0)
+        pending_exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title='SECRET pending', exam_type='visa', weight_percentage=0)
         ExamAttempt.objects.create(student=self.student, exam=pending_exam, is_completed=True)
         other = get_user_model().objects.create_user('cert.other', 'other@example.test')
-        other_exam = Exam.objects.create(course=self.course, title='SECRET other student', exam_type='visa', weight_percentage=0)
+        other_exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title='SECRET other student', exam_type='visa', weight_percentage=0)
         ExamAttempt.objects.create(student=other, exam=other_exam, is_reviewed=True, score=99)
         response = self.client.get(self.appendix)
         self.assertContains(response, 'Published section')

@@ -26,7 +26,7 @@ class ExamV1Tests(TestCase):
         cls.foreign = Course.objects.create(title='Hidden course', instructor=cls.other)
         cls.cohort = Cohort.objects.create(course=cls.course, name='Morning', start_date=timezone.localdate())
         cls.enrollment = Enrollment.objects.create(student=cls.student, cohort=cls.cohort, status='active')
-        cls.exam = Exam.objects.create(course=cls.course, title='A1 final', exam_type='final', weight_percentage=100, max_attempts=2)
+        cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='A1 final', exam_type='final', weight_percentage=100, max_attempts=2)
         cls.section = ExamSection.objects.create(exam=cls.exam, title='Yozish', section_type='writing', instructions='Write.', max_score=10, time_limit_minutes=17)
         cls.question = Question.objects.create(exam_section=cls.section, text='Merhaba?', points=10)
 
@@ -79,7 +79,7 @@ class ExamV1Tests(TestCase):
         self.assertFalse(ExamResultPublication.objects.exists())
 
     def test_empty_scope_does_not_offer_foreign_exams(self):
-        Exam.objects.create(course=self.foreign, title='Hidden exam', exam_type='visa', weight_percentage=100)
+        Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.foreign, title='Hidden exam', exam_type='visa', weight_percentage=100)
         self.client.force_login(self.other)
         response = self.client.get(self.center)
         self.assertContains(response, 'Hozircha imtihon yo‘q')
@@ -272,7 +272,7 @@ class ExamV1Tests(TestCase):
 
     def test_retake_still_checks_canonical_entry_policy(self):
         attempt = self.attempt(is_completed=True, is_reviewed=True)
-        prerequisite = Exam.objects.create(course=self.course, title='Required earlier exam', exam_type='visa', weight_percentage=40)
+        prerequisite = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title='Required earlier exam', exam_type='visa', weight_percentage=40)
         Exam.objects.filter(pk=self.exam.pk).update(prerequisite_exam=prerequisite)
         response = self.client.get(self.detail + '?retake=1')
         self.assertFalse(response.context['can_start_exam'])

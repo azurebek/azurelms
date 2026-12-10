@@ -24,7 +24,7 @@ def queue_context(request, context):
     assignments = AssignmentSubmission.objects.filter(
         assignment__lesson__module__course__in=courses
     ).select_related('student', 'assignment__lesson__module__course')
-    exams = ExamAttempt.objects.filter(exam__course__in=courses, is_completed=True).select_related('student', 'exam__course')
+    exams = ExamAttempt.objects.published_exam().filter(exam__course__in=courses, is_completed=True).select_related('student', 'exam__course')
     status = queue_status(request.GET.get('status'))
     filters = []
     for key, label in (('pending', 'Kutilmoqda'), ('reviewed', 'Tekshirilgan'), ('all', 'Barchasi')):

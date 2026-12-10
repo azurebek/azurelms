@@ -456,13 +456,28 @@ class LessonProgress(models.Model):
 
 # --- IMTIHON (EXAM) TIZIMI ---
 
+class ExamQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(publication_status=self.model.Publication.PUBLISHED)
+
+
 class Exam(models.Model):
+    class Publication(models.TextChoices):
+        DRAFT = "draft", "Qoralama"
+        PUBLISHED = "published", "Nashr etilgan"
+
     EXAM_TYPES = (
         ('visa', 'Visa (Orali\'q Imtihon)'),
         ('final', 'Final (Yakuniy Imtihon)'),
     )
 
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='exams')
+    publication_status = models.CharField(
+        max_length=12, choices=Publication.choices, default=Publication.DRAFT, editable=False,
+    )
+    published_at = models.DateTimeField(null=True, blank=True, editable=False)
+    authoring_revision = models.PositiveBigIntegerField(default=0, editable=False)
+    objects = ExamQuerySet.as_manager()
     title = models.CharField(max_length=200, verbose_name="Imtihon nomi (Masalan: A1 Final)")
     exam_type = models.CharField(max_length=10, choices=EXAM_TYPES, verbose_name="Imtihon turi")
     weight_percentage = models.PositiveIntegerField(help_text="Umumiy bahodagi o'rni (Masalan: Visa=40, Final=60)")
@@ -497,6 +512,10 @@ class Exam(models.Model):
     def __str__(self):
         return f"{self.course.title} - {self.get_exam_type_display()}"
 
+    @property
+    def is_published(self):
+        return self.publication_status == self.Publication.PUBLISHED
+
     def clean(self):
         super().clean()
         if not self.prerequisite_exam_id:
@@ -520,7 +539,12 @@ class Exam(models.Model):
         verbose_name_plural = "Imtihonlar"
 
 
+def exam_listening_audio_path(section, filename):
+    return f"exam-listening/{section.exam_id}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+
+
 class ExamSection(models.Model):
+    STRUCTURED_SECTION_TYPES = ("reading", "listening")
     SECTION_TYPES = (
         ('reading', 'O\'qish (Reading)'),
         ('listening', 'Eshitish (Listening)'),
@@ -538,6 +562,10 @@ class ExamSection(models.Model):
     reading_text = CKEditor5Field(blank=True, null=True, config_name='default', verbose_name="Reading uchun matn")
 
     media_url = models.URLField(blank=True, null=True, help_text="Listening uchun YouTube/Audio link")
+    listening_audio = models.FileField(
+        upload_to=exam_listening_audio_path, storage=private_media_storage, blank=True,
+        editable=False, verbose_name="Imtihon audiosi",
+    )
     audio_play_limit = models.PositiveIntegerField(
         default=0,
         verbose_name="Audio tinglash limiti",
@@ -619,9 +647,9 @@ class ReadingPassage(models.Model):
 
     def clean(self):
         super().clean()
-        if self.section_id and self.section.section_type != "reading":
+        if self.section_id and self.section.section_type not in ExamSection.STRUCTURED_SECTION_TYPES:
             raise ValidationError(
-                {"section": "Reading passage faqat reading section ichida bo'lishi mumkin."}
+                {"section": "Matn faqat o‘qish yoki eshitish bo‘limiga tegishli bo‘lishi mumkin."}
             )
         if self.paragraph_labels and not isinstance(self.paragraph_labels, list):
             raise ValidationError(
@@ -630,6 +658,10 @@ class ReadingPassage(models.Model):
 
     def __str__(self):
         return self.title or f"{self.section.title} passage #{self.order + 1}"
+
+
+def exam_diagram_image_path(task, filename):
+    return f"exam-diagrams/{task.section.exam_id}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
 
 
 class ReadingTask(models.Model):
@@ -693,6 +725,11 @@ class ReadingTask(models.Model):
         verbose_name="Task body / layout",
         help_text="Summary, table yoki diagram uchun asosiy HTML/tuzilma shu yerda saqlanadi.",
     )
+    diagram_image = models.FileField(
+        upload_to=exam_diagram_image_path, storage=private_media_storage, blank=True,
+        editable=False, verbose_name="Imtihon diagrammasi",
+    )
+    diagram_alt = models.CharField(max_length=255, blank=True, verbose_name="Diagramma tavsifi")
     order = models.PositiveIntegerField(default=0, verbose_name="Tartib")
     question_from = models.PositiveIntegerField(
         null=True,
@@ -750,9 +787,9 @@ class ReadingTask(models.Model):
 
     def clean(self):
         super().clean()
-        if self.section_id and self.section.section_type != "reading":
+        if self.section_id and self.section.section_type not in ExamSection.STRUCTURED_SECTION_TYPES:
             raise ValidationError(
-                {"section": "Reading task faqat reading section ichida bo'lishi mumkin."}
+                {"section": "Topshiriq faqat o‘qish yoki eshitish bo‘limiga tegishli bo‘lishi mumkin."}
             )
         if self.passage_id and self.passage.section_id != self.section_id:
             raise ValidationError(
@@ -1052,11 +1089,17 @@ class Choice(models.Model):
 
 # --- SERTIFIKAT VA IMTIHON NATIJALARI ---
 
+class ExamAttemptQuerySet(models.QuerySet):
+    def published_exam(self):
+        return self.filter(exam__publication_status=Exam.Publication.PUBLISHED)
+
+
 class ExamAttempt(models.Model):
     """
     Tracks a student's live attempt at an Exam.
     Replaces the simple ExamSubmission by tracking time and cheat warnings.
     """
+    objects = ExamAttemptQuerySet.as_manager()
     from django.conf import settings
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='exam_attempts', verbose_name="O'quvchi")
     exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name='attempts', verbose_name="Imtihon")

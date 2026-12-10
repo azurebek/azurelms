@@ -1,0 +1,38 @@
+{% extends "backoffice/base.html" %}
+{% block bo_title %}Imtihon tarkibini tekshirish{% endblock %}
+{% block bo_content %}
+<div class="bo-editor bo-exam-editor">
+  <header class="bo-editor-heading">
+    <a href="{{ workflow_urls.edit }}">Muharrirga qaytish</a>
+    <h1>{{ exam.title }} · Tarkibni tekshirish</h1>
+    <p>{{ course.title }} · {{ exam.get_publication_status_display }}</p>
+    <a href="{{ workflow_urls.preview }}">O‘quvchi ko‘rinishini ochish</a>
+  </header>
+  {% if publish_error %}<p class="bo-editor-section" role="alert">{{ publish_error }}</p>{% endif %}
+  {% if readiness_errors %}
+    <section class="bo-editor-section">
+      <h2>Tuzatish kerak</h2>
+      <ul>{% for error in readiness_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </section>
+  {% else %}
+    <p class="bo-editor-section" role="status">Tarkib tekshiruvi muvaffaqiyatli o‘tdi.</p>
+  {% endif %}
+  {% if not exam.is_published %}
+  <section class="bo-editor-section">
+    <h2>Nashrning ta’siri</h2>
+    <p>Imtihon kursga faol obunasi bor o‘quvchilarda paydo bo‘ladi. Kirish shartlarini bajargan o‘quvchi uni boshlashi mumkin.</p>
+    <p>{{ exam.get_exam_type_display }} · Yakuniy bahodagi ulushi {{ exam.weight_percentage }}%. Amaldagi baholar va sertifikatlar nashr paytida o‘z-o‘zidan yangilanmaydi.</p>
+    {% if existing_exams %}<p>Kursning oldingi imtihonlari ham mavjud.</p><ul>{% for item in existing_exams %}<li>{{ item.title }} · {{ item.get_exam_type_display }} · {{ item.weight_percentage }}%</li>{% endfor %}</ul>{% endif %}
+    {% if not readiness_errors %}
+    <form method="post" action="{{ workflow_urls.check }}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="publish">
+      <input type="hidden" name="editor_revision" value="{{ editor_revision }}">
+      <label><input type="checkbox" name="confirmed" value="yes" required> Kirish va baholashga ta’sirini ko‘rib chiqdim.</label>
+      <div class="bo-editor-actions"><button class="bo-editor-save" type="submit">Imtihonni nashr qilish</button></div>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
