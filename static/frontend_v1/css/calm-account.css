@@ -22,6 +22,10 @@
 .s-calm .d2-account-body .c-field { min-height: var(--az-control); border-color: var(--az-border); border-radius: var(--az-radius-sm); background: var(--az-surface); }
 .s-calm .d2-account-body .c-button { border-radius: var(--az-radius-round); }
 .s-calm .d2-account-body .v1-profile-person .c-avatar { width: 4rem; height: 4rem; }
+.s-calm .d2-settings-body [data-calm-page="settings"] .v1-profile-person { margin-bottom: var(--az-space-5); }
+.s-calm .d2-settings-body .p-panel > h2 { font-size: var(--az-text-lg); font-weight: 600; }
+.s-calm .d2-settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.s-calm .d2-settings-fields > :not(.d2-settings-name) { grid-column: 1 / -1; }
 
 .s-calm .d2-profile-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--az-space-4); }
 .s-calm .d2-profile-avatar { width: 4.5rem; height: 4.5rem; background: var(--az-action-soft); color: var(--az-action); font-size: var(--az-text-xl); font-weight: 600; }
@@ -119,6 +123,7 @@
 }
 
 @media (width < 560px) {
+  .s-calm .d2-settings-fields { grid-template-columns: minmax(0, 1fr); }
   .s-calm .d2-account-body .c-tabs { gap-inline: var(--az-space-4); }
   .s-calm .d2-account-body .c-tabs__item { font-size: var(--az-text-xs); }
   .s-calm .d2-profile-head { grid-template-columns: auto minmax(0, 1fr); }

@@ -70,6 +70,9 @@ class AccountV1Tests(TestCase):
         account = self.client.get(reverse('settings_account'))
         self.assertTemplateUsed(account, 'frontend_v1/calm/settings_account.html')
         self.assertContains(account, 'd2-settings-body')
+        self.assertContains(account, 'data-calm-page="settings"')
+        for field in ('avatar', 'profile_revision', 'old_password', 'new_password1', 'new_password2'):
+            self.assertContains(account, f'name="{field}"')
         self.assertContains(account, 'data-password-form')
         self.assertEqual([item['label'] for item in account.context['settings_tabs']],
                          ['Hisob', 'Maxfiylik', 'To‘lov', 'AI repetitor'])
@@ -84,6 +87,7 @@ class AccountV1Tests(TestCase):
         self.assertNotContains(teacher, f'href="{reverse("subscriptions")}">To‘lovlar</a>')
 
         set_flag('platform_calm_v1', enabled=False, reason='DESIGN-02 S5 renderer boundary')
+        self.assertTemplateNotUsed(self.client.get(reverse('settings_account')), 'frontend_v1/calm/settings_account.html')
         legacy = self.client.get(reverse('profile'))
         self.assertTemplateUsed(legacy, 'frontend_v1/profile.html')
         self.assertTemplateNotUsed(legacy, 'frontend_v1/calm/profile.html')
