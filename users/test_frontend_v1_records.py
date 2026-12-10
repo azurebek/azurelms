@@ -106,6 +106,24 @@ class RecordsV1Tests(TestCase):
         for route in ('certificate_detail', 'certificate_appendix'):
             self.assertContains(response, reverse(route, args=[certificate.certificate_id]))
 
+    def test_calm_attendance_keeps_calendar_filter_and_scoped_day_totals(self):
+        Attendance.objects.create(enrollment=self.enrollment, lesson=self.lesson, date=self.today, status=Attendance.STATUS_PARTIAL)
+        Attendance.objects.create(enrollment=self.other_enrollment, lesson=self.lesson, date=self.today, status=Attendance.STATUS_PRESENT)
+        url = reverse('attendance_calendar')
+        query = {'year': self.today.year, 'month': self.today.month, 'cohort': self.cohort.pk}
+        with CaptureQueriesContext(connection) as original:
+            off = self.client.get(url, query)
+        self.assertTemplateNotUsed(off, 'frontend_v1/calm/records/attendance.html')
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 attendance')
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(url, query)
+        self.assertEqual(len(current), len(original))
+        self.assertContains(response, 'data-calm-page="attendance"')
+        for field in ('year', 'month', 'cohort'):
+            self.assertContains(response, f'name="{field}"')
+        self.assertEqual(response.context['attendance_summary'], {'present': 0, 'partial': 1, 'absent': 0})
+        self.assertNotContains(response, self.foreign.name)
+
     def test_calm_help_and_payments_leave_results_tabs_and_keep_owned_data(self):
         set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S5 support and payment regression')
         help_response = self.client.get(reverse('help_center'))
