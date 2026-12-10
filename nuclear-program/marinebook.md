@@ -16,6 +16,31 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-11 [Codex] — B3.2–B3.3 imtihon qoralamasi va savollar muharriri
+
+Ustoz kursidagi imtihonni qoralamada saqlaydi, tarkibni tekshiradi, o‘quvchi namunasini ko‘radi va
+ta’sirini tasdiqlab nashr qiladi. O‘qish va eshitish bo‘limlaridagi sakkizta savol turi, oddiy savollar,
+audio va diagramma mavjud baholash tizimiga ulandi. Qoralama ro‘yxat, kirish, baho va sertifikat hisobiga
+kirmaydi. Mavjud imtihonlar nashr etilgan holatda saqlanadi.
+
+- `codex/exam-draft-authoring` branchi, kod commit `cc20883`. Oqimning yagona yozish xizmati imtihon
+  qatori qulfi, reviziya va auditdan foydalanadi. Nashrga tayyor bo‘lmagan tarkib yopiq qoladi.
+- Oflayn `manage.py check --fail-level WARNING` va `manage.py makemigrations --check --dry-run --noinput`
+  toza. `manage.py test courses core.test_backoffice_exams core.test_backoffice_exam_authoring
+  core.test_backoffice_return core.test_frontend_v1_exam_review core.test_frontend_v1_review
+  core.test_private_media core.test_student_support_results core.test_student_support_return
+  core.test_student_support_evidence_views core.test_demo_seed_exam frontend.test_public_route_registry
+  --noinput` 603 ta testdan 587 tasi o‘tdi, 16 tasi skip.
+- Yangi va ta’sirlangan yo‘llarning oxirgi kesimida 148 testdan 138 tasi o‘tdi, 10 tasi skip.
+  `manage.py test courses.test_exam_content --noinput` barcha 4 testdan o‘tdi.
+  `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Edge’da alohida bazada qoralama yaratish, CKEditor orqali matn va savol qo‘shish, namuna va
+  yozuvsiz javob maydonlari, tasdiqli nashr hamda nashrdan keyingi ko‘rish holati tekshirildi.
+  Namuna 1280, 390 va 320 px’da gorizontal toshishsiz ochildi.
+- `0028–0030` migratsiyalari eski imtihon, natija va sertifikat IDlarini saqlaydi. Qoralama yoki yangi
+  faylga havola mavjud bo‘lsa tegishli migratsiyani orqaga olish bloklanadi. PostgreSQL’da bir vaqtda
+  yuborilgan nashr amallari CI integration ishida tekshiriladi.
+
 ## 2026-11-08 [Claude]: DASH1.0a — boshqaruv ruxsatlari va PII containment
 
 Oddiy `is_staff` (kurs ustozi ham) endi global statistika, tushum, o'quvchilar ro'yxati (email/telefon), boshqa
