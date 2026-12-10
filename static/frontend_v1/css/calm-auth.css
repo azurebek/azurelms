@@ -1,0 +1,17 @@
+.s-calm .d2-auth-header { border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-auth-footer { border-top: 1px solid var(--az-border); color: var(--az-muted); font-size: var(--az-text-sm); }
+.s-calm .d2-auth-chrome { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--az-space-4); width: min(100%, 75rem); min-height: 4rem; margin-inline: auto; padding-inline: var(--az-space-10); }
+.s-calm .d2-auth-chrome nav { display: flex; flex-wrap: wrap; gap: 0 var(--az-space-4); }
+.s-calm .d2-auth-chrome nav a { display: inline-flex; align-items: center; min-height: var(--az-control); }
+.s-calm .d2-public-auth-body .s-public-main { min-height: calc(100dvh - 8rem); }
+.s-calm .d2-public-auth-body .p-auth-heading h1 { font-size: var(--az-text-title); font-weight: 600; }
+.s-calm .d2-login-password { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--az-space-2); }
+.s-calm .d2-login-password a { font-size: var(--az-text-sm); }
+.s-calm .d2-login-alternative { display: flex; align-items: center; gap: var(--az-space-3); margin-block: var(--az-space-5); color: var(--az-muted); }
+.s-calm .d2-login-alternative::before, .s-calm .d2-login-alternative::after { flex: 1; border-top: 1px solid var(--az-border); content: ""; }
+.s-calm [data-calm-page="login"] [data-telegram-start] { width: 100%; }
+.s-calm .d2-login-register { margin-top: var(--az-space-5); text-align: center; }
+@media (width < 560px) {
+  .s-calm .d2-auth-chrome { padding-inline: var(--az-space-4); }
+  .s-calm .d2-auth-header .c-actions { width: auto; }
+}

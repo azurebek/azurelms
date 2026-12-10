@@ -117,7 +117,7 @@ class AuthV1Tests(TestCase):
     def test_calm_frame_ports_login_and_every_auth_route_without_changing_forms(self):
         self.enable_calm()
         paths = [
-            ('login', (), 'frontend_v1/editorial/login.html'),
+            ('login', (), 'frontend_v1/calm/login.html'),
             ('register', (), 'frontend_v1/auth_register.html'),
             ('onboarding_choice', (), 'frontend_v1/auth_onboarding.html'),
             ('password_reset', (), 'frontend_v1/auth_reset.html'),
@@ -144,6 +144,9 @@ class AuthV1Tests(TestCase):
                 self.assertIn('no-store', response['Cache-Control'])
 
         login = self.client.get(reverse('login'), {'next': NEXT})
+        self.assertContains(login, 'data-calm-page="login"')
+        self.assertContains(login, 'data-password-toggle')
+        self.assertContains(login, 'data-telegram-auth')
         self.assertContains(login, 'action="/users/login/"')
         self.assertContains(login, 'name="csrfmiddlewaretoken"')
         self.assertContains(login, f'name="next" value="{NEXT.replace("&", "&amp;")}"')
