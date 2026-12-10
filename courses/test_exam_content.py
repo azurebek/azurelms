@@ -46,10 +46,11 @@ class ExamContentTests(AuthoringFixture, TestCase):
 
     def test_all_eight_task_types_can_be_authored_previewed_and_graded(self):
         performances = []
+        listening_bytes = b"RIFF\x10\x00\x00\x00WAVEfmt " + b"\x00" * 32
         for order, section_type in enumerate(("reading", "listening")):
             with self.subTest(section=section_type):
                 audio = {"audio_upload": SimpleUploadedFile(
-                    "listening.wav", b"RIFF\x10\x00\x00\x00WAVEfmt " + b"\x00" * 32, content_type="audio/wav",
+                    "listening.wav", listening_bytes, content_type="audio/wav",
                 )} if section_type == "listening" else None
                 section = self.save_node("section", {
                     "section_type": section_type, "title": section_type, "instructions": "Soruları cevaplayın.",
@@ -118,9 +119,8 @@ class ExamContentTests(AuthoringFixture, TestCase):
         diagram = listening.reading_tasks.get(task_type="diagram_label")
         diagram_url = reverse("exam_diagram_image", args=[self.course.pk, self.draft.pk, diagram.pk])
         playback = self.client.get(audio_url)
-        self.addCleanup(playback.close)
         self.assertEqual(playback.status_code, 200)
-        playback.close()
+        self.assertEqual(b"".join(playback.streaming_content), listening_bytes)
         self.client.force_login(self.student)
         self.assertEqual(self.client.get(audio_url).status_code, 404)
         self.assertEqual(self.client.get(diagram_url).status_code, 404)
@@ -136,12 +136,11 @@ class ExamContentTests(AuthoringFixture, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "audio/wav")
         self.assertIn("no-store", response["Cache-Control"])
-        response.close()
+        self.assertEqual(b"".join(response.streaming_content), listening_bytes)
         image = self.client.get(diagram_url)
-        self.addCleanup(image.close)
         self.assertEqual(image.status_code, 200)
         self.assertEqual(image["Content-Type"], "image/png")
-        image.close()
+        self.assertTrue(b"".join(image.streaming_content).startswith(b"\x89PNG\r\n\x1a\n"))
         state_url = reverse("api_exam_section_state", args=[self.course.pk, self.draft.pk, listening.pk])
         state = self.client.get(state_url)
         self.assertContains(state, diagram_url)
