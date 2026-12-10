@@ -156,12 +156,19 @@ class EditorialFrameTests(TestCase):
     def test_every_public_route_keeps_its_editorial_contract_inside_the_calm_frame(self):
         self.publish_legal()
         set_flags(v1=True, editorial=False, calm=True)
+        dedicated_pages = {
+            "home", "about", "courses", "course_detail", "blog:list", "blog:detail",
+            "sit:home", "sit:university_list", "sit:university_detail",
+            "privacy_policy", "terms_of_service", "faq_page",
+        }
         for name, args, template in self.routes():
             with self.subTest(name=name):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)
-                prefix = "frontend_v1/calm/" if name in ("home", "courses", "course_detail") else "frontend_v1/editorial/"
+                prefix = "frontend_v1/calm/" if name in dedicated_pages else "frontend_v1/editorial/"
                 self.assertTemplateUsed(response, prefix + template)
+                if name in dedicated_pages:
+                    self.assertContains(response, 'data-calm-page="')
                 self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
                 self.assertContains(response, 'class="s-calm s-editorial d2-public"')
                 self.assertContains(response, "/static/frontend_v1/css/calm-public.css")

@@ -1,0 +1,31 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static public_content %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-blog.css' %}">{% endblock %}
+{% block content %}
+<div data-calm-page="blog">
+  <header class="d2-public-intro"><h1>{{ landing_settings.hero_title }}</h1><p class="c-lead">{{ landing_settings.hero_description }}</p></header>
+  <form class="d2-public-search" action="{% url 'blog:list' %}" method="get" role="search">
+    {% if active_tag %}<input type="hidden" name="tag" value="{{ active_tag }}">{% endif %}
+    <div><label class="c-field__label" for="blog-q">{{ landing_settings.search_label }}</label><input class="c-field" id="blog-q" name="q" type="search" value="{{ search_query }}" maxlength="{{ max_query_chars }}" placeholder="{{ landing_settings.search_placeholder }}"></div><button class="c-button c-button--secondary" type="submit">Qidirish</button>
+  </form>
+  {% if tag_links %}<nav class="d2-blog-tags" aria-label="Mavzu bo‘yicha saralash"><a class="c-button c-button--secondary" href="{{ all_tags_url }}"{% if not active_tag %} aria-current="page"{% endif %}>Barchasi</a>{% for tag in tag_links %}<a class="c-button c-button--secondary" href="{{ tag.url }}"{% if tag.current %} aria-current="page"{% endif %}>{{ tag.name }}</a>{% endfor %}</nav>{% endif %}
+
+  {% if featured_post %}<section class="d2-public-section" aria-label="Tanlangan maqola">
+    <a class="p-public-spotlight d2-blog-featured" href="{{ featured_post.get_absolute_url }}{% if blog_return_to %}?return_to={{ blog_return_to|urlencode }}{% endif %}">
+      <div class="p-public-media p-public-spotlight__media">{% if featured_post.cover_image %}<img class="p-public-media__image" src="{{ featured_post.cover_image.url }}" alt="{{ featured_post.cover_alt_text }}" decoding="async">{% endif %}</div>
+      <div class="p-public-spotlight__copy">
+        {% with tag=featured_post.tags.all.0 %}<p class="c-caption">Tanlangan{% if tag %} · {{ tag.name }}{% endif %}</p>{% endwith %}
+        <h2>{{ featured_post.title }}</h2>{% if featured_post.excerpt %}<p class="c-lead">{{ featured_post.excerpt }}</p>{% endif %}
+        <p class="c-caption">{{ featured_post.author|public_person:"author" }} · <time datetime="{{ featured_post.published_at|date:'c' }}">{{ featured_post.published_at|date:"d.m.Y" }}</time> · {{ featured_post.reading_time_minutes }} daqiqa</p>
+      </div>
+    </a>
+  </section>{% endif %}
+  {% if blog_query.is_filtered %}<p class="d2-public-count c-muted" role="status">{{ page_obj.paginator.count }} ta maqola <a class="c-text-link" href="{% url 'blog:list' %}">Filtrni tozalash</a></p>{% endif %}
+  <section class="d2-blog-list p-public-stories" aria-label="{{ landing_settings.stories_title }}">
+    {% for item in posts %}{% include "frontend_v1/calm/blog/card.html" %}{% empty %}
+    <div class="p-public-empty">{% if blog_query.is_filtered %}<h2>Maqola topilmadi</h2><p class="c-muted">Boshqa so‘z yoki teg bilan urinib ko‘ring.</p>{% elif featured_post %}<p class="c-muted">Boshqa maqola hozircha yo‘q.</p>{% else %}<h2>Hozircha maqola yo‘q</h2><p class="c-muted">Yangi maqolalar e’lon qilinganda shu yerda chiqadi.</p>{% endif %}</div>
+    {% endfor %}
+  </section>
+  {% include "frontend_v1/public/catalog_pagination.html" %}
+</div>
+{% endblock %}

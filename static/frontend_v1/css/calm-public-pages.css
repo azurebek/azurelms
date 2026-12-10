@@ -1,0 +1,21 @@
+.s-calm .d2-public-intro { padding-block: var(--az-space-12) var(--az-space-6); }
+.s-calm .d2-public-intro--compact { padding-block: var(--az-space-6); }
+.s-calm .d2-public-intro h1 { margin-block: var(--az-space-2); font-size: clamp(2rem, 4.25vw, 3.75rem); line-height: 1.1; font-weight: var(--az-weight-bold); letter-spacing: -.02em; }
+.s-calm .d2-public-intro--compact h1 { font-size: clamp(1.875rem, 3.4vw, 2.75rem); }
+.s-calm .d2-public-intro .c-lead { max-width: 60ch; }
+.s-calm .d2-public-reading { width: min(100%, 47.5rem); margin-inline: auto; overflow-wrap: anywhere; }
+.s-calm .d2-public-section { margin-block: var(--az-space-8); padding-block: var(--az-space-5); border-top: 1px solid var(--az-border); }
+.s-calm .d2-public-section > h2 { margin-bottom: var(--az-space-4); font-size: var(--az-text-xl); }
+.s-calm .d2-public-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--az-space-6); }
+.s-calm .d2-public-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--az-space-3); }
+.s-calm .d2-public-actions .c-actions { align-items: end; }
+.s-calm .d2-public-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--az-space-3); width: min(100%, 34rem); }
+.s-calm .d2-public-count, .s-calm .d2-blog-list { margin-top: var(--az-space-5); }
+.s-calm .d2-public-rows { border-top: 1px solid var(--az-border); list-style: none; margin: 0; padding: 0; }
+.s-calm .d2-public-rows > li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--az-space-2) var(--az-space-4); min-height: var(--az-control); padding-block: var(--az-space-3); border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-public-rows a { color: var(--az-text); }
+.s-calm .d2-public-rows a:hover { color: var(--az-action-hover); }
+@media (width < 560px) {
+  .s-calm .d2-public-columns, .s-calm .d2-public-search { grid-template-columns: minmax(0, 1fr); }
+  .s-calm .d2-public-intro { padding-top: var(--az-space-5); }
+}

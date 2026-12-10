@@ -1,0 +1,17 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-about.css' %}">{% endblock %}
+{% block content %}
+<div class="d2-public-reading" data-calm-page="legal">
+  <nav class="p-public-legal-nav" aria-label="Ma’lumot sahifalari"><a href="{% url 'terms_of_service' %}"{% if active_legal_page == 'terms' %} aria-current="page"{% endif %}>Shartlar</a><a href="{% url 'privacy_policy' %}"{% if active_legal_page == 'privacy' %} aria-current="page"{% endif %}>Maxfiylik</a><a href="{% url 'faq_page' %}"{% if active_legal_page == 'faq' %} aria-current="page"{% endif %}>Savol-javob</a></nav>
+  <header class="d2-public-intro d2-public-intro--compact">
+    <p class="c-eyebrow">Ma’lumot</p>
+    <h1>{{ legal_title }}</h1>
+    {% if legal_version %}<p class="c-caption" data-legal-version>Versiya {{ legal_version }} · {{ legal_effective_at|date:"d.m.Y" }} dan amal qiladi</p>{% elif legal_page %}<p class="c-caption">Yangilangan: {{ legal_page.updated_at|date:"d.m.Y" }}</p>{% endif %}
+  </header>
+  {% if legal_page %}
+    {% if legal_document.toc %}<details class="d2-legal-toc"><summary>{% if active_legal_page == 'faq' %}Savollar{% else %}Mundarija{% endif %}</summary><nav class="c-actions" aria-label="Mundarija">{% for heading in legal_document.toc %}<a class="c-text-link" href="#{{ heading.anchor }}">{{ heading.label }}</a>{% endfor %}</nav></details>{% endif %}
+    <article class="p-public-rich d2-legal-document">{{ legal_document.html }}</article>
+  {% else %}<section class="d2-legal-empty" data-legal-unavailable><h2>Sahifa hali e’lon qilinmagan</h2><p>Matn tayyor bo‘lgach shu yerda chiqadi.</p></section>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static public_v1 %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-sit.css' %}">{% endblock %}
+{% block content %}
+<div data-calm-page="sit-home">
+  <section class="d2-public-intro d2-sit-intro" aria-labelledby="sit-hero-title">
+    <div><p class="c-eyebrow">Study in Türkiye</p><h1 id="sit-hero-title">Turkiyada o‘qish</h1><p class="c-lead">Universitetlar, dasturlar va qabul ma’lumotlari bilan tanishing.</p>
+    <p class="c-muted">{{ portal_stats.universities }} universitet · {{ portal_stats.programs }} dastur · {{ portal_stats.cities }} shahar · {{ portal_stats.languages }} ta’lim tili</p>
+    <div class="c-actions"><a class="c-button c-button--primary" href="{% url 'sit:university_list' %}">Universitetlarni ko‘rish</a><a class="c-button c-button--secondary" href="#kb">Qo‘llanmalar</a></div></div>
+    {% if featured_universities %}<aside class="d2-sit-deadlines" aria-labelledby="sit-deadlines-title"><h2 id="sit-deadlines-title">Qabul ma’lumotlari</h2><ul class="d2-public-rows">{% for university in featured_universities %}<li><a href="{{ university.get_absolute_url }}"><strong>{{ university.name }}</strong><br><span class="c-caption">{{ university.city }} · {{ university.get_university_type_display }}</span></a>{% if university.admission_deadline %}<time class="c-caption" datetime="{{ university.admission_deadline|date:'Y-m-d' }}">{{ university.admission_deadline|date:"d.m.Y" }}</time>{% else %}<span class="c-caption">{{ university.get_admission_status_display }}</span>{% endif %}</li>{% endfor %}</ul></aside>{% endif %}
+  </section>
+  <section class="d2-public-section" aria-labelledby="sit-universities-title">
+    <div class="c-section-title"><h2 id="sit-universities-title">Qabuli ochiq universitetlar</h2><a class="c-text-link" href="{% url 'sit:university_list' %}">Hammasi</a></div>
+    <div class="d2-sit-cards">{% for university in featured_universities %}{% include "frontend_v1/calm/sit/card.html" %}{% empty %}<p class="c-muted">Hozircha ochiq qabuldagi universitetlar yo‘q.</p>{% endfor %}</div>
+  </section>
+  {% if announcements %}<section class="d2-public-section" aria-labelledby="sit-announcements-title">
+    <h2 id="sit-announcements-title">E’lonlar</h2>
+    <ul class="d2-public-rows">{% for item in announcements %}<li>{% with href=item.target_url|public_url %}{% if href %}<a href="{{ href }}">{{ item.title }}</a>{% else %}<span>{{ item.title }}</span>{% endif %}{% endwith %}<span class="c-caption">{{ item.get_category_display }} · <time datetime="{{ item.published_on|date:'Y-m-d' }}">{{ item.published_on|date:"d.m.Y" }}</time></span></li>{% endfor %}</ul>
+  </section>{% endif %}
+  <section class="d2-public-section" id="kb" aria-labelledby="sit-guides-title">
+    <h2 id="sit-guides-title">Qo‘llanmalar</h2>
+    <ul class="d2-public-rows">{% for article in knowledge_articles %}<li><a href="{{ article.get_absolute_url }}">{{ article.title }}</a><span class="c-caption">{{ article.category }}</span></li>{% empty %}<li>Hozircha qo‘llanmalar e’lon qilinmagan.</li>{% endfor %}</ul>
+    <p class="c-caption d2-public-count">Yakuniy qabul shartlarini universitetning rasmiy manbasidan tekshiring.</p>
+  </section>
+</div>
+{% endblock %}

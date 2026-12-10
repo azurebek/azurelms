@@ -1,0 +1,18 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-sit.css' %}">{% endblock %}
+{% block content %}
+<div data-calm-page="sit-universities">
+  <header class="d2-public-intro d2-public-intro--compact"><p class="c-eyebrow">Study in Türkiye</p><h1>Universitetlar</h1><p class="c-lead">Qabul holati, shahar, ta’lim tili va daraja bo‘yicha tekshirilgan katalog.</p></header>
+  <form method="get" action="{% url 'sit:university_list' %}" aria-label="Universitetlarni filtrlash">
+    <div class="d2-public-search">
+      <div><label class="c-field__label" for="sit-q">Qidirish</label><input class="c-field" id="sit-q" name="q" type="search" value="{{ filters.q }}" maxlength="{{ max_query_chars }}" placeholder="Universitet yoki shahar"></div>
+      <button class="c-button c-button--primary" type="submit">Natijalarni ko‘rish</button>
+    </div>
+    <details class="d2-sit-filters" open><summary>Filtrlar</summary><div class="d2-sit-facets">{% include "frontend_v1/editorial/sit/catalog_facets.html" %}</div></details>
+  </form>
+  <p class="d2-public-count c-muted" role="status">{{ result_count }} ta universitet{% if sit_return_to %} · <a class="c-text-link" href="{% url 'sit:university_list' %}">Filtrni tozalash</a>{% endif %}</p>
+  <section class="d2-sit-results" aria-label="Universitetlar ro‘yxati">{% for university in universities %}{% include "frontend_v1/calm/sit/card.html" %}{% empty %}<div class="p-public-empty"><h2>Natija topilmadi</h2><p class="c-muted">Filtrlarni soddalashtirib yoki qidiruv so‘zini o‘zgartirib ko‘ring.</p></div>{% endfor %}</section>
+  {% include "frontend_v1/public/catalog_pagination.html" %}
+</div>
+{% endblock %}

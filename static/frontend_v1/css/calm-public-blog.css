@@ -1,0 +1,10 @@
+.s-calm .d2-blog-tags { display: flex; flex-wrap: wrap; gap: var(--az-space-2); margin-block: var(--az-space-4); }
+.s-calm .d2-blog-tags [aria-current="page"] { color: var(--az-action); background: var(--az-action-soft); border-color: var(--az-action-border); }
+.s-calm .d2-blog-featured { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); margin-block: 0; color: var(--az-text); }
+.s-calm .d2-blog-card { display: grid; gap: var(--az-space-2); width: 100%; color: var(--az-text); }
+.s-calm .d2-blog-card h2, .s-calm .d2-blog-card h3 { font-size: var(--az-text-lg); }
+.s-calm .d2-blog-card:hover :is(h2,h3), .s-calm .d2-blog-featured:hover h2 { color: var(--az-action-hover); }
+.s-calm .d2-blog-body { margin-block: var(--az-space-8); font-size: var(--az-text-lg); }
+.s-calm .d2-blog-body blockquote { margin-inline: 0; padding-inline-start: var(--az-space-4); border-inline-start: 2px solid var(--az-action); }
+.s-calm .d2-blog-reactions .p-public-section { margin-block: 0; }
+@media (width < 900px) { .s-calm .d2-blog-featured { grid-template-columns: minmax(0, 1fr); } }

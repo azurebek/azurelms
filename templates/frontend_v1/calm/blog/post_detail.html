@@ -1,0 +1,28 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static public_content %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-blog.css' %}"><script defer src="{% static 'frontend_v1/js/public.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="d2-public-reading" data-calm-page="blog-post">
+  <a class="c-text-link p-public-back" href="{{ public_back_url }}">Blogga qaytish</a>
+  <article>
+    <header class="d2-public-intro d2-public-intro--compact">
+      {% with tag=post.tags.all.0 %}{% if tag %}<p class="c-caption">{{ tag.name }}</p>{% endif %}{% endwith %}
+      <h1>{{ post.title }}</h1>
+      <p class="c-caption">{{ post.author|public_person:"author" }} · <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"d.m.Y" }}</time> · {{ post.reading_time_minutes }} daqiqa</p>
+      {% if post.excerpt %}<p class="c-lead">{{ post.excerpt }}</p>{% endif %}
+    </header>
+    {% if post.cover_image %}<div class="p-public-media p-public-cover d2-blog-cover"><img class="p-public-media__image" src="{{ post.cover_image.url }}" alt="{{ post.cover_alt_text }}" decoding="async"></div>{% endif %}
+    <div class="p-public-rich d2-blog-body">{{ post.body|public_rich }}{% if post.featured_quote %}<blockquote>{{ post.featured_quote }}</blockquote>{% endif %}</div>
+    <div class="p-public-facts">{% for tag in post.tags.all %}<a class="c-badge" href="{% url 'blog:list' %}?tag={{ tag.slug|urlencode }}">{{ tag.name }}</a>{% endfor %}</div>
+    <div class="d2-public-section d2-public-actions d2-blog-reactions">
+      {% include "frontend_v1/editorial/blog/reaction.html" %}
+      {% include "frontend_v1/editorial/blog/share.html" %}
+    </div>
+  </article>
+  {% include "frontend_v1/editorial/blog/discussion.html" %}
+  {% if related_posts %}<section class="d2-public-section" aria-labelledby="related-title">
+    <h2 id="related-title">Yana o‘qing</h2>
+    <ul class="d2-public-rows">{% for item in related_posts %}<li><a href="{{ item.get_absolute_url }}">{{ item.title }}</a>{% with tag=item.tags.all.0 %}{% if tag %}<span class="c-caption">{{ tag.name }}</span>{% endif %}{% endwith %}</li>{% endfor %}</ul>
+  </section>{% endif %}
+</div>
+{% endblock %}

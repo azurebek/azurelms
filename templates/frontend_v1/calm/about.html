@@ -1,0 +1,39 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static public_content %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-about.css' %}">{% endblock %}
+{% block content %}
+<div data-calm-page="about">
+  <header class="d2-public-intro d2-about-intro">
+    <p class="c-eyebrow">Platforma haqida</p>
+    <h1>{{ page.hero_title_start }} {{ page.hero_title_highlight }}</h1>
+    <div class="c-lead p-public-rich">{{ page.hero_subtitle|public_rich }}</div>
+  </header>
+
+  <section class="d2-public-section" aria-labelledby="mission-title">
+    <h2 id="mission-title">Qanday o‘qitamiz</h2>
+    <div class="d2-public-columns">
+      <article class="d2-about-method"><h3>{{ page.mission_title }}</h3><div class="p-public-rich">{{ page.mission_text|public_rich }}</div></article>
+      <article class="d2-about-method"><h3>{{ page.vision_title }}</h3><div class="p-public-rich">{{ page.vision_text|public_rich }}</div></article>
+    </div>
+  </section>
+  {% if team %}<section class="d2-public-section" aria-labelledby="team-title">
+    <h2 id="team-title">Jamoamiz</h2>
+    <div class="d2-public-columns">{% for item in team %}<article class="d2-about-person">
+      {% if item.avatar %}<img class="c-avatar" src="{{ item.avatar.url }}" alt="" loading="lazy" decoding="async">{% else %}<span class="c-avatar" aria-hidden="true">{{ item.name|first|upper }}</span>{% endif %}
+      <div><h3>{{ item.name }}</h3><p class="c-caption">{{ item.role_1 }}{% if item.role_2 %} · {{ item.role_2 }}{% endif %}</p><div class="p-public-rich">{{ item.bio|public_rich }}</div></div>
+    </article>{% endfor %}</div>
+  </section>{% endif %}
+  {% if statistics %}<section class="d2-public-section" aria-labelledby="about-stats-title">
+    <h2 id="about-stats-title">{{ site_settings.brand_name|default:"AzureLMS" }} raqamlarda</h2>
+    <dl class="d2-public-columns d2-about-stats">{% for item in statistics %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}</dl>
+  </section>{% endif %}
+  <section class="d2-public-section d2-public-actions" aria-labelledby="about-picker-title">
+    <h2 id="about-picker-title">Qaysi kursdan boshlaysiz?</h2>
+    <form class="c-actions" action="{% url 'courses' %}" method="get">
+      <div><label class="c-field__label" for="about-level">Daraja</label><select class="c-field" id="about-level" name="level">{% for value, label in course_levels %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <button class="c-button c-button--primary" type="submit">Kurslarni ko‘rsatish</button>
+      <a class="c-button c-button--secondary" href="{% url 'faq_page' %}">Savol-javob</a>
+    </form>
+  </section>
+</div>
+{% endblock %}

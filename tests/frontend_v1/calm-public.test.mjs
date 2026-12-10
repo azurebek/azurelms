@@ -47,7 +47,7 @@ test('quiet public stylesheet stays scoped, uses only DESIGN-02 breakpoints and 
   assert.doesNotMatch(clean, /gradient\s*\(/i);
   assert.match(clean, /width:\s*min\(100%,\s*75rem\)/);
   assert.match(clean, /min-height:\s*4\.5rem/);
-  assert.match(clean, /minmax\(0,\s*25rem\)/);
+  assert.match(read('static/frontend_v1/css/calm-auth.css'), /minmax\(0,\s*25rem\)/);
   assert.ok(gzipSync(css).length <= 3600, gzipSync(css).length);
 });
 
