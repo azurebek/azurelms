@@ -1,0 +1,7 @@
+<nav class="c-tabs c-tabs--wrap" aria-label="Guruh bo‘limi">
+  <a class="c-tabs__item{% if active_nav == 'teacher_students' %} is-active{% endif %}" href="{% url 'teacher_students' %}?cohort={{ group.pk }}"{% if active_nav == 'teacher_students' %} aria-current="page"{% endif %}>O‘quvchilar</a>
+  {% if group.is_active %}
+    <a class="c-tabs__item{% if active_nav == 'teacher_release' %} is-active{% endif %}" href="{% url 'teacher_release' %}?cohort={{ group.pk }}"{% if active_nav == 'teacher_release' %} aria-current="page"{% endif %}>Darslar</a>
+    <a class="c-tabs__item{% if active_nav == 'teacher_attendance' %} is-active{% endif %}" href="{% url 'teacher_attendance' %}?cohort={{ group.pk }}"{% if active_nav == 'teacher_attendance' %} aria-current="page"{% endif %}>Davomat</a>
+  {% endif %}
+</nav>

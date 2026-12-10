@@ -79,7 +79,7 @@ def teacher_calm_navigation():
             "teacher_cohorts",
             "Guruhlarim",
             "users",
-            active_names=("teacher_cohorts", "teacher_students", "teacher_courses", "teacher_attendance"),
+            active_names=("teacher_cohorts", "teacher_students", "teacher_courses", "teacher_attendance", "teacher_release"),
         ),
         _calm_navigation_item(
             "teacher_grading",
@@ -89,7 +89,6 @@ def teacher_calm_navigation():
                 "teacher_grading",
                 "teacher_grade_assignment",
                 "teacher_grade_exam",
-                "teacher_release",
             ),
         ),
         _calm_navigation_item(

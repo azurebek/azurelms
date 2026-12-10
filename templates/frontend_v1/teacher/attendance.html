@@ -2,8 +2,8 @@
 {% load static %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'frontend_v1/css/study.css' %}"><link rel="stylesheet" href="{% static 'frontend_v1/css/directory.css' %}"><script src="{% static 'frontend_v1/js/practice.js' %}" defer></script>{% endblock %}
 {% block content %}
-<div class="p-page-heading"><div><p class="c-eyebrow">USTOZ / O‘QUV JARAYONI</p><h1>Davomat</h1><p class="c-lead">Guruh va darsni tanlang. Belgilarni tekshirib, alohida saqlang.</p></div></div>
-<div class="f-records-stack"{% if attendance_form %} data-practice-scope="{{ practice_scope }}" data-practice-lesson="attendance-{{ cohort.pk }}-{{ lesson.pk }}"{% endif %}>
+{% if platform_calm_v1 and cohort %}<div class="d2-teacher-page"><a class="c-text-link" href="{% url 'teacher_cohorts' %}">‹ Guruhlarim</a><h2 class="d2-teacher-scope">{{ cohort.name }}</h2>{% include 'frontend_v1/calm/teacher/group_tabs.html' with group=cohort %}</div>{% endif %}<div class="p-page-heading"><div><p class="c-eyebrow">USTOZ / O‘QUV JARAYONI</p><h1>Davomat</h1><p class="c-lead">Guruh va darsni tanlang. Belgilarni tekshirib, alohida saqlang.</p></div></div>
+<div class="f-records-stack"{% if platform_calm_v1 %} data-calm-page="teacher-attendance"{% endif %}{% if attendance_form %} data-practice-scope="{{ practice_scope }}" data-practice-lesson="attendance-{{ cohort.pk }}-{{ lesson.pk }}"{% endif %}>
 {% if cohorts %}<section class="c-card p-panel f-records-stack" aria-label="Davomat varag‘ini tanlash">
 <p class="c-caption">Hozir ochiq: {{ cohort.name }} · {{ lesson.title|default:'Darslar yo‘q' }}</p>
 <form method="get" class="f-records-filter"><div><label class="c-field__label" for="attendance-cohort">Guruh</label><select class="c-field" id="attendance-cohort" name="cohort">{% for group in cohorts %}<option value="{{ group.pk }}"{% if group.pk == cohort.pk %} selected{% endif %}>{{ group.name }} · {{ group.course.title }}</option>{% endfor %}</select></div><button class="c-button c-button--secondary" type="submit">Guruhni qo‘llash</button></form>

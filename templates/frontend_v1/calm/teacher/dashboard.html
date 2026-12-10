@@ -4,19 +4,17 @@
 {% block content %}
 <div class="d2-teacher-page" data-calm-page="teacher-dashboard">
   <header class="d2-sketch-head">
-    <div><h1>Salom, {{ request.user.first_name|default:request.user.username }}</h1><p>Bugungi dars va tekshiruvlarni shu yerdan boshqaring.</p></div>
+    <div><h1>Salom, {{ request.user.first_name|default:request.user.username }}</h1><p>{% if live_session %}Biriktirilgan guruhingizda jonli dars davom etmoqda.{% else %}Dars rejasi va tekshiruvlarni shu yerdan boshqaring.{% endif %}</p></div>
     <time datetime="{% now 'Y-m-d' %}">{% now "d.m.Y" %}</time>
   </header>
 
   <section class="d2-teacher-today" aria-labelledby="teacher-live-title">
-    <div class="d2-teacher-today__mark"><span>Bugun</span><strong>Jonli dars</strong></div>
+    <div class="d2-teacher-today__mark"><span>{% if live_session %}Boshlangan{% else %}Tayyorlov{% endif %}</span><strong>{% if live_session %}<time datetime="{{ live_session.started_at|date:'c' }}">{{ live_session.started_at|date:'H:i' }}</time>{% else %}Jonli dars{% endif %}</strong></div>
     <div class="d2-teacher-today__copy">
-      {% with first_cohort=cohorts.0 %}
-      <h2 id="teacher-live-title">{% if first_cohort %}{{ first_cohort.name }}{% else %}Darsni tayyorlash{% endif %}</h2>
-      <p>{% if first_cohort %}{{ first_cohort.course.title }} · {{ first_cohort.members_count }} faol o‘quvchi{% else %}Biriktirilgan guruh va dars shu yerda tanlanadi.{% endif %}</p>
-      {% endwith %}
+      <h2 id="teacher-live-title">{% if live_session %}{{ live_session.lesson.title }}{% else %}Darsni tayyorlash{% endif %}</h2>
+      <p>{% if live_session %}{{ live_session.cohort.name }} · {{ live_session.started_at|date:'d.m.Y' }}{% else %}Rejani ochish uchun guruh va darsni tanlang.{% endif %}</p>
     </div>
-    <div class="d2-teacher-today__actions"><a class="c-button c-button--primary" href="{% url 'classbook:teacher_home' %}">Jonli darsni ochish</a><a class="c-button c-button--secondary" href="{% url 'teacher_attendance' %}">Davomat</a></div>
+    <div class="d2-teacher-today__actions">{% if live_session %}<a class="c-button c-button--primary" href="{% url 'classbook:teacher_session' live_session.pk %}">Jonli darsni ochish</a><a class="c-button c-button--secondary" href="{% url 'teacher_attendance' %}?cohort={{ live_session.cohort_id }}&amp;lesson={{ live_session.lesson_id }}">Davomat</a>{% else %}<a class="c-button c-button--primary" href="{% url 'classbook:teacher_home' %}">Dars rejasini ochish</a><a class="c-button c-button--secondary" href="{% url 'teacher_attendance' %}">Davomat</a>{% endif %}</div>
   </section>
 
   <section class="d2-teacher-review" aria-labelledby="teacher-queue-title">

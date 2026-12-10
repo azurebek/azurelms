@@ -1,3 +1,23 @@
 {% extends "frontend_v1/teacher/courses.html" %}
 {% block body_class %}{{ block.super }} d2-teacher-body d2-teacher-directory-body d2-teacher-courses-body{% endblock %}
 {% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block content %}
+<div class="d2-teacher-page" data-calm-page="teacher-courses">
+  {% include 'frontend_v1/teacher/directory_tabs.html' %}
+  <header class="p-page-heading"><div><h1>Kurslarim</h1><p class="c-lead">Siz ustoz bo‘lgan kurslar, ularning holati va guruhlari.</p></div><a class="c-button c-button--secondary" href="{% url 'backoffice_course_create' %}">Yangi kurs</a></header>
+  <div class="f-records-stack">
+    {% for course in courses %}
+      <article class="c-card p-panel d2-teacher-course">
+        <header class="c-section-title"><div><h2>{{ course.title }}</h2><p class="c-caption">{{ course.get_level_display }}</p></div><span class="c-badge">{% if course.is_active %}Katalogda ko‘rinadi{% else %}Katalogda yashirilgan{% endif %}</span></header>
+        <ul class="d2-teacher-facts" aria-label="Kurs ko‘rsatkichlari"><li>{{ course.lessons_total }} dars</li><li>{{ course.modules_total }} modul</li><li>{{ course.exams_total }} imtihon</li><li>{{ course.students_total }} faol a’zolik</li></ul>
+        <div class="c-actions"><a class="c-text-link" href="{% url 'backoffice_lessons' %}">Darslar muharriri</a><a class="c-text-link" href="{% url 'backoffice_exams' %}">Imtihonlar muharriri</a><a class="c-text-link" href="{% url 'backoffice_course_edit' course.pk %}">Kurs ma’lumotlari</a><a class="c-text-link" href="{% url 'classbook:exercise_list' %}?course={{ course.pk }}">Mashqlar banki</a></div>
+        <h3 class="d2-teacher-section-title">Guruhlari</h3>
+        <ul class="d2-teacher-rows">
+          {% for cohort in course.cohorts.all %}<li class="d2-teacher-row"><div><a class="c-text-link" href="{% url 'teacher_students' %}?cohort={{ cohort.pk }}">{{ cohort.name }}</a><p class="c-caption">{{ cohort.members_count }} faol o‘quvchi{% if cohort.plan %} · {{ cohort.plan.name }}{% endif %}</p></div><span class="c-caption">{% if not cohort.is_active %}Yopiq{% else %}{{ cohort.start_date|date:'d.m.Y' }}{% endif %}</span></li>
+          {% empty %}<li class="c-caption">Bu kursga hali guruh biriktirilmagan.</li>{% endfor %}
+        </ul>
+      </article>
+    {% empty %}<section class="c-empty"><h2>Biriktirilgan kurslar yo‘q</h2></section>{% endfor %}
+  </div>
+</div>
+{% endblock %}

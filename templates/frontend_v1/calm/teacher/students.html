@@ -1,3 +1,37 @@
 {% extends "frontend_v1/teacher/students.html" %}
 {% block body_class %}{{ block.super }} d2-teacher-body d2-teacher-directory-body d2-teacher-students-body{% endblock %}
 {% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block content %}
+<div class="d2-teacher-page" data-calm-page="teacher-students">
+  {% if directory_cohort %}
+    <a class="c-text-link" href="{% url 'teacher_cohorts' %}">‹ Guruhlarim</a>
+    <header class="p-page-heading"><div><p class="c-caption">{{ directory_cohort.course.title }}</p><h1>{{ directory_cohort.name }}</h1><p class="c-lead">{{ directory_cohort.start_date|date:'d.m.Y' }} · {% if directory_cohort.is_active %}Faol guruh{% else %}Yopilgan guruh{% endif %}</p></div></header>
+    {% include 'frontend_v1/calm/teacher/group_tabs.html' with group=directory_cohort %}
+  {% else %}
+    {% include 'frontend_v1/teacher/directory_tabs.html' %}
+    <header class="p-page-heading"><div><h1>O‘quvchilar</h1><p class="c-lead">Siz dars beradigan guruhlardagi a’zoliklar va o‘qish natijalari.</p></div></header>
+  {% endif %}
+  {% if directory_cohort %}<details class="d2-teacher-filter-toggle"{% if search_query or directory_sort != 'recent' %} open{% endif %}><summary>O‘quvchilarni saralash</summary>{% endif %}
+  <form method="get" class="d2-teacher-filters">
+    <div><label class="c-field__label" for="directory-query">Ism, username yoki email</label><input class="c-field" type="search" id="directory-query" name="q" value="{{ search_query|default:'' }}"></div>
+    <div><label class="c-field__label" for="directory-cohort">Guruh</label><select class="c-field" id="directory-cohort" name="cohort"><option value="">Barcha biriktirilgan guruhlar</option>{% for cohort in cohort_choices %}<option value="{{ cohort.pk }}"{% if selected_cohort_id == cohort.pk %} selected{% endif %}>{{ cohort.name }} · {{ cohort.course.title }}</option>{% endfor %}</select></div>
+    <div><label class="c-field__label" for="directory-sort">Saralash</label><select class="c-field" id="directory-sort" name="sort"><option value="recent"{% if directory_sort == 'recent' %} selected{% endif %}>Yangi a’zoliklar avval</option><option value="name"{% if directory_sort == 'name' %} selected{% endif %}>Ism bo‘yicha</option><option value="inactive"{% if directory_sort == 'inactive' %} selected{% endif %}>Oxirgi dars faolligi bo‘yicha</option></select></div>
+    <button class="c-button c-button--secondary" type="submit">Qo‘llash</button>
+  </form>
+  {% if directory_cohort %}</details>{% endif %}
+  <p class="c-caption d2-teacher-count" role="status">{{ total_count }} ta yozuv</p>
+  <ol class="d2-teacher-rows" start="{{ page_obj.start_index }}" aria-label="O‘quvchi a’zoliklari">
+    {% for enrollment in page_obj %}
+      <li class="d2-teacher-row">
+        <div><h2>{{ enrollment.student.get_full_name|default:enrollment.student.username }}</h2><p class="c-caption">{{ enrollment.cohort.name }} · {{ enrollment.cohort.course.title }}</p><p class="c-caption">@{{ enrollment.student.username }} · {{ enrollment.student.email }}</p></div>
+        <div><p class="c-caption">{{ enrollment.completed_lessons }}/{{ enrollment.total_lessons }} dars · {{ enrollment.student.total_xp }} XP</p><progress class="c-progress" value="{{ enrollment.progress_percent }}" max="100" aria-label="{{ enrollment.student.username }} · {{ enrollment.cohort.name }} dars progressi">{{ enrollment.progress_percent }}%</progress></div>
+        <div><span class="c-badge">{{ enrollment.get_effective_status_display }}</span><p class="c-caption">So‘nggi faollik: {{ enrollment.last_activity|date:'d.m.Y H:i'|default:'Hali qayd etilmagan' }}</p><p class="c-caption">Qo‘shilgan: {{ enrollment.joined_at|date:'d.m.Y' }}</p></div>
+      </li>
+    {% empty %}
+      <li class="c-empty"><h2>{% if search_query %}Qidiruvga mos yozuv topilmadi{% else %}Bu tanlovda o‘quvchi yozuvlari yo‘q{% endif %}</h2>{% if search_query %}<a class="c-button c-button--secondary" href="{% url 'teacher_students' %}{% if selected_cohort_id %}?cohort={{ selected_cohort_id }}{% endif %}">Qidiruvni tozalash</a>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% if page_obj.has_other_pages %}<nav class="f-directory-pagination" aria-label="O‘quvchilar sahifalari">{% if page_obj.has_previous %}<a class="c-button c-button--secondary" href="{% querystring page=page_obj.previous_page_number %}">Oldingi sahifa</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="c-button c-button--secondary" href="{% querystring page=page_obj.next_page_number %}">Keyingi sahifa</a>{% endif %}</nav>{% endif %}
+  <p class="c-caption d2-teacher-count">Bir o‘quvchi turli guruhlarda alohida a’zolik bilan ko‘rinishi mumkin. XP — o‘quvchining umumiy balansi.</p>
+</div>
+{% endblock %}
