@@ -95,6 +95,10 @@ boshlang.
 | K10–K15: Katalog, Kurs tafsiloti, Kirish, Sertifikatlar, Davomat, Sozlamalar | CALM shablonlari eskizga moslandi | `codex/design-02-cards-2`, owner ko‘rigi ochiq |
 | Mashqlar, Kutubxona | Sahifa yo'q | dars ichida; karta yozilmaydi |
 | K16–K18: Ustoz maydoni | Eskizga moslandi va lokal tekshiruvdan o‘tdi | `codex/design-02-cards-2`, `72fb755`, `9d73894`, `4a2a0de`; owner ko‘rigi ochiq |
+| K19 — Da’volar dalili va tizim holatlari | Yangi dizaynga o‘tdi | `a9f8a27`, 6 sahifa va holat |
+| K20 — Ochiq sayt | Ichki tuzilish moslandi | `20c7dc2`, 7 ekran |
+| K21 — O‘quvchi va kirish | Ichki tuzilish moslandi | `1c083dc`, 8 ekran, xabarlarning mobil ko‘rinishi bilan |
+| K22 — Boshqaruv | Ichki tuzilish moslandi | `28b78e9`, 17 ekran, yordamchi tahrirlash holatlari bilan |
 
 ## 6. Kartalar
 
@@ -394,8 +398,55 @@ boshlang.
   davomat CLASSBOOK-01 uchun ochiq. Telegram jo‘natish tayyorlovdan ajratilgan amaldagi sessiya amallarida.
 - **Test:** bank filtrlari, revision tokenlar, snapshot va javob kaliti maxfiyligi, mashq va sessiya amallari.
 
-### Sahifasi yo'q eskizlar
+### K19 — Da’volar dalili va xizmat holatlari
+
+- `AdminDalil`da jamlanma, izohli qatorlar va ochiladigan formalar bor. Tasdiqlangan dalil, rozilik va e’lon
+  amallari mavjud yozuvlar hamda ruxsatlar orqali ishlaydi.
+- `Xizmat` eskizidagi 403, 404, 500, texnik ishlar va oflayn holati umumiy ixcham ramkada. CSRF rad javobi ham
+  shu ramkadan foydalanadi. 500 shabloni bazadan mustaqil. Oflayn sahifasi lokal shrift bilan va tizim
+  mavzusiga qarab chiziladi.
+- Holat va tugmalar HTTP javobi hamda xavfsiz qaytish yo‘liga bog‘liq. Eskizdagi holat va mavzuni
+  almashtirish vositalari namuna uchun.
+
+### K20 — Ochiq sayt
+
+- `Haqida`, `Huquq`, `Blog`, `BlogMaqola`, `Sit`, `SitRoyxat`, `SitUniver`. Haqida sahifasida usul va
+  jamoa, huquqiy sahifada hujjat tanlovi va maqola, Blogda yassi ro‘yxat, SIT’da qabul ma’lumotlari hamda
+  dasturlar bosqichlari eskizdagi tartibda.
+- Usul, jamoa, nashrlar va qabul statistikasi saqlangan ma’lumotlardan olinadi. Huquqiy hujjat hali nashr
+  qilinmagan bo‘lsa 503 qaytadi. SIT katalogining yettita filtri, Blogdagi teg, izoh va olqish saqlanadi.
+  Dasturlar bosqichlari klaviatura bilan almashtiriladi.
+
+### K21 — O‘quvchi va kirish
+
+- `AI` va uning `XabarTel` mobil holati, `AITanishuv`, `Jonli`, `Yangi`, `Imtihon`, `Bildirishnomalar`,
+  `Reyting` va `Yordam`. Xabarlarda chapda ruxsatli suhbatlar va o‘ngda yozishma, telefonda navbat bilan
+  bitta panel. Imtihonda vaqt, savollar xaritasi va savolma-savol yurish. Jonli darsda joriy holat va mashq.
+- AI bilan tanishuv amaldagi suhbat yaratish formasidan foydalanadi. Imtihon taymeri, saqlash va
+  topshirish mavjud server holatiga bog‘liq. Reytingda guruh filtri saqlanadi. Yordamda faqat nashr etilgan
+  savol-javoblar va sozlangan aloqa ko‘rinadi. `Yangi` kursga yozilmagan o‘quvchida tavsiyalar uchun
+  amaldagi `recommended_courses` proyeksiyasini ishlatadi. Shu holatda ko‘pi bilan bitta qo‘shimcha so‘rov
+  bajariladi.
+
+### K22 — Boshqaruv
+
+- `AdminAI`, `AdminBrend`, `AdminDars`, `AdminDizayn`, `AdminHolat`, `AdminImtihon`, `AdminKontent`,
+  `AdminKurs`, `AdminMateriallar`, `AdminQidiruv`, `AdminSayt`, `AdminSitMuharrir`, `AdminSozlamalar`,
+  `AdminTest`, `AdminTopshiriq`, `AdminXodimlar` va `Guruh`ning admin holati. Kurs modullar ro‘yxatida
+  ochiladi. Tahrirlash va ko‘rish panellari, kurs va guruh tanlovi, hujjat nashri va material amallari
+  amaldagi formalar orqali ishlaydi.
+- Brend va landing muharriri mavjud sozlamalarni ko‘rsatadi. Landing dastlab birinchi ekran
+  bo‘limida ochiladi. Imtihonni tahrirlash amaldagi urinishlar bo‘lganda yopiq, xodimlar sahifasida mavjud
+  rollar va filtrlash ishlaydi. Admin bosh sahifasidagi dars jadvali va chek navbati jamlanmasi
+  DASHBOARD-01 doirasida.
+- 23 admin yo‘nalishi flag o‘chiq va yoqilgan holatlarda taqqoslandi. POST manzillari va maydon
+  nomlari teng, yangi ko‘rinish so‘rovlar sonini oshirmaydi. Django formalaridagi yorliq, identifikator va
+  tavsif bog‘lanishlari ham tekshirildi.
+
+### Sahifasi yo‘q yoki kirish yopiq eskizlar
 
 - **Mashqlar** (`Mashqlar.dc.html`) va **Materiallar/Kutubxona** o'quvchi uchun alohida ro'yxat sahifasi sifatida
   saytda yo'q: mashq va materiallar dars ichida (`lesson.html`, `?tab=homework|quiz|materials`). Yangi view
   qo'shilmaydi; bu ikki eskiz uchun karta yo'q. Dars ichidagi mashq ko'rinishi K3 doirasida.
+- **AdminXabarlar** (`AdminXabarlar.dc.html`) uchun `/backoffice/chats/` amaldagi ruxsat siyosati bo‘yicha
+  403 qaytaradi. Bu yo‘nalishda yangi sahifa yoki xabarlarni o‘qish vakolati ochilmagan.

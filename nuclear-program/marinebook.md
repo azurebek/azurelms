@@ -16,6 +16,23 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-10 [Codex] — DESIGN-02 / K19–K22 eskizlarini ko‘chirish
+
+Da’volar dalili va beshta tizim holati yangi dizaynga o‘tdi. Ochiq saytning 7, o‘quvchi va kirishning 8 hamda
+boshqaruvning 17 ekrani eskizdagi tuzilishga moslashtirildi. Mobil xabarlarda bitta panel ko‘rinadi, imtihonda
+savollar orasida alohida yuriladi, kurs muharriri esa modullar ro‘yxatidan ochiladi.
+
+- `codex/design-02-cards-2` branchidagi commitlar `a9f8a27`, `20c7dc2`, `1c083dc` va `28b78e9`.
+- `manage.py check --fail-level WARNING` toza. Ta’sirlangan modullar bo‘yicha `manage.py test … --noinput`
+  700 ta testning 688 tasi o‘tdi, 12 tasi skip. `node --test --test-reporter=dot tests/frontend_v1/*.test.mjs`
+  247 ta testdan o‘tdi.
+- Edge brauzerida 50 ta sahifa va holat 1280, 390 va 320 px’da gorizontal toshishsiz ochildi. 1280 va
+  390 px’da etalon bilan yonma-yon ko‘rildi. Shakllar, mobil xabar navigatsiyasi, imtihon fokusi, SIT dasturlari
+  tablari va kurs, dizayn hamda landing muharrirlari sinovdan o‘tdi. 50 holatning statik HTML tekshiruvida
+  topilma yo‘q.
+- Owner ko‘rigi, Telegram Mini App’ning haqiqiy telefon sinovi va S10 qabuli ochiq. Farqlar va
+  amaldagi ma’lumot chegaralari [ish kartalarida](frontend-v1/DESIGN-02-ISH-KARTALARI.md#k19--davolar-dalili-va-xizmat-holatlari).
+
 ## 2026-12-10 [Codex]: DESIGN-02 / K16–K18 — ustoz maydoni
 
 Ustoz bosh sahifasi, guruhlar, o‘quvchilar, kurslar, ishlarni tekshirish va Classbook ekranlari eskizga
