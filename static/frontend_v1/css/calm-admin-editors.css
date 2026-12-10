@@ -13,11 +13,19 @@
 .s-calm .d2-admin-editor .c-card:has([data-library-filter]) { padding-inline: 0; border-width: 0 0 1px; border-radius: 0; box-shadow: none; }
 .s-calm .d2-admin-editor [data-library-filter] { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: end; }
 .s-calm .d2-admin-editor [data-library-filter] > :is(details, p, .c-actions) { grid-column: 1 / -1; }
-.s-calm .d2-workspace-course, .s-calm .d2-practice-editor { width: min(100%, 55rem); margin-inline: auto; }
+.s-calm .d2-backoffice-body .d2-workspace-course { width: min(100%, 48rem); }
+.s-calm .d2-practice-editor { width: min(100%, 55rem); margin-inline: auto; }
 .s-calm .d2-workspace-course .ws-workbench { grid-template-columns: minmax(0, 1fr); }
 .s-calm .d2-workspace-course .ws-outline { position: static; }
 .s-calm .d2-workspace-course .ws-outline, .s-calm .d2-workspace-course .ws-module { border: 0; box-shadow: none; }
-.s-calm .d2-workspace-course .ws-module { border-top: 1px solid var(--az-border); }
+.s-calm .d2-workspace-course .ws-module { padding: var(--az-space-5) 0; }
+.s-calm .d2-workspace-course .ws-outline-head { padding-inline: 0; }
+.s-calm .d2-workspace-course .ws-module-title { padding-inline: 0; }
+.s-calm .d2-workspace-course .ws-module-title h3 { font-size: var(--az-text-lg); }
+.s-calm .d2-workspace-course .ws-lesson-list > li { border-top: 1px solid var(--az-border); }
+.s-calm .d2-backoffice-body .d2-workspace-course .ws-lesson-link { min-height: 3.75rem; padding-inline: 0; font-size: var(--az-text-md); color: var(--az-text); }
+.s-calm .d2-workspace-course .ws-lesson-link.is-current { color: var(--az-action); }
+.s-calm .d2-backoffice-body .d2-workspace-course .ws-add-lesson { font-size: var(--az-text-md); }
 .s-calm .d2-course-switch:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--az-space-2); margin-block: var(--az-space-3); }
 .s-calm .d2-course-switch button { min-height: var(--az-control); padding-inline: var(--az-space-3); border: 0; border-radius: var(--az-radius); background: var(--az-soft); color: var(--az-muted); font: inherit; cursor: pointer; }
 .s-calm .d2-course-switch button[aria-pressed="true"] { background: var(--az-action-soft); color: var(--az-action); }
