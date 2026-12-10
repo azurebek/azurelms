@@ -31,7 +31,9 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 | Dizayn prototipi va haqiqiy ilova | DESIGN-01 ustaxonasi va uning dalillari bor; haqiqiy Django backoffice dizayn oqimi alohida qurilgan. Prototip, kodga ko‘chirish, lokal test va owner qabuli turli holatlar. | [Frontend indeksi](frontend-v1/README.md), [ko‘chirish ledgeri](frontend-v1/PORT-LEDGER.md), [DC6 qabuli](frontend-v1/DESIGN-01-DC6-ACCEPTANCE.md) |
 
 **DESIGN-02 eskiz mosligi (2026-11-27).** K1–K8, T1 va K9 (ochiq bosh sahifa) lokal branchda yakunlandi.
-K9 uchun owner ko‘rigi ochiq. Navbatda Katalog va Kurs tafsiloti. [Ish kartalari](frontend-v1/DESIGN-02-ISH-KARTALARI.md).
+**2026-12-10:** K10–K15 ham lokalda moslandi va tekshirildi: Katalog, Kurs tafsiloti, Kirish, Sertifikatlar,
+Davomat va Sozlamalar. K9–K15 uchun owner ko‘rigi ochiq. Ustoz sahifalarining qolgan eskiz kartalari alohida.
+[Ish kartalari](frontend-v1/DESIGN-02-ISH-KARTALARI.md).
 
 Bu hujjat yangilanishida server holati qayta kuzatilmadi, deploy bajarilmadi.
 

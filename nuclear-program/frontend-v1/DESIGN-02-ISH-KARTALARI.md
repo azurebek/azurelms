@@ -1,6 +1,6 @@
 # DESIGN-02 — sahifa ish kartalari
 
-**Holat — 2026-11-15.** Bu hujjat [port rejasini](DESIGN-02-CALM-PORT-PLAN.md) bajariladigan topshiriqlarga
+**Holat — 2026-12-10.** Bu hujjat [port rejasini](DESIGN-02-CALM-PORT-PLAN.md) bajariladigan topshiriqlarga
 aylantiradi. Maqsad: istalgan agent (kichik model ham) bitta kartani o'qib, bitta sahifani owner eskizidagi
 **tuzilishda** qura olsin. Avval §1–§4 ni to'liq o'qing, keyin bitta kartani oling.
 
@@ -92,8 +92,9 @@ boshlang.
 | K1–K4: Main, Kurs, Dars, Tolov | Tayyor | Codex, 2026-11-15, `codex/design-02-cards` (`d8d1711`…`fe97b65`); Dars ko'rinishi owner ko'rigida |
 | T1, K5–K8: Imtihonlar, Natija, Chek, Profil | Lokal tekshiruvdan o'tdi | `codex/design-02-cards-2`, `e45101f`…`bea8df5`; K8 mos, kod o'zgarmadi |
 | K9: Landing | Lokal tekshiruvdan o'tdi | `codex/design-02-cards-2`, owner ko‘rigi ochiq |
+| K10–K15: Katalog, Kurs tafsiloti, Kirish, Sertifikatlar, Davomat, Sozlamalar | CALM shablonlari eskizga moslandi | `codex/design-02-cards-2`, owner ko‘rigi ochiq |
 | Mashqlar, Kutubxona | Sahifa yo'q | dars ichida; karta yozilmaydi |
-| Qolganlar | Karta yozilmagan | navbat: Katalog, KursTafsilot, Kirish, Sertifikatlar, Davomat, Sozlamalar, ustoz sahifalari |
+| Qolganlar | Karta yozilmagan | navbat: ustoz sahifalari |
 
 ## 6. Kartalar
 
@@ -320,6 +321,50 @@ boshlang.
   Telefonda ro‘yxatdan o‘tish umumiy CALM menyusida. Yakuniy CTA umumiy footer oldida qoladi.
 - **Test:** `frontend.test_public_editorial`, `frontend.test_public_content` va `frontend.test_public_a11y`.
   CALM yoqilgan va o‘chiq javoblar, so‘rov soni, amallar, bo‘sh holat va telefon kengligi tekshiriladi.
+
+### K10 — Katalog (`Katalog.dc.html`)
+
+- `/courses/` sahifasida sarlavha, qidiruv va filtr qatori, natija soni, muqovali kurs kartalari va sahifalash.
+- **Farqlar:** Daraja ochilmasi bir nechta darajani tanlashni saqlaydi. GET shakli “Qo‘llash” bilan
+  yuboriladi. Narx va muddat haqiqiy taklifdan chiqadi. Yuklangan muqova bo‘lmasa kurs darajasi ko‘rinadi.
+- **Test:** flag OFF, bir nechta filtr, normallashgan qaytish havolasi, yashirin kurs va so‘rov pariteti.
+
+### K11 — Kurs tafsiloti (`KursTafsilot.dc.html`)
+
+- Kurs sarlavhasi va qisqa taklif yonma-yon. Keyin mavjud video, ochiladigan dastur, baholash va o‘qituvchi,
+  sotuvdagi tariflar va foydalanuvchiga mos keyingi qadam.
+- **Farqlar:** video, sertifikat sharti va aloqa ma’lumoti faqat mavjud bo‘lsa ko‘rinadi. Narx va muddat
+  taklifdan olinadi. Sertifikat namunasiga ommaviy havola va eskizdagi demo rol almashtirgich ko‘rsatilmaydi.
+- **Test:** flag OFF, dastur va taklif havolasi, so‘rov pariteti.
+
+### K12 — Kirish (`Kirish.dc.html`)
+
+- Ixcham header/footer, 400px shakl, kirish va ro‘yxatdan o‘tish tablari, parolni ko‘rsatish, tiklash havolasi
+  va kanonik Telegram paneli. Ro‘yxatdan o‘tish va parolni tiklash mavjud shakllari bilan shu ramkada ochiladi.
+- **Farqlar:** ro‘yxatga olish holati va yordam havolasi loyiha sozlamalariga bog‘liq. Xato, tasdiq va Telegram
+  kod oqimlari mavjud endpointlardan foydalanadi.
+- **Test:** renderer matritsasi, `next`, CSRF, parol ko‘rsatish va Telegram paneli.
+
+### K13 — Sertifikatlar (`Sertifikatlar.dc.html`)
+
+- Natijalarim tablari, berilgan sertifikatlar qatori, hujjat va ballar ilovasi havolalari, mavjud nishonlar.
+- **Farqlar:** kelgusi sertifikat progressi bu sahifaning kanonik kontekstida yo‘q. Bo‘sh holat va amaldagi
+  tekshirish havolasi saqlanadi.
+- **Test:** flag OFF, o‘quvchiga tegishli hujjat va ilova, so‘rov pariteti.
+
+### K14 — Davomat (`Davomat.dc.html`)
+
+- Natijalarim tablari, guruh va oy filtri, oy strelkalari, kalendar, oy xulosasi va kunlar bo‘yicha qaydlar.
+- **Farqlar:** kanonik kunlik holatlar ko‘rinadi. Eskizdagi uch bosqichli dars belgilari CLASSBOOK-01 doirasida.
+  Guruh, oy va yil parametrlari amaldagi GET shaklida saqlanadi.
+- **Test:** flag OFF, ruxsatli guruh, oy filtri, kunlik jamlanma va so‘rov pariteti.
+
+### K15 — Sozlamalar (`Sozlamalar.dc.html`)
+
+- Mavjud to‘rtta tab saqlanadi. Hisobda profil rasmi, shaxsiy ma’lumot, parol va tema bir ustunda.
+- **Farqlar:** parol Hisob tabida. Maxfiylik, To‘lov va AI repetitor mavjud servis ma’lumotlari va shakllari
+  bilan ishlaydi. Eskizdagi alohida demo boshqaruvlari uchun endpoint qo‘shilmagan.
+- **Test:** flag OFF, avatar, profil reviziyasi, parol shakli va sozlama tablari.
 
 ### Sahifasi yo'q eskizlar
 

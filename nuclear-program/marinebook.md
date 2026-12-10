@@ -16,6 +16,24 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-10 [Codex]: DESIGN-02 / K10–K15 — olti sahifa eskizga moslandi
+
+Katalog va Kurs tafsiloti alohida CALM shablonlarini oldi. Kirish ixcham auth ramkasi va mavjud Telegram
+panelidan foydalanadi. Sertifikatlar, Davomat va Sozlamalar o‘zlarining amaldagi ma’lumotlari va shakllarini
+eskizga mos tuzilishda ko‘rsatadi. Kunlik davomat va sertifikat uchun mavjud ma’lumot chegaralari ish kartalarida.
+
+- Branch: `codex/design-02-cards-2`. Commitlar: K10 `09c0d96`, K11 `c9ae642`, K12 `b847181`,
+  K13 `09a61bb`, K14 `5f94b9a`, K15 `ad5a613`.
+- Test: `manage.py test frontend.test_public_editorial frontend.test_public_budgets frontend.test_public_a11y
+  frontend.test_public_route_registry courses.test_public_catalog users.test_frontend_v1_auth
+  users.test_frontend_v1_records users.test_frontend_v1_account users.test_frontend_v1_settings --noinput` —
+  **177/177**. `node --test tests/frontend_v1/*.test.mjs` — **245/245**.
+  `manage.py check --fail-level WARNING` va `git diff --check` toza.
+- Brauzer: lokal sinov bazasida eskizlar bilan 1280/390px solishtirildi, 320px ham tekshirildi.
+  Katalog filtrlari, kurs moduli, parolni ko‘rsatish va kirish, sertifikat havolalari, oy navigatsiyasi,
+  avatar tanlash paneli, profilni saqlash va tema tekshirildi.
+- Davomi: owner ko‘rigi; ustoz sahifalari hamda Telegram Mini App va S10 qabuli alohida turadi.
+
 ## 2026-11-27 [Codex]: DESIGN-02 / K9 — ochiq bosh sahifa eskizga moslandi
 
 Landing CALM uchun alohida shablon oldi. Kirish qismi haqiqiy matn va mavjud media bilan, qadamlar chiziqli
