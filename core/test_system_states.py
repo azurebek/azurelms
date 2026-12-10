@@ -60,6 +60,8 @@ class ShellAssertions:
         for forbidden in ("<script", "style=", "onclick", "fonts.googleapis", "jsdelivr", "bootstrap-icons"):
             self.assertNotIn(forbidden, html)
         self.assertIn("css/system-states.css", html)
+        self.assertIn('data-calm-page="system-state"', html)
+        self.assertIn('class="sys-content"', html)
         self.assertEqual(html.count('<meta name="robots" content="noindex, nofollow">'), 1)
         self.assertNotIn('rel="canonical"', html)
         self.assertIn("no-store", response["Cache-Control"])

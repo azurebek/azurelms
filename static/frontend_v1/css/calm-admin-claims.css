@@ -1,0 +1,26 @@
+.s-calm .ws-main:has(.d2-claims) > .ws-section-nav {
+  width: min(100%, 45rem);
+  margin-inline: auto;
+}
+
+.s-calm .d2-claims-facts { margin-block: var(--az-space-5); }
+.s-calm .d2-claims-facts > div { min-width: 7rem; }
+.s-calm .d2-claims-facts dt { margin-top: var(--az-space-1); }
+.s-calm .d2-claims-list { margin-top: var(--az-space-4); border-top: 1px solid var(--az-border); }
+.s-calm .d2-claims-row { padding-block: var(--az-space-4); border-bottom: 1px solid var(--az-border); overflow-wrap: anywhere; }
+.s-calm .d2-claims-row header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: var(--az-space-2) var(--az-space-4); }
+.s-calm .d2-claims-row header > div { flex: 1 1 14rem; min-width: 0; }
+.s-calm .d2-claims-row h3 { margin: 0; font-size: var(--az-text-md); font-weight: var(--az-weight-bold); }
+.s-calm .d2-claims-row p { margin: 0; }
+.s-calm .d2-claims-row .d2-admin-chip { white-space: normal; }
+.s-calm .d2-claims-decision summary { min-height: var(--az-control); padding-block: var(--az-space-2); cursor: pointer; color: var(--az-action); font-weight: var(--az-weight-medium); }
+.s-calm .d2-claims-decision--revoke summary { color: var(--az-danger); }
+.s-calm .d2-claims .lc-form { display: grid; justify-items: stretch; gap: var(--az-space-3); padding: var(--az-space-4); border-radius: var(--az-radius); background: var(--az-soft); }
+.s-calm .d2-claims .lc-field { display: grid; min-width: 0; gap: var(--az-space-1); color: var(--az-muted); }
+.s-calm .d2-claims .lc-input { width: 100%; min-height: var(--az-control); padding: var(--az-space-2) var(--az-space-3); border: 1px solid var(--az-border); border-radius: var(--az-radius); background: var(--az-surface); color: var(--az-text); font: inherit; }
+.s-calm .d2-claims textarea { resize: vertical; }
+.s-calm .d2-claims .lc-confirm { display: flex; align-items: baseline; gap: var(--az-space-2); }
+.s-calm .d2-claims .lc-save { justify-self: start; min-height: var(--az-control); padding-inline: var(--az-space-4); border: 0; border-radius: var(--az-radius-round); background: var(--az-action); color: var(--az-on-action); font: inherit; cursor: pointer; }
+.s-calm .d2-claims-error { padding: var(--az-space-3); border-radius: var(--az-radius); background: var(--az-danger-soft); color: var(--az-danger); }
+.s-calm .d2-claims-audit { display: flex; flex-wrap: wrap; gap: var(--az-space-1) var(--az-space-4); }
+.s-calm .d2-claims-audit time { color: var(--az-muted); font-size: var(--az-text-sm); }

@@ -19,6 +19,7 @@ from django.utils import timezone
 from aicontrol.models import FeatureFlag, SystemAuditEvent
 from core.control_center.registry import capability_by_slug
 from core.control_center.snapshot import PROBE_FUNCTIONS
+from core.flags import set_flag
 from frontend import public_claims
 from frontend.models import AboutStatistic, PublicClaimEvidence, Statistic, Testimonial
 
@@ -218,6 +219,33 @@ class ConsentIntegrityTests(ClaimMixin, TestCase):
 
 
 class OwnerPageTests(ClaimMixin, TestCase):
+    def test_calm_claims_use_the_owner_workspace_and_same_form(self):
+        self.client.force_login(self.owner)
+        url = reverse("backoffice_claim_evidence")
+        with CaptureQueriesContext(connection) as old_queries:
+            legacy = self.client.get(url)
+        self.assertTemplateUsed(legacy, "backoffice/claim_evidence.html")
+
+        set_flag("platform_calm_v1", enabled=True, reason="DESIGN-02 claim evidence")
+        with CaptureQueriesContext(connection) as new_queries:
+            page = self.client.get(url)
+        self.assertLessEqual(len(new_queries), len(old_queries))
+        self.assertTemplateUsed(page, "frontend_v1/calm/backoffice/claim_evidence.html")
+        self.assertContains(page, 'data-calm-page="admin-claims"')
+        self.assertContains(page, 'aria-current="page">Da’volar dalili</a>')
+        self.assertContains(page, '<h2 id="claims-title">Raqamlar</h2>')
+        self.assertGreaterEqual(page.context["claims_needing_attention"], 4)
+        for field in ("action", "claim_key", "revision", "expires_on", "source_url", "evidence_note", "reason", "confirm"):
+            self.assertContains(page, f'name="{field}"')
+        self.assertRedirects(self.client.post(url, {
+            "action": "approve", "claim_key": public_claims.statistic_key(self.students), "revision": 0,
+            "expires_on": (timezone.localdate() + timedelta(days=60)).isoformat(),
+            "reason": "CRM hisobot", "confirm": "on",
+        }), url)
+        approved = self.client.get(url)
+        self.assertContains(approved, 'data-claim-status="verified"')
+        self.assertEqual(approved.context["public_claim_count"], 1)
+
     def test_owner_approves_with_reason_and_confirmation(self):
         self.client.force_login(self.owner)
         url = reverse("backoffice_claim_evidence")

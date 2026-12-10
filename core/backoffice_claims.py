@@ -16,6 +16,8 @@ from django.utils import timezone
 
 from aicontrol.models import SystemAuditEvent
 from core.access import is_control_center_owner
+from core.backoffice_navigation import CALM_FLAG, flags
+from core.frontend_v1 import calm_template_names
 from frontend import public_claims
 from frontend.models import Testimonial
 
@@ -121,4 +123,16 @@ def claim_evidence(request):
         "errors": errors,
         "recent_changes": SystemAuditEvent.objects.filter(action__in=AUDIT_ACTIONS).select_related("actor")[:8],
     }
-    return render(request, "backoffice/claim_evidence.html", context, status=400 if errors else 200)
+    calm = flags(request)[CALM_FLAG]
+    if calm:
+        public_claim_count = sum(claim.is_public for claim in context["claims"])
+        context.update(
+            frontend_v1_title="Da’volar dalili",
+            public_claim_count=public_claim_count,
+            claims_needing_attention=len(context["claims"]) - public_claim_count,
+            consented_testimonial_count=sum(
+                item.is_active and item.has_public_consent for item in context["testimonials"]
+            ),
+        )
+    templates = calm_template_names("backoffice/claim_evidence.html", enabled=calm)
+    return render(request, templates, context, status=400 if errors else 200)

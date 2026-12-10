@@ -28,26 +28,11 @@
     {% if claim.evidence %}<p class="lc-empty">Oxirgi tasdiq: {{ claim.evidence.verified_at|date:"d.m.Y H:i" }} — {{ claim.evidence.approval_reason }}{% if claim.evidence.source_url %} · <a href="{{ claim.evidence.source_url }}" rel="noopener noreferrer" target="_blank">manba</a>{% endif %}</p>{% endif %}
     <details>
       <summary>Dalil bilan tasdiqlash</summary>
-      <form method="post" class="lc-form">{% csrf_token %}
-        <input type="hidden" name="action" value="approve"><input type="hidden" name="claim_key" value="{{ claim.key }}"><input type="hidden" name="revision" value="{{ claim.evidence.revision|default:0 }}">
-        <label class="lc-field">Qachongacha amal qiladi <input class="lc-input" type="date" name="expires_on" value="{{ default_expiry|date:'Y-m-d' }}" required></label>
-        <label class="lc-field">Manba havolasi (ixtiyoriy, https) <input class="lc-input" type="url" name="source_url"></label>
-        <label class="lc-field">Dalil izohi (saytga chiqmaydi) <textarea class="lc-input" name="evidence_note" rows="2" maxlength="1000"></textarea></label>
-        <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
-        <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi o‘zgarishni tasdiqlayman</label>
-        <button class="lc-save" type="submit">Tasdiqlash</button>
-      </form>
-    </details>
+      {% include "backoffice/claim_forms/approve.html" %}    </details>
     {% if claim.evidence and claim.status != "revoked" %}
     <details>
       <summary>Qaytarib olish</summary>
-      <form method="post" class="lc-form">{% csrf_token %}
-        <input type="hidden" name="action" value="revoke"><input type="hidden" name="claim_key" value="{{ claim.key }}"><input type="hidden" name="revision" value="{{ claim.evidence.revision }}">
-        <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
-        <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi o‘zgarishni tasdiqlayman</label>
-        <button class="lc-save" type="submit">Qaytarib olish</button>
-      </form>
-    </details>
+      {% include "backoffice/claim_forms/revoke.html" %}    </details>
     {% endif %}
   </article>
   {% empty %}<p class="lc-empty">Saytda statistika qatori yo‘q.</p>{% endfor %}
@@ -59,19 +44,7 @@
   <article class="lc-panel lc-approval" data-testimonial="{{ item.pk }}" data-public="{{ item.has_public_consent|yesno:'1,0' }}" style="margin-bottom:12px;">
     <p><strong>{{ item.public_name }}</strong> · {% if item.has_public_consent %}Rozilik bor ({{ item.consent_confirmed_at|date:"d.m.Y" }}){% elif item.consent_revoked_at %}Rozilik qaytarilgan{% elif item.consent_is_stale %}Matn o‘zgargan — rozilikni qayta qayd eting{% else %}Rozilik yo‘q{% endif %}{% if not item.is_active %} · faol emas{% endif %}</p>
     <p class="lc-empty">“{{ item.text|truncatechars:160 }}”</p>
-    <form method="post" class="lc-form">{% csrf_token %}
-      {% if item.has_public_consent %}
-      <input type="hidden" name="action" value="consent_revoke"><input type="hidden" name="testimonial_id" value="{{ item.pk }}">
-      {% else %}
-      <input type="hidden" name="action" value="consent"><input type="hidden" name="testimonial_id" value="{{ item.pk }}">
-      <label class="lc-field">Saytda ko‘rinadigan ism <input class="lc-input" name="display_name" maxlength="100" value="{{ item.display_name }}"></label>
-      <label class="lc-field">Rozilik qayerda olingan <input class="lc-input" name="source_reference" maxlength="240" required></label>
-      {% endif %}
-      <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
-      <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi o‘zgarishni tasdiqlayman</label>
-      <button class="lc-save" type="submit">{% if item.has_public_consent %}Roziligini qaytarish{% else %}Rozilikni qayd etish{% endif %}</button>
-    </form>
-  </article>
+    {% include "backoffice/claim_forms/testimonial.html" %}  </article>
   {% empty %}<p class="lc-empty">Fikrlar yo‘q.</p>{% endfor %}
 </section>
 

@@ -50,6 +50,8 @@ def section_for(request):
         return 'courses'
     if namespace:
         return None
+    if name == 'backoffice_claim_evidence' and flags(request)[CALM_FLAG]:
+        return 'design'
     if name in {'backoffice_dashboard', 'backoffice_workspace_home', 'backoffice_catalog', 'backoffice_workspace_search'}:
         return 'home' if name != 'backoffice_catalog' else 'payments'
     if name == 'backoffice_users' and request.GET.get('role') in {'teachers', 'admins'} and request.user.is_superuser:
@@ -132,6 +134,9 @@ def section_links(request, section):
         rows += [('Blog', 'blog:studio')]
         if owner:
             rows += [('Turkiyada o‘qish', 'sit_backoffice:dashboard')]
+            if enabled[CALM_FLAG]:
+                rows += [('Huquqiy hujjatlar', 'backoffice_legal_documents'),
+                         ('Da’volar dalili', 'backoffice_claim_evidence')]
     elif section == 'payments':
         rows = [('Cheklar', 'backoffice_receipts')] if _can_review_receipts(request.user) else []
         if owner:
