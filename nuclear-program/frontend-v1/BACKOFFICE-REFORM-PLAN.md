@@ -563,6 +563,21 @@ provider chaqiruvi yoki yangi runtime testi bajarilmadi.
 
 #### B3.1 — Sozlamalarni xavfsiz va tushunarli qilish
 
+**2026-12-11.** `/backoffice/ai-control/`da umumiy limit, tarif siyosati va hisob/bonus
+uchun sabab → o‘zgarishni ko‘rish → tasdiqlash oqimi ishlaydi. Umumiy limit formasi
+saqlangan model va qidiruv darajasiga tegmaydi. Provayder budjeti va ushbu ikki
+saqlangan qiymat shu sahifadagi alohida bo‘limda tahrirlanadi. Formani ochish,
+oldindan ko‘rish, o‘zgarmagan qiymatlar, eskirgan va takror yuborilgan tasdiqlar
+yozuv yaratmaydi. Tarifni o‘chirsa, shu tarif uchun umumiy limit amal qiladi.
+
+Hisobni yangilash va bonusda qamrov, davr, miqdor va mos foydalanuvchilar soni
+ko‘rsatiladi. Tasdiqlashda ayni ro‘yxat qayta tekshiriladi. O‘zgarish, bildirishnoma
+va `SystemAuditEvent` bitta tranzaksiyada yoziladi. Django adminning AI sozlama,
+tarif, reset/bonus va shaxsiy kvota yozuvlari ko‘rish uchun. Eski bot buyruqlari
+va tasdiq tugmalari bevosita yozuv yaratmaydi, egasini veb sahifaga yo‘naltiradi.
+Xizmatlar sahifasida ta’sir, holat va mumkin bo‘lgan amal ko‘rinadi. Texnik
+ma’lumot va buyruqlar ichki tafsilotlarga joylangan.
+
 Avval bu kesim: oddiy limitni saqlash boshqa yashirin qiymatni o‘zgartirishi
 mumkinligi manbada topildi. Bu yangi AI funksiyasini qurish emas.
 

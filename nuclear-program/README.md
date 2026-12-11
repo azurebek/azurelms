@@ -16,7 +16,7 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 |---|---|---|
 | Asosiy platforma | Django LMS: kurs/dars, topshiriq/test/imtihon, o‘qituvchi tekshiruvi, guruh/to‘lov, kutubxona, Classbook, messenger, Telegram va AI qatlamlari kodda mavjud. Har birining ishlashi ruxsat, sozlama va muhitga bog‘liq. | [Arxitektura va kod xaritasi](project-context.md) |
 | Backoffice islohoti | Dastlabki olti bosqich, eski muharrirlarni soddalashtirish va **B2.1–B2.6 lokal texnik ishlari bajarilgan**. B2.6 [PR #189](https://github.com/azurebek/azurelms/pull/189) orqali `62dd358`ga qo‘shilgan; [uchta majburiy CI tekshiruvi](https://github.com/azurebek/azurelms/actions/runs/38443075952) muvaffaqiyatli. | [Yagona backoffice rejasi](frontend-v1/BACKOFFICE-REFORM-PLAN.md), [B2.6 dalili](frontend-v1/BACKOFFICE-02-STAGE-6.md) |
-| Keyingi backoffice bosqichi | **B3.2–B3.3 imtihon oqimi kodda.** Qoralama, tarkib tekshiruvi, yozuvsiz o‘quvchi namunasi, nashr va reading/listening muharriri mavjud. B3.1a AI sozlama auditi, qayta foydalanish (B3.4), landing kontenti va qolgan B3 bosqichlari ochiq. | [B3 qamrov va tugash mezonlari](frontend-v1/BACKOFFICE-REFORM-PLAN.md#12-backoffice-03--qolgan-boshqaruv-imkoniyatlarini-yakunlash) |
+| Keyingi backoffice bosqichi | **B3.1–B3.3 kodda.** AI limitlari, tarif siyosati va reset/bonus tekshiruv, tasdiq va audit bilan ishlaydi. Imtihon qoralamasi, tarkib tekshiruvi, o‘quvchi namunasi, nashr va reading/listening muharriri mavjud. Qayta foydalanish (B3.4), landing kontenti va qolgan B3 bosqichlari ochiq. | [B3 qamrov va tugash mezonlari](frontend-v1/BACKOFFICE-REFORM-PLAN.md#12-backoffice-03--qolgan-boshqaruv-imkoniyatlarini-yakunlash) |
 | Classbook islohoti | **CLASSBOOK-01 rejalashtirildi, implementatsiya boshlanmagan.** Sakkiz bosqich: ishonchli session/tarix va kirish, kodsiz 10 tur muharriri, dars rejasi, ustoz boshqaruvi, o‘quvchi xonasi, hisobot/yordam, birgalikdagi sifat, reliz paketi. Keyingi Classbook ishi CB1.1a; B3 alohida saqlanadi. | [Classbook rejasi va audit](frontend-v1/CLASSBOOK-REFORM-PLAN.md) |
 | Dashboard islohoti | **DASHBOARD-01 rejalashtirildi, implementatsiya boshlanmagan.** Learner, teacher, Mini App/Bot va existing Backoffice entry auditi global staff PII/chat context/moliya, private cache, GET write, Mini App replay/frame, product-truth va N+1 qarzlarini ochdi. Sakkiz phase/33 kichik kesim; birinchi kesim DASH1.0a. Keng redesign NEXT/post-launch; global users/chats, receipt writer, foreign receipt file va Bot staff scope DASH1.0a affected release uchun existing A0b stop-ship regressioni. | [Dashboard tadqiqoti va roadmap](frontend-v1/DASHBOARD-REFORM-PLAN.md) |
 | Blog islohoti | **BLOG-01 rejalashtirildi, implementatsiya boshlanmagan.** Azure Journal uchun xavfsiz rich content va preview, canonical editorial lifecycle/revision, qulay studiya, public discovery/SEO, accessible reader, post glossary/course bridge, moderatsiya, distribution/metrics va rollout to‘qqiz bosqichda yozildi. Owner Blog ishini navbatga qo‘ysa birinchi kesim BLOG1.0a1. | [Blog tadqiqoti va roadmap](frontend-v1/BLOG-REFORM-PLAN.md) |
@@ -81,10 +81,9 @@ tuzatildi degani emas.
   ledgerlarda ochiq qoladi.
 - **UX, DATA va RULE masalalari** bo‘yicha [qabul muammolari ro‘yxati](frontend-v1/FINAL-ACCEPTANCE-ISSUES.md)
   saqlanadi. “B2 tugadi” ularni avtomatik yopmaydi.
-- **A2 AI sozlamalari auditi**: mavjud AI settings yozish yuzalariga sabab,
-  tasdiq va `SystemAuditEvent`ni qo‘shish qarzi ochiq. **A9 AI eval, latency va cost release gate**
-  va boshqa launch gate’lari [launch-ops](launch-plan/05-launch-ops.md)da;
-  ularning holati B2 natijasi bilan o‘zgarmaydi.
+- **A9 AI eval, latency va cost release gate** hamda boshqa launch gate’lari
+  [launch-ops](launch-plan/05-launch-ops.md)da. A2 AI sozlama auditining B3.1
+  kesimi [backoffice rejasida](frontend-v1/BACKOFFICE-REFORM-PLAN.md#b31--sozlamalarni-xavfsiz-va-tushunarli-qilish).
 
 ## Qaysi hujjat nima uchun?
 

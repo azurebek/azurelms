@@ -472,6 +472,15 @@ ai/
 
 **2026-08-14 A8 historical baseline:** **`IMPLEMENTED/TESTED — LOCAL REGRESSION GREEN`**. O'sha sanadagi supply/provider/caller target testlari va provider credential/env-file loading o'chirilgan full suite 527/527 o'tgan; local `system_audit` 10/10 GREEN. Keyin SQLite contention testi va GitHub Actions'dagi haqiqiy PostgreSQL `FOR UPDATE` integration ishi qo'shilib, ikki backend proofi yopildi. K11ning keyingi tuzatishlari va qolgan OS-process dalili pastdagi release chegaralarida ajratilgan. 2026-08-14 `AzureAI` Free-tier AI Studio snapshoti: 3.1 Flash Lite `15 RPM / 250K input TPM / 500 RPD`; 3.7 Flash `5 RPM / 250K input TPM / 20 RPD`. Tashqi quota account/project holatiga bog'liq va dynamic.
 
+**B3.1 (2026-12-11):** `/backoffice/ai-control/` zalvorli o‘zgarishlarni sabab,
+oldindan ko‘rish va tasdiq bilan qabul qiladi. `aicontrol/control_service.py`
+tasdiqning egasi, amali va reviziyasini tekshiradi. `AISettings` qatori qulfi
+ostida yozadi va `SystemAuditEvent.idempotency_key` orqali takrorni to‘xtatadi.
+Reset/bonus `aicontrol.service.apply_reset_event` orqali ishlaydi. Qamrovga
+avvalgi qoida bo‘yicha so‘nggi haftada AI ishlatgan yoki AI kvota yozuvi bor
+foydalanuvchilar tushadi. Admin AI yozuvlari ko‘rish uchun, bot o‘zgarishlarni
+vebga yo‘naltiradi. Control Center AI holatini yozuvsiz o‘qiydi.
+
 ### `subscriptions`
 
 **Mas'uliyat:** Pricing plans, plan features, promo campaigns, promo codes, redemptions.
