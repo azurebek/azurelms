@@ -337,38 +337,6 @@ class BackofficeAIControlTests(TestCase):
         response = self.client.get(reverse("backoffice_ai_control"))
         self.assertEqual(response.status_code, 302)
 
-    def test_save_settings(self):
-        from aicontrol.models import AISettings
-
-        self.client.force_login(self.owner)
-        response = self.client.post(
-            reverse("backoffice_ai_control"),
-            {
-                "action": "save_settings",
-                "enforcement_enabled": "on",
-                "default_5h_token_limit": "77000",
-                "default_weekly_token_limit": "888000",
-            },
-        )
-        self.assertEqual(response.status_code, 302)
-        s = AISettings.load()
-        self.assertTrue(s.enforcement_enabled)
-        self.assertEqual(s.default_5h_token_limit, 77000)
-        self.assertFalse(s.exempt_staff)  # checkbox yuborilmadi -> False
-
-    def test_apply_mass_reset_event(self):
-        from aicontrol.models import AIUsageResetEvent
-
-        self.client.force_login(self.owner)
-        response = self.client.post(
-            reverse("backoffice_ai_control"),
-            {"action": "apply_event", "scope": "all", "kind": "reset", "window": "both", "reason": "Navro'z"},
-        )
-        self.assertEqual(response.status_code, 302)
-        event = AIUsageResetEvent.objects.latest("created_at")
-        self.assertEqual(event.reason, "Navro'z")
-        self.assertEqual(event.created_by, self.owner)
-
 
 class TeacherScopeDefaultDenyTests(TestCase):
     """A0b — teacher paneli default-deny: biriktirilmagan staff hech nima ko'rmaydi.

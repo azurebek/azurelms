@@ -16,6 +16,26 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-11 [Codex] — B3.1 AI limitlari, tarif va bonus auditi
+
+Umumiy AI limitlari saqlanganda oldindan saqlangan model va qidiruv darajasi o‘z joyida
+qoladi. Ega umumiy va tarif limitlarini, hisob yangilash hamda bonusni sabab kiritib,
+oldindan ko‘rib va tasdiqlab yuboradi. Qamrov yoki ma’lumot o‘zgarsa, tasdiq qayta olinadi.
+Yozuv va audit bitta tranzaksiyada. Eski bot amallari vebga olib boradi, Django adminning
+AI sozlama, tarif, amal va shaxsiy kvota sahifalari ko‘rish uchun.
+
+- Branch `codex/b31-audited-ai-limits`, kod `673ffbc`. Migratsiya yo‘q. A8 uchun
+  mavjud provider, kvota va cheklov qoidalari ishlatiladi. A9 release gate ochiq.
+- `manage.py check --fail-level WARNING` va `manage.py makemigrations --check --dry-run --noinput` toza.
+- Oflayn `manage.py test core.test_ai_control_changes core.tests.BackofficeAIControlTests
+  core.test_settings_readability core.test_control_center core.test_runtime_settings
+  core.test_backoffice_capabilities frontend.test_public_route_registry aicontrol bot subscriptions
+  --noinput` 432 testdan 423 tasi o‘tdi, 9 tasi muhitga bog‘liq skip. Ikki bir vaqtdagi
+  bonus tasdig‘i PostgreSQL CI suite’ida tekshiriladi. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Edge’da alohida bazada va JavaScriptsiz umumiy/tarif limiti, model va effortning qolishi,
+  bonus namunasidagi qamrov, tasdiq, audit tarixi va xizmatlar izohi tekshirildi.
+  320 px’da bonus tasdiqlash paneli gorizontal toshishsiz ochildi.
+
 ## 2026-12-11 [Codex] — B3.2–B3.3 imtihon qoralamasi va savollar muharriri
 
 Ustoz kursidagi imtihonni qoralamada saqlaydi, tarkibni tekshiradi, o‘quvchi namunasini ko‘radi va

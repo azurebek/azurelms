@@ -115,10 +115,10 @@ backup/email/memory probe'lari, flag registri va AI cost ledgeri kodda.
 [`record_release`](../../core/management/commands/record_release.py) SHA,
 migration va gate natijalarini yozadi; R2 relizida ishlatilgani qayd etilgan.
 Flag registri eski ikki flagdan kengaygan, joriy ro'yxat [`core/flags.py`](../../core/flags.py) da.
-**Ochiq:** A9 quality/cost gate hamda `AISettingsAdmin` va
-`backoffice_ai_control.save_settings` yuzalarini sabab/tasdiq/`SystemAuditEvent`
-shartnomasiga o'tkazish. Operatsion sozlamalarda bu shartnoma borligi eski AI
-yuzalarini avtomatik tuzatmaydi.
+**2026-12-11 B3.1:** `backoffice_ai_control` AI limitlari, tarif siyosati va
+reset/bonus o‘zgarishlarini sabab, oldindan ko‘rish, tasdiq va `SystemAuditEvent`
+bilan yozadi. Legacy AI admin sahifalari ko‘rish uchun. **Ochiq:** A9 AI sifat,
+javob vaqti va xarajat mezonlari.
 
 **Backoffice qo'shimchasi:** [B2.6 yakuniy dalili](../frontend-v1/BACKOFFICE-02-STAGE-6.md)
 B2.1–B2.6 lokal implementatsiya va o'nta ssenariyni yopadi. Owner o'z tekshiruvini

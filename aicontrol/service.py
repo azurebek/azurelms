@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Min, Q, Sum
 from django.utils import timezone
 
-from .models import AISettings, AIPlanPolicy, AIUserAllowance, AIUsageResetEvent
+from .models import AISettings, AIPlanPolicy, AIUserAllowance, AIUsageResetEvent, MAX_TOKEN_COUNT
 
 User = get_user_model()
 
@@ -41,6 +43,10 @@ class QuotaStatus:
 def get_allowance(user):
     allowance, _ = AIUserAllowance.objects.get_or_create(user=user)
     return allowance
+
+
+def current_allowance(user):
+    return AIUserAllowance.objects.filter(user=user).first() or AIUserAllowance(user=user)
 
 
 def _effective_plan(user):
@@ -99,9 +105,9 @@ def _window_usage(user, *, window, reset_at, now):
     return used, free_at
 
 
-def get_quota_status(user) -> QuotaStatus:
+def get_quota_status(user, *, read_only=False, allowance=None) -> QuotaStatus:
     """Foydalanuvchining hozirgi kvota holati (bloklash qarori shu yerda)."""
-    settings_obj = AISettings.load()
+    settings_obj = AISettings.current() if read_only else AISettings.load()
     now = timezone.now()
 
     if not settings_obj.enforcement_enabled:
@@ -109,7 +115,7 @@ def get_quota_status(user) -> QuotaStatus:
     if settings_obj.exempt_staff and (getattr(user, "is_staff", False) or getattr(user, "is_superuser", False)):
         return QuotaStatus(True, "exempt", 0, 0, 0, 0)
 
-    allowance = get_allowance(user)
+    allowance = allowance or (current_allowance(user) if read_only else get_allowance(user))
     if allowance.is_blocked:
         return QuotaStatus(False, "blocked", 0, 0, 0, 0)
 
@@ -151,13 +157,13 @@ def limit_message(status: QuotaStatus) -> str:
     return f"5 soatlik AI limitingiz tugadi.{tail} Biroz dam olib, keyin davom eting 🙂"
 
 
-def build_usage_panel(user) -> dict:
+def build_usage_panel(user, *, read_only=False, allowance=None) -> dict:
     """Foydalanuvchiga ko'rsatiladigan AI foydalanish paneli (settings/dashboard uchun).
 
     get_quota_status'ni tayyor-shablon dict'ga aylantiradi: har oyna uchun
     used/limit/percent/remaining/reset_at + umumiy 'unlimited'/'blocked' bayroq.
     """
-    status = get_quota_status(user)
+    status = get_quota_status(user, read_only=read_only, allowance=allowance)
     unlimited = status.reason in {"exempt", "disabled"}
 
     def pct(used, limit):
@@ -207,17 +213,24 @@ def _scope_users(event: AIUsageResetEvent, *, active_since):
     ).distinct()
 
 
-def apply_reset_event(event: AIUsageResetEvent) -> int:
+@transaction.atomic
+def apply_reset_event(event: AIUsageResetEvent, *, user_ids=None) -> int:
     """Reset/bonus'ni qamragan foydalanuvchilarga qo'llaydi, ta'sirlangan sonini qaytaradi."""
+    previous_count = AIUsageResetEvent.objects.select_for_update().values_list("affected_count", flat=True).get(pk=event.pk)
+    if previous_count:
+        return previous_count
     now = timezone.now()
-    users = _scope_users(event, active_since=now - WINDOW_WEEK)
+    users = (
+        _scope_users(event, active_since=now - WINDOW_WEEK)
+        if user_ids is None else User.objects.filter(pk__in=user_ids)
+    ).order_by("pk")
 
     do_5h = event.window in (AIUsageResetEvent.WINDOW_5H, AIUsageResetEvent.WINDOW_BOTH)
     do_week = event.window in (AIUsageResetEvent.WINDOW_WEEKLY, AIUsageResetEvent.WINDOW_BOTH)
 
     count = 0
     for user in users.iterator():
-        allowance = get_allowance(user)
+        allowance, _ = AIUserAllowance.objects.select_for_update().get_or_create(user=user)
         fields = []
         if event.kind == AIUsageResetEvent.KIND_RESET:
             if do_5h:
@@ -233,6 +246,8 @@ def apply_reset_event(event: AIUsageResetEvent) -> int:
             if do_week:
                 allowance.bonus_weekly_tokens = (allowance.bonus_weekly_tokens or 0) + int(event.bonus_tokens or 0)
                 fields.append("bonus_weekly_tokens")
+            if any(getattr(allowance, field) > MAX_TOKEN_COUNT for field in fields):
+                raise ValidationError("Bonus foydalanuvchining jami saqlanadigan chegarasidan oshadi.")
         if fields:
             allowance.save(update_fields=fields + ["updated_at"])
             count += 1
