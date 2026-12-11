@@ -16,6 +16,9 @@ from django.db import models
 from django.utils import timezone
 
 
+MAX_TOKEN_COUNT = 2**31 - 1
+
+
 class AISettings(models.Model):
     """Global AI sozlamalari (singleton) — default limitlar va bosh rubilnik."""
 
@@ -107,6 +110,11 @@ class AISettings(models.Model):
     def save(self, *args, **kwargs):
         self.singleton = True  # doim bitta qator
         super().save(*args, **kwargs)
+
+    @classmethod
+    def current(cls):
+        """Read the effective settings without provisioning a singleton."""
+        return cls.objects.filter(singleton=True).first() or cls()
 
     @classmethod
     def load(cls):

@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from core.operational_settings import current_thresholds
 
+from .guidance import GUIDANCE, STATUS_GUIDANCE
 from .registry import CAPABILITY_REGISTRY, CapabilityDefinition
 
 
@@ -28,6 +29,14 @@ class CapabilityResult:
     status: str
     summary: str
     details: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def guidance(self):
+        return GUIDANCE[self.definition.slug]
+
+    @property
+    def status_guidance(self):
+        return STATUS_GUIDANCE[self.status]
 
     def as_dict(self) -> dict:
         return {
@@ -619,7 +628,7 @@ def _ai_probe(definition: CapabilityDefinition) -> CapabilityResult:
         "digitalocean": "DIGITALOCEAN_INFERENCE_API_KEY",
     }.get(provider)
     configured = bool(key_name and getattr(settings, key_name, None))
-    policy = AISettings.objects.first() or AISettings()
+    policy = AISettings.current()
     candidate_statuses = []
     issues = []
 

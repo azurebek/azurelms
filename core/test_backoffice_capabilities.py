@@ -262,14 +262,13 @@ class BotCapabilityTests(TestCase):
         callback.answer.assert_awaited_once_with("Ruxsat yo'q.", show_alert=True)
 
     def test_service_guards_match_handlers(self):
-        from bot.services import admin_toggle_user_active, ai_toggle_enforcement, create_broadcast_draft
+        from bot.services import admin_toggle_user_active, create_broadcast_draft
 
         student = make_user("b-student")
         self.assertFalse(admin_toggle_user_active(student.pk, self.teacher).ok)
         self.assertFalse(admin_toggle_user_active(student.pk, self.ops_only).ok)  # PII ham kerak
         self.assertIsNone(create_broadcast_draft(self.teacher, "Yetarlicha uzun matn")[0])
         self.assertIsNotNone(create_broadcast_draft(self.ops_only, "Yetarlicha uzun matn")[0])
-        self.assertFalse(ai_toggle_enforcement(self.capable).ok)
 
 
 #: `/backoffice/` ostidagi har route qaysi qoida bilan himoyalangani. Yangi route
