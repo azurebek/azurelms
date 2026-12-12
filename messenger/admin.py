@@ -10,15 +10,11 @@ from .models import (
     ChatRoom,
     ChatMembership,
     ChatMembershipTenure,
+    MessengerCutoverReceipt,
     MessengerRuntimeInstanceLease,
     LessonRAGChunk,
     Message,
 )
-
-class MessageInline(admin.TabularInline):
-    model = Message
-    extra = 1
-
 
 class AIFeedbackInline(admin.TabularInline):
     model = AIFeedback
@@ -26,7 +22,7 @@ class AIFeedbackInline(admin.TabularInline):
     fields = ("student", "rating", "comment", "created_at", "updated_at")
     readonly_fields = ("created_at", "updated_at")
 
-@admin.register(ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease)
+@admin.register(ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease, MessengerCutoverReceipt)
 class RealtimeEvidenceAdmin(admin.ModelAdmin):
     list_display = ("pk",)
 
@@ -41,14 +37,13 @@ class RealtimeEvidenceAdmin(admin.ModelAdmin):
 
 
 @admin.register(ChatRoom)
-class ChatRoomAdmin(admin.ModelAdmin):
+class ChatRoomAdmin(RealtimeEvidenceAdmin):
     list_display = ('name', 'room_type', 'created_at')
     list_filter = ('room_type',)
     search_fields = ('name', 'participants__username', 'participants__email')
-    inlines = [MessageInline] # Xona ichida xabarlarni yozish imkoniyati
 
 @admin.register(Message)
-class MessageAdmin(admin.ModelAdmin):
+class MessageAdmin(RealtimeEvidenceAdmin):
     list_display = ('sender', 'room', 'is_ai_response', 'context_lesson', 'created_at')
     list_filter = ('is_ai_response', 'room__room_type')
     search_fields = ('text',)

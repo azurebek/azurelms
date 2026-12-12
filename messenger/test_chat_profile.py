@@ -134,8 +134,9 @@ class WhoMayLookAtAllTests(ChatProfileFixture, TestCase):
 
         card = profile_card(self.outsider, self.student.pk)
 
-        self.assertIsNotNone(card)  # xona umumiy — ko'rish mumkin
-        self.assertEqual(card["shared"], [])  # ammo AI xonasi ro'yxatga chiqmaydi
+        self.assertIsNone(card)
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(self.url(self.student)).status_code, 404)
 
 
 class TheAssistantHasAProfileTooTests(ChatProfileFixture, TestCase):

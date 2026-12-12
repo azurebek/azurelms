@@ -182,7 +182,7 @@ def submission_file(request, submission_id):
 
 def message_attachment(request, message_id):
     """Chat biriktirmasi: faqat xona ishtirokchilari."""
-    from messenger.access import user_can_access_room
+    from messenger.policy import visible_message
     from messenger.models import Message
 
     user = request.user
@@ -190,7 +190,7 @@ def message_attachment(request, message_id):
     message = Message.objects.filter(pk=message_id).select_related("room").first()
     _require(message is not None and not message.is_deleted)
     _require(
-        user_can_access_room(user, message.room),
+        visible_message(message, user),
         request=request,
         target=message,
     )

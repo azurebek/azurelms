@@ -12,7 +12,9 @@ from .event_models import (
     ChatEventDelivery, ChatEventOutbox, ChatOperationReceipt, MessengerActorSubject,
     MessengerEventTransportRoute, MessengerUserEvent, MessengerUserStream,
 )
-from .membership_models import ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease
+from .membership_models import (
+    ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease, MessengerCutoverReceipt,
+)
 
 User = get_user_model()
 

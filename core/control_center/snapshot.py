@@ -113,6 +113,9 @@ def _database_probe(definition: CapabilityDefinition) -> CapabilityResult:
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
         cursor.fetchone()
+    from messenger.runtime import ready
+    if not ready():
+        return _result(definition, "red", "Messenger bazasi va dastur versiyasi mos emas.")
     return _result(
         definition,
         "green",

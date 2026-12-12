@@ -25,7 +25,7 @@ class Ambiguous(Exception):
     """Only stable, non-sensitive reason codes are allowed."""
 
 
-def eligible(room):
+def eligible(room, *, only_user=None):
     if room.status not in {"active", "draft"}:
         return {}
     users = get_user_model().objects.filter(is_active=True)
@@ -44,13 +44,15 @@ def eligible(room):
         entries = entries.filter(cohort_id=room.cohort_id)
     else:
         entries = entries.filter(student_id=room.learner_id)
+    if only_user and room.kind == "academic_group":
+        entries = entries.filter(student_id=only_user)
     result = {}
     for user, pk in entries.values_list("student_id", "pk"):
         result.setdefault(user, Source("learner", "enrollment", pk))
     if room.kind == "academic_direct" and not result:
         return {}
     instructor = room.course.instructor_id
-    if instructor and users.filter(pk=instructor).exists():
+    if instructor and (not only_user or only_user == instructor) and users.filter(pk=instructor).exists():
         if instructor == room.learner_id:
             return {}
         result[instructor] = Source("instructor", "course", room.course_id)
@@ -103,6 +105,9 @@ def reconcile_locked(room, desired, *, project=False, exact=False):
     """Maintain one open interval per pair. Never reopen a closed interval."""
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("Membership changes require an atomic room lock")
+    from .runtime import ready, Incompatible
+    if not ready():
+        raise Incompatible("Messenger membership paused")
     now = timezone.now()
     existing = {m.user_id: m for m in room.memberships.select_for_update().order_by("user_id")}
     pins = dict(room.user_states.values_list("user_id", "is_pinned"))

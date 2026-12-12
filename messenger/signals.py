@@ -3,32 +3,31 @@ from django.dispatch import receiver
 from django.db import transaction
 from django.conf import settings
 from cohorts.models import Cohort, Enrollment
-from courses.models import Lesson
+from courses.models import Course, Lesson
+from .policy import sync_course_rooms
 from contextlib import contextmanager
-from contextvars import ContextVar
 import threading
 import sys
-import re
 
-from .access import maybe_name_ai_room_from_first_prompt, sync_student_chat_access
-from .models import ChatRoom, Message
-
-
-_suppress_ai_signal = ContextVar("suppress_ai_signal", default=False)
+from .access import sync_student_chat_access
+from .models import ChatRoom
 
 
 @contextmanager
 def suppress_ai_signal():
-    token = _suppress_ai_signal.set(True)
-    try:
-        yield
-    finally:
-        _suppress_ai_signal.reset(token)
+    """Compatibility for old fixtures. Message inserts have no task side effect."""
+    yield
 
 
 # ==========================================
 # 1. GURUH YARATILGANDA - AVTOMATIK GURUH CHATI OCHISH
 # ==========================================
+@receiver(post_save, sender=Course)
+def update_instructor(sender, instance, created, raw=False, update_fields=None, **kwargs):
+    if not created and not raw and (update_fields is None or {"instructor", "instructor_id"} & set(update_fields)):
+        sync_course_rooms(instance.pk)
+
+
 @receiver(post_save, sender=Cohort)
 def create_cohort_group_chat(sender, instance, created, **kwargs):
     if created:
@@ -53,51 +52,7 @@ def teardown_student_chats(sender, instance, **kwargs):
 
 
 # ==========================================
-# 3. HAQIQIY AZURE AI JAVOB QAYTARISH MANTIG'I (YANGI SDK)
-# ==========================================
-@receiver(post_save, sender=Message)
-def trigger_azure_ai(sender, instance, created, **kwargs):
-    if _suppress_ai_signal.get():
-        return
-
-    if created and not instance.is_ai_response:
-        raw_text = instance.text or ""
-        text_lower = raw_text.lower()
-        maybe_name_ai_room_from_first_prompt(instance.room, raw_text)
-
-        if instance.room.room_type == 'ai' or '@azure' in text_lower:
-            # Delegate to Celery background task instead of native threading.Thread
-            from .tasks import generate_ai_response
-
-            user_question = re.sub(r"@azure", "", raw_text, flags=re.IGNORECASE).strip()
-            student_id = instance.sender.id if instance.sender else None
-            context_lesson_id = instance.context_lesson.id if instance.context_lesson else None
-
-            if student_id:
-                try:
-                    generate_ai_response.delay(
-                        room_id=instance.room.id,
-                        student_id=student_id,
-                        user_question=user_question,
-                        context_lesson_id=context_lesson_id,
-                        user_message_id=instance.id,
-                    )
-                except Exception as e:
-                    # Celery vaqtincha ishlamasa ham user xabari saqlanib qolishi va AI javob qaytishi kerak.
-                    print(f"Celery dispatch error. Falling back to local thread: {e}")
-                    threading.Thread(
-                        target=generate_ai_response.run,
-                        kwargs={
-                            "room_id": instance.room.id,
-                            "student_id": student_id,
-                            "user_question": user_question,
-                            "context_lesson_id": context_lesson_id,
-                            "user_message_id": instance.id,
-                        },
-                        daemon=True,
-                    ).start()
-
-
+# Message creation never starts provider work implicitly.
 @receiver(post_save, sender=Lesson)
 def reindex_lesson_chunks(sender, instance, **kwargs):
     from .tasks import reindex_lesson_rag

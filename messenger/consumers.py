@@ -142,7 +142,7 @@ class ChatConsumer(SessionConsumer):
             room_type = await self.get_room_type(self.room_id)
             if room_type != 'ai':
                 await self.dispatch_telegram_notification(saved_msg.id)
-            if room_type == 'ai' or '@azure' in (message or '').lower():
+            if room_type == 'ai':
                 user_question = re.sub(r"@azure", "", message or "", flags=re.IGNORECASE).strip()
                 self.enqueue_background_task(
                     self.dispatch_ai_response(
@@ -219,7 +219,7 @@ class ChatConsumer(SessionConsumer):
             'run_id': event.get('run_id'),
             'user_message_id': event.get('user_message_id'),
             'message': event.get('message') or '',
-            'error_message': event.get('error_message') or '',
+            'error_message': '',
         }))
 
     async def send_ai_status(self, *, status, user_message_id=None, message="", error_message=""):
@@ -303,7 +303,8 @@ class ChatConsumer(SessionConsumer):
         except (TypeError, ValueError):
             return None
         message = (
-            Message.objects.filter(id=message_id, room_id=room_id, sender=user, is_ai_response=False)
+            Message.objects.filter(id=message_id, room_id=room_id, sender=user, is_ai_response=False,
+                                   room__room_type='ai', is_deleted=False)
             .only("id", "room_id", "text", "context_lesson_id")
             .first()
         )
@@ -357,12 +358,4 @@ class ChatConsumer(SessionConsumer):
             )
         except Exception:
             logger.warning("messenger.ai_dispatch_failed")
-            generate_ai_response.run(
-                room_id=room_id,
-                student_id=student_id,
-                user_question=user_question,
-                context_lesson_id=context_lesson_id,
-                user_message_id=user_message_id,
-                client_message_id=client_message_id,
-                requested_skill_slug=requested_skill_slug,
-            )
+            return

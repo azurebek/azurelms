@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max, Count, Q, OuterRef, Subquery
+from django.db.models import Count, Max, Q, Subquery
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -21,6 +21,7 @@ from ai.skills.registry import SkillRegistry
 from cohorts.models import Enrollment, enrollment_active_access_q
 from core.upload_validation import validate_upload
 from courses.models import Lesson
+from .policy import visible_message, visible_messages
 from .protocol import CommandError, decode_object, positive_id, message_text as validate_text
 from .access import (
     create_user_ai_room,
@@ -63,7 +64,7 @@ def _attach_room_state(user, rooms):
 
 
 def unread_count(room, user, state):
-    messages = room.messages.filter(is_deleted=False).exclude(sender=user)
+    messages = visible_messages(room, user).filter(is_deleted=False).exclude(sender=user)
     if state and state.last_read_at:
         messages = messages.filter(created_at__gt=state.last_read_at)
     return messages.count()
@@ -83,7 +84,7 @@ def mark_room_read(request, room_id):
     room = ChatRoom.objects.select_for_update().filter(pk=room_id).first()
     if not room or not user_can_access_room(request.user, room):
         return JsonResponse({"status": "error"}, status=404)
-    anchor = room.messages.filter(pk=through).only("created_at").first()
+    anchor = visible_messages(room, request.user).filter(pk=through).only("created_at").first()
     if not anchor:
         return JsonResponse({"status": "error"}, status=404)
     state, _ = ChatRoomUserState.objects.select_for_update().get_or_create(room=room, user=request.user)
@@ -94,18 +95,16 @@ def mark_room_read(request, room_id):
 
 
 def _build_messenger_rooms(user):
-    latest_message = Message.objects.filter(room=OuterRef("pk")).order_by("-created_at", "-pk")
-
-    rooms = list(
-        ChatRoom.objects.filter(participants=user)
-        .select_related("cohort")
-        .annotate(
-            last_message_at=Max("messages__created_at"),
-            last_message_text=Subquery(latest_message.values("text")[:1]),
-            message_count=Count("messages"),
-        )
-    )
-    rooms = [room for room in rooms if user_can_access_room(user, room)]
+    rooms = []
+    for room in ChatRoom.objects.filter(participants=user).select_related("cohort", "course"):
+        if not user_can_access_room(user, room):
+            continue
+        messages = visible_messages(room, user)
+        latest = messages.order_by("-created_at", "-pk").first()
+        room.last_message_at = latest.created_at if latest else None
+        room.last_message_text = latest.display_text if latest else ""
+        room.message_count = messages.count()
+        rooms.append(room)
     rooms = _attach_room_state(user, rooms)
 
     rooms_by_type = {}
@@ -272,7 +271,7 @@ def _broadcast_message_event(message, *, event_type="message_update", user=None)
 def _room_messages(room, user=None):
     if not room:
         return []
-    messages = list(room.messages.select_related("sender").order_by("-created_at", "-pk")[:100])
+    messages = list(visible_messages(room, user).select_related("sender").order_by("-created_at", "-pk")[:100])
     messages.reverse()
     ai_message_ids = [message.id for message in messages if message.is_ai_response]
 
@@ -445,6 +444,8 @@ def widget_ai_message(request):
         except (TypeError, ValueError):
             room = None
 
+    if raw_room_id is not None and (not room or not user_can_access_room(request.user, room)):
+        return JsonResponse({"status": "error", "code": "access_revoked"}, status=404)
     # Lazy: faqat shu nuqtada (haqiqiy xabar bilan) yangi xona yaratiladi.
     created_room = False
     if room is None:
@@ -535,12 +536,12 @@ def get_room_messages(request, room_id):
             values = request.GET.getlist('message')
             if len(values) != 1 or not values[0].isascii() or not values[0].isdigit() or len(values[0]) > 18:
                 return JsonResponse({'status': 'error', 'message': 'Noto‘g‘ri xabar manzili'}, status=400)
-            message = room.messages.select_related('sender').filter(pk=int(values[0])).first()
+            message = visible_messages(room, request.user).select_related('sender').filter(pk=int(values[0])).first()
             if message is None:
                 return JsonResponse({'status': 'error', 'message': 'Xabar topilmadi'}, status=404)
             return JsonResponse({'status': 'success', 'messages': [_message_payload(message, request.user)], 'has_more': False})
         # Oxirgi 100 ta xabarni olib, keyin UI uchun kronologik tartibda qaytaramiz.
-        history = room.messages.select_related('sender')
+        history = visible_messages(room, request.user).select_related('sender')
         if 'before' in request.GET:
             values = request.GET.getlist('before')
             if len(values) != 1 or not values[0].isascii() or not values[0].isdigit() or len(values[0]) > 18:
@@ -666,7 +667,7 @@ def toggle_room_pin(request, room_id):
 @transaction.atomic
 def edit_message(request, message_id):
     message = Message.objects.select_for_update(of=("self",)).select_related("room", "sender").filter(id=message_id).first()
-    if not message or not user_can_access_room(request.user, message.room):
+    if not message or not visible_message(message, request.user):
         return JsonResponse({"status": "error", "message": "Xabar topilmadi"}, status=404)
     if not _can_manage_message(request.user, message):
         return JsonResponse({"status": "error", "message": "Bu xabarni tahrirlab bo'lmaydi"}, status=403)
@@ -690,7 +691,7 @@ def edit_message(request, message_id):
 @transaction.atomic
 def delete_message(request, message_id):
     message = Message.objects.select_for_update(of=("self",)).select_related("room", "sender").filter(id=message_id).first()
-    if not message or not user_can_access_room(request.user, message.room):
+    if not message or not visible_message(message, request.user):
         return JsonResponse({"status": "error", "message": "Xabar topilmadi"}, status=404)
     if not _can_manage_message(request.user, message):
         return JsonResponse({"status": "error", "message": "Bu xabarni o'chirib bo'lmaydi"}, status=403)
@@ -792,7 +793,7 @@ def upload_message_attachment(request):
 def submit_ai_feedback(request, message_id):
     try:
         msg = Message.objects.select_related("room").get(id=message_id, is_ai_response=True)
-        if not user_can_access_room(request.user, msg.room):
+        if not visible_message(msg, request.user):
             return JsonResponse({'status': 'error', 'message': 'Forbidden'}, status=403)
 
         data = decode_object(request.body)

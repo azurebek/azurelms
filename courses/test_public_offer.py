@@ -12,7 +12,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-from django.db import connection
+from django.db import connection, transaction
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -151,8 +151,8 @@ class CheckoutEqualityTests(OfferWorld):
         buyer = self.User.objects.create_user("xaridor", email="x@x.test")
         compared = refused = 0
         for name, build in self.scenarios():
-            Enrollment.objects.all().delete()
-            Cohort.objects.all().delete()
+            # Keep scenarios isolated without deleting protected chat history.
+            scenario = transaction.savepoint()
             build()
             offer = self.offer()
             for plan in (self.legacy, self.delivery):
@@ -182,6 +182,7 @@ class CheckoutEqualityTests(OfferWorld):
                         included = tuple(f.name for f in context["selected_plan"].features.all() if f.is_included)
                         self.assertEqual(sorted(included), sorted(plan_offer.included))
                         compared += 1
+            transaction.savepoint_rollback(scenario)
         # Ikkala yo'l ham haqiqatan sinaldi: ochiq holatlar narx/davr bilan, yopiqlar rad bilan.
         self.assertGreaterEqual(compared, 6)
         self.assertGreaterEqual(refused, 10)
