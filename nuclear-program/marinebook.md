@@ -18,6 +18,7 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ## 2026-12-12 [Codex] — MSG1.2a Kursga tegishli suhbatlar va maxfiylik
 
+- `80f76eb` PostgreSQL qayta tekshiruvida qolgan ikki demo sinovi uchun qulfni faqat xona qatoriga chekladi. Mahalliy `manage.py test core.test_seed_demo --noinput` (9/9).
 - `6c4961a` SQLite va PostgreSQL umumiy testlaridagi uchta xatoni tuzatdi. Demo tozalashda suhbat tarixi saqlanadi. Kurs tanlash sinovlari alohida bajariladi. `manage.py test core.test_seed_demo courses.test_public_offer messenger.test_policy --noinput` mahalliy muhitda 30 ta testdan o‘tdi.
 
 - `bd4da33` bir kurs va bir o‘quvchiga bitta ustoz xonasini ajratadi. A’zolikdan chiqish, qaytish va ustoz almashganda ko‘rinadigan tarix chegarasi yangilanadi. Faqat shaxsiy AI xonasida savolga javob tayyorlanadi. Guruhdagi `@azure` avtomatik AI so‘rovi yubormaydi.
