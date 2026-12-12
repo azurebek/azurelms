@@ -108,6 +108,13 @@ def reconcile_locked(room, desired, *, project=False, exact=False):
     from .runtime import ready, Incompatible
     if not ready():
         raise Incompatible("Messenger membership paused")
+    from .models import MessengerEventTransportRoute
+    route = MessengerEventTransportRoute.objects.filter(pk=1).first()
+    if route and route.admission_paused:
+        raise Incompatible("Messenger membership paused")
+    if route and route.generation > 1 and not room.history_ready:
+        from .baseline import prepare_locked
+        prepare_locked(room)
     exact = exact or room.history_ready
     now = timezone.now()
     existing = {m.user_id: m for m in room.memberships.select_for_update().order_by("user_id")}

@@ -90,6 +90,8 @@ class WorkerHeartbeatCapabilityTests(TestCase):
 
     def test_a_fresh_heartbeat_turns_it_green(self):
         WorkerHeartbeat.record("telegram-outbox")
+        self.assertNotEqual(self._worker_result().status, "green")
+        WorkerHeartbeat.record("messenger-events")
 
         self.assertEqual(self._worker_result().status, "green")
 

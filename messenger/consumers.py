@@ -16,6 +16,27 @@ from .protocol import CommandError, parse_command, positive_id
 logger = logging.getLogger("messenger.protocol")
 User = get_user_model()
 
+class InboxConsumer(SessionConsumer):
+    async def connect(self):
+        self.inbox = f"inbox_{self.actor_pk}"
+        await self.channel_layer.group_add(self.inbox, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, "inbox"):
+            await self.channel_layer.group_discard(self.inbox, self.channel_name)
+
+    async def receive(self, text_data=None, bytes_data=None):
+        if text_data in ('{"action":"ping"}', '{"action": "ping"}'):
+            await self.send(text_data=json.dumps({"event_type": "pong"}))
+        else:
+            await self.command_error("invalid_command")
+
+    async def inbox_hint(self, event):
+        if event["recipient_id"] == self.actor_pk:
+            await self.send(text_data=json.dumps({"event_type": "inbox_changed", "cursor": event["cursor"]}))
+
+
 class ChatConsumer(SessionConsumer):
     # WebSocket yopilish kodi: ruxsat sessiya davomida bekor qilindi.
     ACCESS_REVOKED_CLOSE_CODE = 4403
@@ -39,6 +60,8 @@ class ChatConsumer(SessionConsumer):
             await self.close(code=self.ACCESS_REVOKED_CLOSE_CODE)
             return
 
+        self.inbox = f"inbox_{self.actor_pk}"
+        await self.channel_layer.group_add(self.inbox, self.channel_name)
         # Guruhga obuna bo'lish
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -48,12 +71,18 @@ class ChatConsumer(SessionConsumer):
         await self.accept()
 
     async def disconnect(self, close_code):
+        if hasattr(self, "inbox"):
+            await self.channel_layer.group_discard(self.inbox, self.channel_name)
         # Guruhdan chiqish
         if hasattr(self, 'room_group_name'):
             await self.channel_layer.group_discard(
                 self.room_group_name,
                 self.channel_name
             )
+
+    async def inbox_hint(self, event):
+        if event["recipient_id"] == self.actor_pk and await self.authorize_delivery():
+            await self.send(text_data=json.dumps({"event_type": "inbox_changed", "cursor": event["cursor"]}))
 
     async def command_error(self, code, retry_after_ms=None):
         logger.warning("messenger.command_denied %s", code)

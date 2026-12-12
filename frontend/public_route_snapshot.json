@@ -1498,6 +1498,15 @@
   "post": "302>login"
  },
  {
+  "name": "messenger:inbox_snapshot",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "200",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "messenger:index",
   "class": "private",
   "anonymous": "302>login",

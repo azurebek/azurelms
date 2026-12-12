@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import threading
+import time
 from importlib import import_module
 from uuid import uuid4
 
@@ -90,6 +91,7 @@ class SessionConsumer(AsyncWebsocketConsumer):
         self.actor_pk = getattr(scoped, "pk", None)
         if not self.actor_pk or not await self.fresh():
             return await self.close(4403)
+        self.last_frame = time.monotonic()
         self.budget = limits.ConnectionBudget()
         token = uuid4().hex
         if not claim_local(self.actor_pk, token):
@@ -108,6 +110,8 @@ class SessionConsumer(AsyncWebsocketConsumer):
     async def renew(self):
         while not self.closing:
             await asyncio.sleep(30)
+            if time.monotonic() - self.last_frame >= 90:
+                return await self.close(4408, "idle")
             if not await self.fresh():
                 return await self.close(4403)
             try:
@@ -133,6 +137,7 @@ class SessionConsumer(AsyncWebsocketConsumer):
         await super().send(text_data=json.dumps(data))
 
     async def websocket_receive(self, event):
+        self.last_frame = time.monotonic()
         if self.closing:
             return
         wait = self.budget.consume()

@@ -11,7 +11,7 @@ from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-EPOCHS = {"membership": 1, "schema": 2, "writer": 1, "event": 0}
+EPOCHS = {"membership": 1, "schema": 2, "writer": 1, "event": 1}
 ROLES = {"web", "worker", "beat", "telegram", "events", "bot"}
 LEASE_SECONDS = 90
 

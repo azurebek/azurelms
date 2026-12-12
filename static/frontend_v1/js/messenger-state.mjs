@@ -19,9 +19,12 @@ export function mergeMessages(current, incoming) {
   const map = new Map(current.map(m => [Number(m.id || m.message_id), m]));
   for (const message of incoming) {
     const id = Number(message.id || message.message_id);
-    if (Number.isSafeInteger(id) && id > 0) map.set(id, message);
+    if (!Number.isSafeInteger(id) || id < 1) continue;
+    const existing = map.get(id);
+    if (existing && Number(existing.version || 1) > Number(message.version || 1)) continue;
+    map.set(id, message);
   }
-  return [...map.values()].sort((a, b) => Number(a.id || a.message_id) - Number(b.id || b.message_id));
+  return [...map.values()].sort((a, b) => Number(a.sequence || a.id || a.message_id) - Number(b.sequence || b.id || b.message_id));
 }
 export function composeShortcut(event) {
   return !!(event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing);

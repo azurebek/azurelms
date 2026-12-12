@@ -7,7 +7,7 @@ from django.db import transaction
 
 from courses.models import Lesson
 from .access import user_can_use_lesson_context
-from .models import Message, AIResponseRun
+from .models import Message, AIResponseRun, MessengerEventTransportRoute
 from .policy import visible_message
 from .writer import Rejected, send_message
 
@@ -31,9 +31,10 @@ def notify_message(pk, skill=None, exclude=None):
     from .tasks import generate_ai_response, send_telegram_notification
     message = Message.objects.select_related("room", "sender").get(pk=pk)
     try:
-        async_to_sync(get_channel_layer().group_send)(
-            f"chat_{message.room_id}", {"type": "message_reference", "message_id": pk, "exclude": exclude},
-        )
+        if not MessengerEventTransportRoute.objects.filter(pk=1, mode="v2").exists():
+            async_to_sync(get_channel_layer().group_send)(
+                f"chat_{message.room_id}", {"type": "message_reference", "message_id": pk, "exclude": exclude},
+            )
     except Exception:
         logger.warning("messenger.hint_failed")
     if message.is_deleted or not message.sender_id:
