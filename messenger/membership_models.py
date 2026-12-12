@@ -62,6 +62,8 @@ class ChatMembershipTenure(models.Model):
     join_reason = models.CharField(max_length=40)
     close_reason = models.CharField(max_length=40, blank=True)
     join_operation_id = models.UUIDField(null=True)
+    join_receipt = models.ForeignKey("ChatOperationReceipt", on_delete=models.PROTECT, null=True, related_name="+")
+    close_receipt = models.ForeignKey("ChatOperationReceipt", on_delete=models.PROTECT, null=True, related_name="+")
     close_operation_id = models.UUIDField(null=True)
     boundary_state = models.CharField(max_length=16, default="provisional")
 

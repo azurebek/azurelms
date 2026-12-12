@@ -69,3 +69,14 @@ Bu bosqich eski ishtirokchilar ro‘yxati va o‘qilganlik belgisini o‘zgartir
 `inventory_sha256` bo‘lakdagi eski holat va global o‘qilgan belgilarini
 solishtirish uchun xizmat qiladi. Guruh va ustoz suhbatlarida eski a’zolik
 boshlanishi tasdiqlanmasa, joriy kuzatuvdan oldingi tarix ochilmaydi.
+
+## Xabar tartibini tekshirish
+
+`python manage.py rehearse_messenger_history --limit 250` bir bo‘lakdagi
+xabarlar soni, raqamsiz qatorlar, ziddiyatli xona IDlari va tartib bo‘yicha
+nazorat qiymatini qaytaradi. Keyingi bo‘lak uchun `--after` ishlating.
+Bu buyruq yozuvlarni o‘zgartirmaydi. Faqat bir xil bazadagi bir xil
+bo‘laklarning natijalarini solishtiring. Xabar va fayl mazmuni hisobotga
+kirmaydi. Eski xabarga qayta yuborish tasdig‘i yoki yetkazish vazifasi
+yaratilmaydi. Migratsiya `0017`dan so‘ng yetkazish usuli `compatibility`
+holatida qoladi.
