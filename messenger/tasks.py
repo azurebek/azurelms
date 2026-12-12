@@ -167,29 +167,11 @@ def _attachment_broadcast_payload(message):
 
 
 def _broadcast_ai_message(ai_message, user_message_id=None, skill_slug="", used_tools=None, rag_sources=None):
-    channel_layer = get_channel_layer()
-    async_to_sync(channel_layer.group_send)(
-        f"chat_{ai_message.room_id}",
-        {
-            "type": "chat_message",
-            "message_id": ai_message.id,
-            "message": ai_message.text,
-            "sender_name": "Azure AI",
-            "sender_id": None,
-            "room_id": ai_message.room_id,
-            "room_name": ai_message.room.name,
-            "created_at": ai_message.created_at.strftime("%H:%M"),
-            "is_ai": True,
-            "feedback": None,
-            "feedback_totals": {"positive": 0, "negative": 0},
-            "regenerate_user_message_id": user_message_id,
-            "ai_skill_slug": skill_slug or "",
-            "ai_skill_label": _skill_label(skill_slug),
-            "ai_used_tools": used_tools or [],
-            "ai_rag_sources": rag_sources or [],
-            "attachment": _attachment_broadcast_payload(ai_message),
-        },
-    )
+    from .models import MessengerEventTransportRoute
+    if not MessengerEventTransportRoute.objects.filter(pk=1, mode="v2").exists():
+        async_to_sync(get_channel_layer().group_send)(
+            f"chat_{ai_message.room_id}", {"type": "message_reference", "message_id": ai_message.pk},
+        )
 
 
 def _broadcast_ai_status(*, room_id, status, run=None, user_message_id=None, message="", error_message=""):

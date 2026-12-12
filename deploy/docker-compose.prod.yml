@@ -181,6 +181,17 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  messenger-events:
+    <<: *app
+    command: ["python", "manage.py", "messenger_event_outbox", "--loop"]
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   caddy:
     # HTTPS avtomatik (Let's Encrypt). Bu qulaylik emas, talab: mikrofon
     # (speaking mashqlari) faqat secure contextda ishlaydi va Telegram

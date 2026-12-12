@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — MSG1.2c Uzilishdan keyin tarixni tiklash
+
+- `213d116` xona tarixidagi hodisalarni saqlaydi va ruxsatli oluvchiga faqat yangilanish belgisini yuboradi. Brauzer yo‘qolgan xabar, tahrir va o‘chirishlarni HTTP orqali tekshiradi. Yuborish tasdig‘i kechiksa ikkala ko‘rinishda avvalgi amal qayta yuboriladi. Alohida jarayon yetkazishni takrorlaydi.
+- `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198 ta), `python manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests core.test_worker_heartbeat core.test_seed_demo courses.test_public_offer --noinput` (603 ta, 10 tasi o‘tkazildi).
+- Edge va alohida SQLite bazasida V2 ishga tushirildi. Guruh chatida ham eski, ham yangi ko‘rinishda ikki foydalanuvchining yuborishi, uzilishdan tiklanish, HTTP orqali takrorlash, fon tabidagi hisob va sessiya yopilishi tasdiqlandi. Asl baza nusxasidagi 31 xabar saqlandi. Ishga tushirish tartibi `deploy/README.md`da.
+
 ## 2026-12-12 [Codex] — MSG1.2b Xabarni bir marta yozish va tasdiqni tiklash
 
 - `f5ad232` WebSocket, HTTP, oddiy forma, fayl, Telegram, AI javobi va onboarding xabarlarini `messenger/writer.py` orqali yozadi. Xabar, xona tartibi, amal tasdig‘i va yetkazish yozuvi bitta tranzaksiyada. Qayta yuborish asl natijani qaytaradi. Band identifikatorni boshqa mazmunga ishlatib bo‘lmaydi.

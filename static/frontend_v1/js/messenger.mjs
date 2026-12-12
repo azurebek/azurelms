@@ -61,11 +61,52 @@ if (root) {
     composer.querySelector('[type=submit]').disabled = !canSend({connected: ready, loaded, blocked, pending: draft.pending, text: input.value, file: file.files[0]});
     q('[data-connection]').textContent = blocked ? 'Kirish huquqi yakunlangan' : ready && loaded ? (ai?.connectionLabel() || 'Ulangan') : 'Ulanish kutilmoqda';
   }
+  let retrying = false;
+  async function retryPending() {
+    const pending = draft.pending;
+    if (!pending || retrying || blocked) return;
+    retrying = true;
+    try {
+      const check = await api(root.dataset.historyUrl + '?client_message_id=' + encodeURIComponent(pending.id));
+      if (draft.pending !== pending) return;
+      let item = check.messages[0];
+      if (!item && pending.kind === 'text' && pending.command) {
+        item = (await post(root.dataset.sendUrl, pending.command)).message;
+      }
+      if (item) recoverBatch([item]);
+      else showNotice('Fayl topilmadi. Qayta tanlashdan oldin tarixni tekshiring.', unknown, 'Yopish');
+    } catch (error) {
+      if (!blocked && draft.pending === pending) showNotice(error.message || 'Xabar tasdiqlanmadi.', retryPending, 'Qayta tekshirish');
+    } finally { retrying = false; update(); }
+  }
+  function acknowledge(item) {
+    if (!confirms(draft.pending, item, user, room)) return false;
+    clearTimeout(ackTimer); draft.pending = null; input.value = ''; file.value = '';
+    q('[data-file-row]').hidden = true;
+    save(); resize(); showNotice(); update(); return true;
+  }
+  function recoverBatch(batch) {
+    if (blocked) return;
+    if (historyBusy) eventBuffer.push(...batch);
+    for (const row of batch) { acknowledge(row); ai?.event(row); }
+    messages = mergeMessages(messages, batch);
+    render(); update();
+  }
+  const recovery = room && window.MessengerRecovery?.(root, {
+    socket: () => socket, apply: recoverBatch, blocked: () => blocked || stopped,
+    reset: () => refresh(), revoked: () => {
+      blocked = true; messages = []; list.replaceChildren(); socket?.close(); update();
+    },
+  });
   function unknown() {
-    showNotice('Yuborish tasdiqlanmadi. Tarixni tekshiring; qayta yuborilmaydi.', () => {
+    if (!draft.pending || blocked) return;
+    showNotice('Xabar yuborilgani tasdiqlanmadi. Matn saqlandi.', () => {
       q('[data-unknown-dialog] input').checked = false;
       q('[data-unknown-dialog]').showModal();
-    }, 'Holatni ko‘rish');
+    }, 'Boshqa amallar');
+    if (draft.pending.command || draft.pending.kind === 'file') {
+      notice.append(button(draft.pending.command ? 'Tekshirish va qayta yuborish' : 'Yuklanganini tekshirish', retryPending));
+    }
     update();
   }
   const atBottom = () => history.scrollHeight - history.scrollTop - history.clientHeight < 64;
@@ -182,7 +223,9 @@ if (root) {
     try {
       const data = await api(root.dataset.historyUrl + (earlier ? `?before=${cursor}` : ''));
       if (version !== historyVersion || blocked) return;
+      if (!earlier) recovery?.snapshot(data.snapshot_event_cursor);
       ai?.hydrate(data);
+      for (const item of data.messages) acknowledge(item);
       messages = mergeMessages(earlier ? messages : [], data.messages);
       messages = mergeMessages(messages, eventBuffer); eventBuffer = [];
       cursor = data.before; older.hidden = !data.has_more;
@@ -205,6 +248,8 @@ if (root) {
     socket.addEventListener('open', () => { attempts = 0; refresh(); update(); });
     socket.addEventListener('message', event => {
       let m; try { m = JSON.parse(event.data); } catch { return; }
+      if (recovery?.hint(m)) return;
+      if (m.event_type === 'error') { if (draft.pending) unknown(); return; }
       if (m.type === 'access_revoked') { blocked = true; showNotice(m.message); socket.close(); update(); return; }
       if (m.event_type === 'ai_status') {
         if (ai) { ai.event(m); update(); return; }
@@ -217,9 +262,7 @@ if (root) {
       ai?.event(m);
       if (historyBusy) eventBuffer.push(m);
       messages = mergeMessages(messages, [m]); render();
-      if (confirms(draft.pending, m, user, room)) {
-        clearTimeout(ackTimer); draft.pending = null; input.value = ''; save(); resize(); showNotice(); bottom();
-      }
+      if (acknowledge(m)) bottom();
       update();
     });
     socket.addEventListener('close', event => {
@@ -259,7 +302,9 @@ if (root) {
       draft.pending = {id: crypto.randomUUID(), kind: file.files.length ? 'file' : 'text'}; save(); update();
       showNotice('Yuborilmoqda… Tasdiq kutilmoqda.');
       if (!file.files.length) {
-        try { socket.send(JSON.stringify({action: 'message', message: input.value.trim(), client_message_id: draft.pending.id, ...ai?.payload()})); ackTimer = setTimeout(unknown, 15000); }
+        draft.pending.command = {action: 'message', message: input.value.trim(), client_message_id: draft.pending.id, ...ai?.payload()};
+        save();
+        try { socket.send(JSON.stringify(draft.pending.command)); ackTimer = setTimeout(unknown, 15000); }
         catch { unknown(); }
       } else {
         const form = new FormData(); form.set('room_id', room); form.set('text', input.value); form.set('file', file.files[0]); form.set('client_message_id', draft.pending.id);

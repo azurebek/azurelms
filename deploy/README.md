@@ -503,3 +503,32 @@ guruhlardagi ustozlarni ham yangilang.
 `more` rost bo‘lsa hisobotdagi `after` bilan keyingi bo‘lakni oling.
 Tasdiqlanmagan eski suhbatlar yangi ustozga bog‘lanmaydi. Eski xonani
 qo‘lda aniqlashga to‘g‘ri kelsa xabarlarini saqlang.
+
+## Messenger xabarlarini yetkazish
+
+`0019_writer_guard` migratsiyasi yangi tartibga o‘tish uchun kerak. Avval
+`compatibility` rejimida ishga tushiring. Brauzer yo‘qolgan xabarlarni
+HTTP orqali ham tekshiradi. `python manage.py messenger_event_outbox --loop`
+alohida jarayonda ishlaydi. U joriy versiyasini va ishlayotganini qayd
+etadi. V2 yoqilmaguncha yetkazish vazifasini olmaydi.
+
+1. Zaxira nusxasida a’zolar va tarix tekshiruvini tugating. Tasdiqlanmagan
+   suhbatlarni alohida hal qiling. Tarixni tozalab tekshiruvdan o‘tmang.
+2. Yangi so‘rovlarni tashqi kirishda to‘xtating, eski jarayonlarni tugating.
+   `python manage.py messenger_transport pause` bajaring. Yozayotgan xizmatlar,
+   kechikkan vazifalar va eski ulanishlar tugashini kuting. Yangi versiyadagi
+   web, worker, beat, telegram va events xizmatlari tirik bo‘lishi kerak.
+3. `python manage.py messenger_transport v2` bilan bir tranzaksiyada yangi
+   avlodni yoqing. Tekshiruv rad etsa, sababni bartaraf eting yoki avvalgi
+   rejimda `python manage.py messenger_transport resume` qiling.
+4. `python manage.py messenger_transport resume` dan keyin tashqi kirishni
+   ochishdan oldin ikki sinov hisobida jo‘natish, uzilishdan qaytish, tahrir,
+   o‘chirish va o‘qilganlikni tekshiring. Eski xabarlar tarqatilmaydi.
+   `dead` vazifalar soni va eng eski `pending` vaqtini kuzating. Yetkazish
+   uzilsa brauzer tarixdan tiklanadi. Xabarni qaytadan yaratmang.
+
+Orqaga qaytishda ham yangi so‘rovlarni to‘xtating, `pause` qiling, faol
+yetkazishlar tugashini kuting, `python manage.py messenger_transport compatibility`
+va `resume` bajaring. Eski avlodning qolgan vazifalari saqlanadi va qayta
+tarqatilmaydi. Birinchi o‘tishdan so‘ng baza tasdiqsiz yangi xabarni qabul
+qilmaydi. Eski dastur versiyasi yoki eski sxemaga qaytmang.

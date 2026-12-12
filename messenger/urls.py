@@ -13,6 +13,7 @@ urlpatterns = [
     path('ai/<int:room_id>/', views.MessengerAIView.as_view(), name='ai_room'),
     path('group/', views.MessengerGroupView.as_view(), name='group'),
     path('tutor/', views.MessengerTutorView.as_view(), name='tutor'),
+    path('inbox-snapshot/', views.get_user_rooms, name='inbox_snapshot'),
     path('api/rooms/', views.get_user_rooms, name='get_user_rooms'),
     path('api/profile/ai/', views.chat_assistant_profile, name='chat_assistant_profile'),
     path('api/profile/<int:user_id>/', views.chat_profile, name='chat_profile'),

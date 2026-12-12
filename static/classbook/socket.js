@@ -7,19 +7,27 @@
     let socket = null;
     let attempts = 0;
     let stopped = false;
-    let timer = null;
+    let timer = null, lastPong = Date.now();
+    const heartbeat = setInterval(() => {
+      if (stopped || socket?.readyState !== WebSocket.OPEN) return;
+      if (Date.now() - lastPong > 90000) socket.close();
+      else { try { socket.send('{"action":"ping"}'); } catch { socket.close(); } }
+    }, 30000);
 
     const connect = () => {
       if (stopped || !navigator.onLine) return;
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
       try { socket = new WebSocket(`${scheme}://${location.host}/ws/classbook/${sessionId}/`); }
       catch (_) { scheduleReconnect(); return; }
-      socket.onopen = () => { attempts = 0; };
+      socket.onopen = () => { lastPong = Date.now(); attempts = 0; };
       socket.onmessage = (event) => {
-        try { onEvent(JSON.parse(event.data)); } catch (_) {}
+        try {
+          const data = JSON.parse(event.data);
+          if (data.event_type === 'pong') lastPong = Date.now(); else onEvent(data);
+        } catch (_) {}
       };
       socket.onclose = (event) => {
-        if (event.code === ACCESS_REVOKED_CLOSE_CODE) { stopped = true; return; }
+        if (event.code === ACCESS_REVOKED_CLOSE_CODE) { stopped = true; clearInterval(heartbeat); return; }
         scheduleReconnect();
       };
       socket.onerror = () => { try { socket.close(); } catch (_) {} };
@@ -37,6 +45,6 @@
     window.addEventListener('online', wake);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
     connect();
-    return {stop: () => { stopped = true; clearTimeout(timer); try { socket?.close(); } catch (_) {} }};
+    return {stop: () => { stopped = true; clearInterval(heartbeat); clearTimeout(timer); try { socket?.close(); } catch (_) {} }};
   };
 })();

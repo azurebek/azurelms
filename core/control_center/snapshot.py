@@ -180,14 +180,14 @@ def _jobs_probe(definition: CapabilityDefinition) -> CapabilityResult:
     )
 
 
-#: Control Center kutadigan workerlar. Bugun bitta — Telegram outbox.
+#: Required publication workers.
 #:
 #: Bot dispatcher'i (`telegram-dispatcher`) ataylab bu ro'yxatda **yo'q**,
 #: garchi u ham `WorkerHeartbeat` yozsa. Sabab: u o'z chirog'iga ega
 #: (`telegram_dispatcher`), chunki tiriklikdan tashqari javob vaqti va xato
 #: foizini ham ko'taradi. Ikki joyda hisoblash bitta uzilishni ikkita qizil
 #: chiroq qilib ko'rsatardi va owner ikki alohida nosozlik qidirardi.
-EXPECTED_WORKERS = ("telegram-outbox",)
+EXPECTED_WORKERS = ("telegram-outbox", "messenger-events")
 
 
 def _workers_probe(definition: CapabilityDefinition) -> CapabilityResult:

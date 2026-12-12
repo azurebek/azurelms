@@ -11,7 +11,7 @@
 
 {% block title %}Xabarlar — {{ site_settings.brand_name|default:"AzureLMS" }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/messenger.css' %}">{% endblock %}
-{% block extra_js %}<script defer src="{% static 'js/messenger-read.js' %}"></script><script defer src="{% static 'js/messenger-shell.js' %}"></script><script defer src="{% static 'js/messenger-chat.js' %}"></script>{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/messenger-recovery.js' %}"></script><script defer src="{% static 'js/messenger-read.js' %}"></script><script defer src="{% static 'js/messenger-shell.js' %}"></script><script defer src="{% static 'js/messenger-chat.js' %}"></script>{% endblock %}
 
 {% block body %}
 <form style="display:none;">{% csrf_token %}</form>
@@ -79,7 +79,7 @@
   {% if active_chat_room %}
   <section class="msgr-chat"
     data-chat-room-id="{{ active_chat_room.id }}"
-    data-read-url="{% url 'messenger:mark_room_read' active_chat_room.pk %}"
+    data-event-cursor="{{ active_chat_room.next_event_cursor|add:'-1' }}" data-send-url="{% url 'messenger:send_room_message' active_chat_room.pk %}" data-history-url="{% url 'messenger:get_room_messages' active_chat_room.pk %}" data-read-url="{% url 'messenger:mark_room_read' active_chat_room.pk %}"
     data-active-room="{{ active_room }}"
     data-current-user-id="{{ request.user.id }}"
     data-current-user-name="{{ request.user.get_full_name|default:request.user.username }}"

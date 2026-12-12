@@ -4,7 +4,10 @@ import uuid
 
 from core import realtime_limits
 from .commands import failure, submit
-from .writer import Rejected, send_message
+from .writer import Rejected, append_event, send_message
+from .baseline import prepare_locked
+from .models import MessengerUserStream, MessengerEventTransportRoute
+from .recovery import cursor, inbox_delta, message_window, room_delta
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -290,9 +293,9 @@ def _stale_message(data, message):
 
 def _broadcast_message_event(message, *, event_type="message_update", user=None):
     channel_layer = get_channel_layer()
-    if not channel_layer:
+    if not channel_layer or MessengerEventTransportRoute.objects.filter(pk=1, mode="v2").exists():
         return
-    payload = _message_payload(message, user or message.sender)
+    payload = {"message_id": message.pk}
     payload["room_id"] = message.room_id
     async_to_sync(channel_layer.group_send)(
         f"chat_{message.room_id}",
@@ -549,10 +552,18 @@ def widget_ai_message(request):
 
 @login_required
 @never_cache
+@transaction.atomic
 def get_user_rooms(request):
     """
     Foydalanuvchining barcha chat xonalarini qaytaradi (Guruh, Tutor, AzureAI).
     """
+    stream = MessengerUserStream.objects.select_for_update().filter(recipient=request.user).first()
+    if "after_user_event_cursor" in request.GET:
+        try:
+            result = inbox_delta(request.user, request.GET, stream)
+        except CommandError as exc:
+            return failure(exc)
+        return JsonResponse(result, status=409 if "code" in result else 200)
     room_context = _build_messenger_rooms(request.user)
     selected_rooms = room_context["human_rooms"] + room_context["ai_rooms"]
 
@@ -572,20 +583,35 @@ def get_user_rooms(request):
             }
         )
 
-    return JsonResponse({'status': 'success', 'rooms': data})
+    return JsonResponse({"status": "success", "rooms": data,
+                         "snapshot_user_event_cursor": stream.next_user_event_cursor - 1 if stream else 0})
 
 
 @login_required
 @never_cache
+@transaction.atomic
 def get_room_messages(request, room_id):
     """
     Ma'lum bir chat xonasining eski xabarlarini qaytaradi.
     Faqatgina o'qish huquqi bor xonalar ruxsat etiladi.
     """
     try:
-        room = ChatRoom.objects.get(id=room_id)
+        room = ChatRoom.objects.select_for_update().get(id=room_id)
         if not user_can_access_room(request.user, room):
             return JsonResponse({'status': 'error', 'message': 'Chat xonasi topilmadi yoki huquq yo\'q'}, status=403)
+        modes = {"message", "before", "before_sequence", "after_sequence", "around",
+                 "after_event_cursor", "client_message_id"} & request.GET.keys()
+        if len(modes) > 1:
+            raise CommandError()
+        if "after_event_cursor" in modes:
+            result = room_delta(room, request.user, request.GET)
+            return JsonResponse(result, status=409 if "code" in result else 200)
+        if modes & {"before_sequence", "after_sequence", "around"}:
+            return JsonResponse(message_window(room, request.user, request.GET, next(iter(modes))))
+        if "client_message_id" in modes:
+            nonce = client_id(request.GET["client_message_id"])
+            row = visible_messages(room, request.user).filter(sender=request.user, client_message_id=nonce).first()
+            return JsonResponse({"status": "success", "messages": [_message_payload(row, request.user)] if row else []})
         if 'message' in request.GET:
             values = request.GET.getlist('message')
             if len(values) != 1 or not values[0].isascii() or not values[0].isdigit() or len(values[0]) > 18:
@@ -674,8 +700,12 @@ def get_room_messages(request, room_id):
                 })
         return JsonResponse({'status': 'success', 'messages': msgs_data, 'has_more': has_more,
                              'before': recent_messages[0].pk if has_more else None,
+                             'snapshot_event_cursor': room.next_event_cursor - 1,
+                             'snapshot_message_sequence': room.next_sequence - 1,
                              'ai_runs': list(ai_runs.values())})
 
+    except CommandError as exc:
+        return failure(exc)
     except ChatRoom.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'Chat xonasi topilmadi yoki huquq yo\'q'}, status=403)
 
@@ -716,12 +746,40 @@ def toggle_room_pin(request, room_id):
     return JsonResponse({"status": "success", "room_id": room.id, "is_pinned": state.is_pinned})
 
 
+def _mutation_response(view):
+    from functools import wraps
+    from .history import HistoryConflict
+
+    @wraps(view)
+    def guarded(*args, **kwargs):
+        try:
+            return view(*args, **kwargs)
+        except Rejected as exc:
+            return failure(exc)
+        except HistoryConflict:
+            return failure(Rejected("temporary_transport_failure", 1000))
+    return guarded
+
+
+def _locked_message(message_id, user):
+    room_id = Message.objects.filter(pk=message_id).values_list("room_id", flat=True).first()
+    room = ChatRoom.objects.select_for_update().filter(pk=room_id).first()
+    if not room or not user_can_access_room(user, room):
+        return None
+    prepare_locked(room)
+    message = visible_messages(room, user).select_for_update(of=("self",)).filter(pk=message_id).first()
+    if message:
+        message.room = room
+    return message
+
+
 @login_required
 @require_POST
+@_mutation_response
 @transaction.atomic
 def edit_message(request, message_id):
-    message = Message.objects.select_for_update(of=("self",)).select_related("room", "sender").filter(id=message_id).first()
-    if not message or not visible_message(message, request.user):
+    message = _locked_message(message_id, request.user)
+    if not message:
         return JsonResponse({"status": "error", "message": "Xabar topilmadi"}, status=404)
     if not _can_manage_message(request.user, message):
         return JsonResponse({"status": "error", "message": "Bu xabarni tahrirlab bo'lmaydi"}, status=403)
@@ -735,17 +793,20 @@ def edit_message(request, message_id):
         return JsonResponse({"status": "error", "message": "Xabar o‘zgargan. Tarixni yangilab qayta oching."}, status=409)
     message.text = text
     message.edited_at = timezone.now()
-    message.save(update_fields=["text", "edited_at"])
-    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_edited", user=request.user))
+    message.version += 1
+    message.save(update_fields=["text", "edited_at", "version"])
+    append_event(message.room, message, "message.edited")
+    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_edited", user=request.user), robust=True)
     return JsonResponse({"status": "success", "message": _message_payload(message, request.user)})
 
 
 @login_required
 @require_POST
+@_mutation_response
 @transaction.atomic
 def delete_message(request, message_id):
-    message = Message.objects.select_for_update(of=("self",)).select_related("room", "sender").filter(id=message_id).first()
-    if not message or not visible_message(message, request.user):
+    message = _locked_message(message_id, request.user)
+    if not message:
         return JsonResponse({"status": "error", "message": "Xabar topilmadi"}, status=404)
     if not _can_manage_message(request.user, message):
         return JsonResponse({"status": "error", "message": "Bu xabarni o'chirib bo'lmaydi"}, status=403)
@@ -763,8 +824,10 @@ def delete_message(request, message_id):
     message.deleted_at = timezone.now()
     message.edited_at = None
     message.text = ""
-    message.save(update_fields=["is_deleted", "deleted_at", "edited_at", "text"])
-    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_deleted", user=request.user))
+    message.version += 1
+    message.save(update_fields=["is_deleted", "deleted_at", "edited_at", "text", "version"])
+    append_event(message.room, message, "message.deleted")
+    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_deleted", user=request.user), robust=True)
     return JsonResponse({"status": "success", "message": _message_payload(message, request.user)})
 
 
