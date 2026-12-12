@@ -61,7 +61,16 @@ if (root) {
     composer.querySelector('[type=submit]').disabled = !canSend({connected: ready, loaded, blocked, pending: draft.pending, text: input.value, file: file.files[0]});
     q('[data-connection]').textContent = blocked ? 'Kirish huquqi yakunlangan' : ready && loaded ? (ai?.connectionLabel() || 'Ulangan') : 'Ulanish kutilmoqda';
   }
-  let retrying = false;
+  let retrying = false, fileAttempt;
+  async function uploadFile(attempt) {
+    const body = new FormData();
+    body.set('room_id', room);
+    body.set('text', attempt.text);
+    body.set('file', attempt.file);
+    body.set('client_message_id', attempt.id);
+    const result = await api(root.dataset.uploadUrl, {method: 'POST', headers: {'X-CSRFToken': csrf()}, body});
+    return {...result.message, room_id: room};
+  }
   async function retryPending() {
     const pending = draft.pending;
     if (!pending || retrying || blocked) return;
@@ -72,6 +81,8 @@ if (root) {
       let item = check.messages[0];
       if (!item && pending.kind === 'text' && pending.command) {
         item = (await post(root.dataset.sendUrl, pending.command)).message;
+      } else if (!item && pending.kind === 'file' && fileAttempt?.id === pending.id) {
+        item = await uploadFile(fileAttempt);
       }
       if (item) recoverBatch([item]);
       else showNotice('Fayl topilmadi. Qayta tanlashdan oldin tarixni tekshiring.', unknown, 'Yopish');
@@ -81,7 +92,7 @@ if (root) {
   }
   function acknowledge(item) {
     if (!confirms(draft.pending, item, user, room)) return false;
-    clearTimeout(ackTimer); draft.pending = null; input.value = ''; file.value = '';
+    clearTimeout(ackTimer); draft.pending = null; fileAttempt = null; input.value = ''; file.value = '';
     q('[data-file-row]').hidden = true;
     save(); resize(); showNotice(); update(); return true;
   }
@@ -105,7 +116,8 @@ if (root) {
       q('[data-unknown-dialog]').showModal();
     }, 'Boshqa amallar');
     if (draft.pending.command || draft.pending.kind === 'file') {
-      notice.append(button(draft.pending.command ? 'Tekshirish va qayta yuborish' : 'Yuklanganini tekshirish', retryPending));
+      const canRetry = draft.pending.command || fileAttempt?.id === draft.pending.id;
+      notice.append(button(canRetry ? 'Tekshirish va qayta yuborish' : 'Yuklanganini tekshirish', retryPending));
     }
     update();
   }
@@ -283,6 +295,7 @@ if (root) {
       transmit: payload => socket.send(JSON.stringify(payload))});
   }
   if (composer) {
+    composer.hidden = false;
     input.value = draft.text; input.disabled = false; resize(); save(); update(); refresh(); connect();
     if (draft.pending) unknown();
     input.addEventListener('input', () => { resize(); save(); update(); });
@@ -307,13 +320,16 @@ if (root) {
         try { socket.send(JSON.stringify(draft.pending.command)); ackTimer = setTimeout(unknown, 15000); }
         catch { unknown(); }
       } else {
-        const form = new FormData(); form.set('room_id', room); form.set('text', input.value); form.set('file', file.files[0]); form.set('client_message_id', draft.pending.id);
+        const attempt = {id: draft.pending.id, text: input.value, file: file.files[0]};
+        fileAttempt = attempt;
         try {
-          const result = await api(root.dataset.uploadUrl, {method: 'POST', headers: {'X-CSRFToken': csrf()}, body: form});
-          messages = mergeMessages(messages, [result.message]); render(); draft.pending = null;
-          input.value = ''; file.value = ''; fileChange(); save(); resize(); showNotice(); bottom();
+          recoverBatch([await uploadFile(attempt)]);
+          fileChange();
+          bottom();
         } catch (error) {
-          if (error.definite) { draft.pending = null; save(); showNotice(error.message); } else unknown();
+          if (error.definite) {
+            draft.pending = null; fileAttempt = null; save(); showNotice(error.message);
+          } else unknown();
         }
         update();
       }

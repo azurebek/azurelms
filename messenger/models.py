@@ -198,6 +198,7 @@ class ChatRoomUserState(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_room_states")
     is_pinned = models.BooleanField(default=False)
     last_read_at = models.DateTimeField(null=True, blank=True)
+    last_read_sequence = models.PositiveBigIntegerField(default=0, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

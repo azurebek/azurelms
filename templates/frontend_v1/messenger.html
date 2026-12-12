@@ -21,7 +21,7 @@
       {% for room in human_rooms %}<a class="s-mw-room" href="{{ room.v1_url }}" data-room-link{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
         <span class="c-avatar c-avatar--small">{% include "frontend_v1/icon.html" with name="message" %}</span>
         <span class="s-mw-room-copy"><strong>{{ room.name|default:"Suhbat" }}</strong><small>{% if room.room_type == 'group' %}Guruh{% else %}Shaxsiy suhbat{% endif %}{% if room.is_pinned %} · Mahkamlangan{% endif %}</small><span class="s-mw-preview">{{ room.last_message_text|default:"Hali xabar yo‘q" }}</span></span>
-        {% if room.unread_count %}<span class="c-badge" data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}
+        <span class="c-badge" {% if not room.unread_count %}hidden style="display:none"{% endif %} data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>
       </a>{% empty %}<p class="s-mw-no-results">Hozircha ruxsatli suhbat yo‘q. Guruhga kirish uchun faol a’zolik kerak.</p>{% endfor %}
       {% endblock %}
       <p class="s-mw-no-results" data-no-results hidden>Bu nomdagi suhbat topilmadi.</p>
@@ -39,11 +39,25 @@
     <div class="s-mw-history-wrap">
       <div class="s-mw-history" role="region" aria-label="Suhbat tarixi" tabindex="0" data-history>
         <button class="c-button c-button--secondary" type="button" data-older hidden>Avvalgi xabarlar</button>
-        <ol class="s-mw-messages" data-messages><li class="s-mw-empty">{% if active_chat_room %}Xabarlar yuklanmoqda…{% else %}Ruxsatli suhbat paydo bo‘lganda shu yerda ko‘rinadi.{% endif %}</li></ol>
+        <ol class="s-mw-messages" data-messages>
+          {% for message in chat_messages %}
+            <li class="s-mw-message" data-message-id="{{ message.pk }}"{% if message.sender_id == request.user.pk %} data-own{% endif %}>
+              <div class="s-mw-bubble">
+                {% if message.sender_id %}<strong>{{ message.sender.get_full_name|default:message.sender.username }}</strong>
+                {% elif message.is_ai_response %}<strong>Azure AI</strong>{% endif %}
+                <p>{{ message.display_text }}</p>
+                {% if message.attachment_url %}<a class="c-text-link" href="{{ message.attachment_url }}">{{ message.attachment_name|default:"Fayl" }}</a>{% endif %}
+                <small class="s-mw-message-meta">{{ message.created_at|date:"H:i" }}</small>
+              </div>
+            </li>
+          {% empty %}
+            <li class="s-mw-empty">{% if active_chat_room %}Hali xabar yo‘q.{% else %}Ruxsatli suhbat shu yerda ko‘rinadi.{% endif %}</li>
+          {% endfor %}
+        </ol>
       </div>
       <button class="c-button c-button--secondary s-mw-latest" type="button" data-latest hidden>↓ Oxirgi xabarlar</button>
     </div>
-    {% if active_chat_room %}<form class="s-mw-composer" data-composer>
+    {% if active_chat_room %}<form class="s-mw-composer" data-composer hidden>
       {% csrf_token %}
       {% block composer_context %}{% endblock %}
       <label class="c-field__label" for="chat-message">Xabar yozing</label>
@@ -51,7 +65,9 @@
       <input type="file" data-file hidden>
       <div class="s-mw-file" data-file-row hidden><span data-file-name></span><button type="button" class="c-icon-button" data-file-clear aria-label="Tanlangan faylni olib tashlash">×</button></div>
       <div class="s-mw-composer-foot"><span id="composer-hint" data-draft-status>Enter — yangi qator</span><span class="s-mw-key-hint">Ctrl + Enter — yuborish</span></div>
-    </form>{% endif %}
+    </form>
+    {% include "messenger/send_form.html" with send_form_class="s-mw-composer" %}
+    {% endif %}
   </section>
 </main>
 <dialog class="c-dialog" data-info-dialog aria-labelledby="info-title">
@@ -80,6 +96,4 @@
   </form>
 </dialog>
 {% block chat_dialogs %}{% endblock %}
-{% include "messenger/send_form.html" %}
-<noscript><p class="c-alert">Jonli suhbat uchun JavaScript kerak. <a href="{% url 'dashboard' %}">Bosh sahifaga qaytish</a></p></noscript>
 {% endblock %}

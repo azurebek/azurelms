@@ -101,3 +101,17 @@ so‘rov raqamidan olinadi. Maxfiy kalit almashganda avvalgisini Django
 fallback ro‘yxatida saqlash kerak. Aks holda eski tasdiqni solishtirish
 imkoni bo‘lmaydi va so‘rov yangi xabar yaratmaydi. Fayl yoki vidjetning
 eski versiyasi raqam yubormasa alohida POSTlar mustaqil amallar hisoblanadi.
+
+## O‘qilmagan xabarlar
+
+`python manage.py reconcile_messenger_unread --limit 250` joriy a’zolik
+davrlari bo‘yicha eski vaqt hisobini yangi hisob bilan solishtiradi.
+Hisobotda farqlar soni, bir xil vaqt yoki ishonchsiz vaqt holatlari va
+solishtirish uchun nazorat qiymatlari bor. Xabar matni chiqmaydi.
+`more` rost bo‘lsa `--after` bilan davom eting. Hisobot bazaga yozmaydi.
+
+Eski o‘qilganlik vaqtiga aynan teng yozuvlar o‘qilmagan qoladi. Brauzer
+ochiq suhbatning ko‘ringan oxirgi xabarini tasdiqlaganda o‘sha raqam
+saqlanadi. Ikkinchi qurilmadagi avvalgi tasdiq raqamni kamaytirmaydi.
+O‘chirilgan, o‘zi yozgan va joriy a’zolik davridan tashqari xabarlar
+hisobga kirmaydi. Yuborishning o‘zi suhbatni o‘qilgan deb hisoblamaydi.
