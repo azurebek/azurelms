@@ -1,7 +1,7 @@
 import json
 
 from channels.db import database_sync_to_async
-from channels.generic.websocket import AsyncWebsocketConsumer
+from core.realtime import SessionConsumer
 from django.contrib.auth import get_user_model
 
 from bot.models import TelegramLessonSession
@@ -10,11 +10,14 @@ from .access import can_join_session, can_manage_cohort
 from .realtime import session_group_name
 
 
-class ClassbookConsumer(AsyncWebsocketConsumer):
+class ClassbookConsumer(SessionConsumer):
     ACCESS_REVOKED_CLOSE_CODE = 4403
 
     async def connect(self):
-        self.session_id = int(self.scope["url_route"]["kwargs"]["session_id"])
+        raw = self.scope["url_route"]["kwargs"]["session_id"]
+        if len(raw) > 19 or not 0 < int(raw) < 2**63:
+            return await self.close(4403)
+        self.session_id = int(raw)
         self.room_group_name = session_group_name(self.session_id)
         if not await self.is_authorized():
             await self.close(code=self.ACCESS_REVOKED_CLOSE_CODE)
@@ -31,6 +34,8 @@ class ClassbookConsumer(AsyncWebsocketConsumer):
             await self.send(text_data=json.dumps({"event_type": "access_revoked"}))
             await self.close(code=self.ACCESS_REVOKED_CLOSE_CODE)
             return
+        if bytes_data is not None or text_data not in ('{"action":"ping"}', '{"action": "ping"}'):
+            return await self.command_error("invalid_command")
         await self.send(text_data=json.dumps({"event_type": "pong"}))
 
     async def classbook_event(self, event):

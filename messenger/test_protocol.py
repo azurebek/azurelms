@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from channels.testing import WebsocketCommunicator
+from channels.generic.websocket import AsyncWebsocketConsumer
 from django.test import SimpleTestCase
 
 from .command_http import MessengerBodyLimit
@@ -42,7 +43,11 @@ class CommandTests(SimpleTestCase):
                 parse_command(raw)
 
     async def test_binary_and_invalid_frames_have_no_effect(self):
-        with patch.object(ChatConsumer, "connect", ChatConsumer.accept), \
+        async def accept_for_parser(consumer, event):
+            await consumer.accept()
+
+        with patch.object(ChatConsumer, "websocket_connect", accept_for_parser), \
+                patch.object(ChatConsumer, "websocket_receive", AsyncWebsocketConsumer.websocket_receive), \
                 patch.object(ChatConsumer, "is_authorized", new_callable=AsyncMock) as access, \
                 patch.object(ChatConsumer, "save_message", new_callable=AsyncMock) as writer, \
                 self.assertLogs("messenger.protocol", "WARNING") as logs:

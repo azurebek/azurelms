@@ -13,6 +13,7 @@ from aicontrol.models import FeatureFlag
 from cohorts.models import Cohort, Enrollment
 from courses.models import Course
 from messenger.consumers import ChatConsumer
+from core.socket_testing import session_for
 from messenger.models import ChatRoom, ChatRoomUserState, Message
 from messenger.views import _message_payload
 
@@ -196,7 +197,7 @@ class HumanSocketV1Tests(TransactionTestCase):
 
     async def connect(self, user):
         ws = WebsocketCommunicator(ChatConsumer.as_asgi(), f'/ws/chat/{self.room.pk}/')
-        ws.scope.update(user=user, url_route={'kwargs': {'room_id': str(self.room.pk)}})
+        ws.scope.update(user=user, session=await session_for(user), url_route={'kwargs': {'room_id': str(self.room.pk)}})
         self.assertTrue((await ws.connect())[0]); return ws
 
     async def test_echo_and_peer_delivery_use_server_identity(self):

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.test import SimpleTestCase, TransactionTestCase
 
 from core.asgi import application
+from core.socket_testing import socket_headers
 
 from .tests import ClassbookFixtureMixin
 
@@ -16,8 +17,7 @@ class ClassbookSocketTests(ClassbookFixtureMixin, TransactionTestCase):
 
     async def test_active_student_can_connect_and_revocation_closes_live_socket(self):
         session = await database_sync_to_async(self.start)()
-        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=[(b"origin", b"http://localhost:8000")])
-        communicator.scope["user"] = self.student
+        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=await socket_headers(self.student))
         connected, code = await communicator.connect()
         self.assertTrue(connected, f"socket ulanmadi: {code}")
 
@@ -27,25 +27,26 @@ class ClassbookSocketTests(ClassbookFixtureMixin, TransactionTestCase):
         await communicator.send_to(text_data=json.dumps({"action": "ping"}))
         payload = await communicator.receive_json_from()
         self.assertEqual(payload["event_type"], "access_revoked")
+        await communicator.disconnect()
 
     async def test_outsider_is_rejected(self):
         session = await database_sync_to_async(self.start)()
-        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=[(b"origin", b"http://localhost:8000")])
-        communicator.scope["user"] = self.outsider
+        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=await socket_headers(self.outsider))
         connected, code = await communicator.connect()
         self.assertFalse(connected)
         self.assertEqual(code, 4403)
+        await communicator.disconnect()
 
     async def test_student_cannot_open_socket_after_session_finishes(self):
         session = await database_sync_to_async(self.start)()
         await database_sync_to_async(type(session).objects.filter(pk=session.pk).update)(status="closed")
-        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=[(b"origin", b"http://localhost:8000")])
-        communicator.scope["user"] = self.student
+        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=await socket_headers(self.student))
 
         connected, code = await communicator.connect()
 
         self.assertFalse(connected)
         self.assertEqual(code, 4403)
+        await communicator.disconnect()
 
 
 class ReconnectContractTests(SimpleTestCase):
