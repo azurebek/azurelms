@@ -88,6 +88,29 @@ class ChatMembershipTenure(models.Model):
         ]
 
 
+class MessengerCutoverReceipt(models.Model):
+    """Append-only evidence of a coordinated generation change."""
+    generation = models.PositiveBigIntegerField(unique=True)
+    mode = models.CharField(max_length=24)
+    release_sha = models.CharField(max_length=64)
+    manifest_hash = models.CharField(max_length=64)
+    min_membership_epoch = models.PositiveIntegerField()
+    min_writer_epoch = models.PositiveIntegerField()
+    min_schema_epoch = models.PositiveIntegerField()
+    min_event_epoch = models.PositiveIntegerField()
+    rooms = models.PositiveBigIntegerField()
+    messages = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValueError("Append a new transport generation")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Preserve Messenger cutover evidence")
+
+
 class MessengerRuntimeInstanceLease(models.Model):
     release_sha = models.CharField(max_length=64)
     manifest_hash = models.CharField(max_length=64)

@@ -13,6 +13,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from courses.models import Lesson
+from messenger.policy import may_generate, visible_message
 from messenger.access import user_can_use_lesson_context
 from messenger.models import AIResponseRun, ChatRoom, Message
 from messenger.rag import reindex_lessons
@@ -206,7 +207,7 @@ def _broadcast_ai_status(*, room_id, status, run=None, user_message_id=None, mes
 
 
 def _short_error(error) -> str:
-    return str(error or "").strip()[:500]
+    return "ai_processing_failed"
 
 
 def _ai_run_idempotency_key(*, room_id, student_id, user_message_id, client_message_id):
@@ -258,6 +259,8 @@ def generate_ai_response(
         logger.warning("Skipping AI response because student_id=%s no longer exists", student_id)
         return None
 
+    if not may_generate(room_id, student_id, user_message_id):
+        return None
     context_lesson = None
     if context_lesson_id:
         try:
@@ -424,6 +427,8 @@ def generate_ai_response(
         except Exception:
             logger.exception("Rasm kontekstini yig'ish xatosi (room_id=%s)", room.id)
 
+        if not may_generate(room_id, student_id, user_message_id):
+            raise PermissionError("access_revoked")
         response = AIEngine().generate_reply(
             AIRequest(
                 room=room,
@@ -466,6 +471,8 @@ def generate_ai_response(
         reply_text, pdf_title, pdf_body = extract_pdf_doc_block(response.text)
         reply_text, svg_title, svg_body = extract_svg_block(reply_text)
 
+        if not may_generate(room_id, student_id, user_message_id):
+            raise PermissionError("access_revoked")
         ai_message = Message.objects.create(
             room=room,
             text=reply_text,
@@ -527,7 +534,7 @@ def generate_ai_response(
         return ai_message.id
     except Exception as exc:
         error_text = _short_error(exc)
-        logger.exception("AI response task failed for room_id=%s student_id=%s run_id=%s", room.id, student.id, run.id)
+        logger.error("AI response task failed for run_id=%s", run.id)
         # Constructor/integration failures can happen before AIEngine receives
         # the pre-reserved slot. Release that slot conservatively instead of
         # leaving a stale daily reservation behind.
@@ -560,7 +567,7 @@ def generate_ai_response(
                 run=run,
                 user_message_id=user_message.id if user_message else user_message_id,
                 message="AI javob bera olmadi.",
-                error_message=error_text,
+                error_message="",
             )
         except Exception:
             logger.exception("AI failure status broadcast failed for run_id=%s", run.id)
@@ -598,7 +605,8 @@ def send_telegram_notification(message_id):
         recipients = room.participants.exclude(id=sender.id)
 
         for user in recipients:
-            if user.telegram_id and (user.is_staff or room.room_type == "private"):
+            if (not msg.is_deleted and user.telegram_id and (user.is_staff or room.room_type == "private")
+                    and visible_message(msg, user)):
                 notification_text = f"Yangi xabar ({room.name or 'Chat'}):\n"
                 notification_text += f"{sender.get_full_name() or sender.username}:\n\n"
                 notification_text += msg.text
@@ -612,7 +620,7 @@ def send_telegram_notification(message_id):
                         "text": notification_text,
                     }
                     requests.post(url, json=payload, timeout=5)
-                except Exception as bot_err:
-                    logger.warning("Telegram send failed for user=%s: %s", user.username, bot_err)
+                except Exception:
+                    logger.warning("Messenger Telegram notification failed")
     except Exception:
         logger.exception("send_telegram_notification failed for message_id=%s", message_id)

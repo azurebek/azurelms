@@ -26,13 +26,13 @@ class HumanMessengerV1Tests(TestCase):
         self.other = User.objects.create_user('chat-other', email='other@example.test')
         self.groups = []
         for name in ['First group', 'Second group']:
-            course = Course.objects.create(title=name, level='beginner')
+            course = Course.objects.create(title=name, level='beginner', instructor=self.teacher)
             cohort = Cohort.objects.create(name=name, course=course, start_date=datetime.date(2026, 9, 1))
             Enrollment.objects.create(student=self.user, cohort=cohort, status='active')
             self.groups.append(ChatRoom.objects.get(room_type='group', cohort=cohort))
         self.room = self.groups[0]
         self.room.participants.add(self.teacher)
-        self.private = ChatRoom.objects.get(room_type='private', participants=self.user)
+        self.private = ChatRoom.objects.get(room_type='private', participants=self.user, course=self.room.course)
         self.private.participants.add(self.teacher)
         FeatureFlag.objects.create(slug='frontend_v1_messenger', enabled=True)
         self.client.force_login(self.user)
@@ -55,7 +55,9 @@ class HumanMessengerV1Tests(TestCase):
     def test_all_allowed_rooms_and_exact_selection(self):
         response = self.client.get(reverse('messenger:group'), {'room': self.room.pk})
         self.assertEqual(response.context['active_chat_room'].pk, self.room.pk)
-        self.assertEqual({r.pk for r in response.context['human_rooms']}, {r.pk for r in self.groups} | {self.private.pk})
+        self.assertEqual({r.pk for r in response.context['human_rooms']}, {r.pk for r in self.groups} | {
+            ChatRoom.objects.get(learner=self.user, course=r.course, kind="academic_direct").pk for r in self.groups
+        })
         for room in self.groups:
             self.assertContains(response, f'?room={room.pk}')
 
