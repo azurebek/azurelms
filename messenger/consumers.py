@@ -3,7 +3,8 @@ import logging
 import re
 import asyncio
 import uuid
-from channels.generic.websocket import AsyncWebsocketConsumer
+from core.realtime import SessionConsumer
+from core import realtime_limits as limits
 from channels.db import database_sync_to_async
 from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
@@ -17,12 +18,11 @@ from .protocol import CommandError, parse_command, positive_id
 logger = logging.getLogger("messenger.protocol")
 User = get_user_model()
 
-class ChatConsumer(AsyncWebsocketConsumer):
+class ChatConsumer(SessionConsumer):
     # WebSocket yopilish kodi: ruxsat sessiya davomida bekor qilindi.
     ACCESS_REVOKED_CLOSE_CODE = 4403
 
     async def connect(self):
-        self.user = self.scope.get('user')
         try:
             self.room_id = positive_id(self.scope['url_route']['kwargs']['room_id'])
         except CommandError:
@@ -57,9 +57,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 self.channel_name
             )
 
-    async def command_error(self, code):
+    async def command_error(self, code, retry_after_ms=None):
         logger.warning("messenger.command_denied %s", code)
-        await self.send(text_data=json.dumps({"event_type": "error", "code": code}))
+        await super().command_error(code, retry_after_ms)
 
     async def receive(self, text_data=None, bytes_data=None):
         try:
@@ -85,7 +85,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         requested_skill_slug = data.get("ai_skill")
 
         # Xavfsizlik: sender_id ni clientdan emas, scopeden olamiz
-        user = self.scope['user']
+        user = self.user
+        try:
+            wait = await sync_to_async(limits.mutation_delay)(user.pk, self.room_id)
+        except limits.Unavailable:
+            return await self.command_error("temporary_transport_failure", 1000)
+        if wait:
+            return await self.command_error("rate_limited", wait)
 
         if action == "retry_ai_response":
             retry_message_id = data.get("user_message_id")
@@ -329,8 +335,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         try:
             from .tasks import send_telegram_notification
             send_telegram_notification.delay(message_id)
-        except Exception as e:
-            print(f"Telegram task dispatch xatosi: {e}")
+        except Exception:
+            logger.warning("messenger.telegram_dispatch_failed")
 
     @sync_to_async
     def dispatch_ai_response(
@@ -355,8 +361,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 client_message_id=client_message_id,
                 requested_skill_slug=requested_skill_slug,
             )
-        except Exception as e:
-            print(f"AI task dispatch xatosi: {e}")
+        except Exception:
+            logger.warning("messenger.ai_dispatch_failed")
             generate_ai_response.run(
                 room_id=room_id,
                 student_id=student_id,

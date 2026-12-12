@@ -16,6 +16,13 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.0a3 WebSocket sessiyasi va cheklovlar
+
+- `codex/msg10a3-sessions`, kod `7ea3207`. #258 barcha tekshiruvlardan keyin `f3f064e` bilan qo‘shildi.
+- Messenger va Classbook sessiya kaliti, auth hash va faol hisobni buyruqda hamda jo‘natish oldidan tekshiradi. Valkey bir foydalanuvchiga jami 6 ta ulanish, 10 soniyada 30, daqiqada 180 kadr, xonada 10 soniyada 10, daqiqada 60 o‘zgartirishni nazorat qiladi. Lokal bitta jarayonda xotira keshi ishlaydi. Kesh ishlamasa yangi ulanish va yozish rad etiladi. Heartbeat va replay istisnosi keyingi bosqichlarda.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 384 tadan 376 o‘tdi, 8 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198. Edge va Daphne alohida bazada eski hamda V1 shablonda ikki foydalanuvchi almashinuvi tekshirildi. V1 ochiq chatida sessiya o‘chirilgach keyingi xabar kelmadi va socket yopildi. Haqiqiy xizmatlar ishlatilmadi.
+- Keyingi ish uchun egasi tanlovni agentga topshirdi. MSG-D1 bo‘yicha o‘quvchi va kurs juftligi tanlandi. MSG-D2 bo‘yicha guruh va shaxsiy suhbatda a’zolikdan avvalgi va a’zo bo‘lmagan davrdagi yozishmalar yopiq. MSG-D14 bo‘yicha bir foydalanuvchiga bir nechta mavzuli suhbat va bitta qayta ishlatiladigan bo‘sh qoralama, SmartForm alohida. Bu qarorlar shu kodda hali amalga oshirilmagan.
+
 ## 2026-12-12 [Codex] — MSG1.0a2 Messenger buyruqlarini tekshirish
 
 - `codex/msg10a2-commands`, kod `708b6b5`. #257 uchala CI tekshiruvidan so‘ng `25c7423` bilan qo‘shildi.
