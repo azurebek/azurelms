@@ -106,6 +106,8 @@ class ChatAccessTests(TestCase):
 
     def test_ai_room_is_available_without_course_enrollment(self):
         self.client.force_login(self.student)
+        self.assertEqual(self.client.get(reverse("messenger:get_user_rooms")).json()["rooms"], [])
+        self.client.post(reverse("messenger:new_ai_chat"))
 
         response = self.client.get(reverse("messenger:get_user_rooms"))
 
@@ -116,7 +118,9 @@ class ChatAccessTests(TestCase):
 
     def test_new_ai_chat_reuses_empty_room_and_redirects_to_it(self):
         self.client.force_login(self.student)
-        self.client.get(reverse("messenger:ai"))  # bo'sh AI xona yaratadi
+        self.client.get(reverse("messenger:ai"))
+        self.assertFalse(ChatRoom.objects.filter(room_type="ai", participants=self.student).exists())
+        self.client.post(reverse("messenger:new_ai_chat"))
 
         response = self.client.post(reverse("messenger:new_ai_chat"))
 
@@ -235,6 +239,8 @@ class ChatAccessTests(TestCase):
     def test_messenger_pages_render_without_course_enrollment(self):
         self.client.force_login(self.student)
 
+        self.assertContains(self.client.get(reverse("messenger:ai")), "Yangi suhbat")
+        self.client.post(reverse("messenger:new_ai_chat"))
         ai_response = self.client.get(reverse("messenger:ai"))
         group_response = self.client.get(reverse("messenger:group"))
         tutor_response = self.client.get(reverse("messenger:tutor"))
@@ -269,6 +275,7 @@ class ChatAccessTests(TestCase):
         self.student.save(update_fields=["ai_model"])
         self.client.force_login(self.student)
 
+        self.client.post(reverse("messenger:new_ai_chat"))
         response = self.client.get(reverse("messenger:ai"))
 
         self.assertEqual(response.status_code, 200)
@@ -314,6 +321,7 @@ class ChatAccessTests(TestCase):
         )
         self.client.force_login(self.student)
 
+        self.client.post(reverse("messenger:new_ai_chat"))
         response = self.client.get(f"{reverse('messenger:ai')}?lesson={other_lesson.id}")
 
         self.assertEqual(response.status_code, 200)
@@ -2242,19 +2250,21 @@ class MessengerMobileShellTests(TestCase):
         self.client.force_login(self.student)
 
     def test_messenger_ships_list_drawer_controls(self):
+        self.client.post(reverse("messenger:new_ai_chat"))
         response = self.client.get(reverse("messenger:ai"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "data-msgr-list-toggle")
         self.assertContains(response, "js/messenger-shell.js")
 
     def test_drawer_starts_open_when_no_conversation_is_active(self):
-        # AI yo'li kirishda xona yaratadi; guruhga yozilmagan student uchun
+        # Guruhga yozilmagan student uchun
         # esa ochiq suhbat bo'lmaydi — drawer boshidan ochiq turishi kerak.
         response = self.client.get(reverse("messenger:group"))
         self.assertIsNone(response.context.get("active_chat_room"))
         self.assertContains(response, "msgr list-open")
 
     def test_drawer_starts_closed_when_a_conversation_is_active(self):
+        self.client.post(reverse("messenger:new_ai_chat"))
         response = self.client.get(reverse("messenger:ai"))
         self.assertIsNotNone(response.context.get("active_chat_room"))
         self.assertNotContains(response, "msgr list-open")

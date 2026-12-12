@@ -11,7 +11,7 @@
 
 {% block title %}Xabarlar — {{ site_settings.brand_name|default:"AzureLMS" }}{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/messenger.css' %}">{% endblock %}
-{% block extra_js %}<script defer src="{% static 'js/messenger-shell.js' %}"></script><script defer src="{% static 'js/messenger-chat.js' %}"></script>{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/messenger-read.js' %}"></script><script defer src="{% static 'js/messenger-shell.js' %}"></script><script defer src="{% static 'js/messenger-chat.js' %}"></script>{% endblock %}
 
 {% block body %}
 <form style="display:none;">{% csrf_token %}</form>
@@ -37,7 +37,7 @@
     <div class="msgr-list-head">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <h1 class="msgr-list-title">Xabarlar</h1>
-        <form method="post" action="{% url 'messenger:new_ai_chat' %}" style="margin:0;">{% csrf_token %}<button type="submit" aria-label="Yangi suhbat" style="width:32px;height:32px;border-radius:9px;background:var(--azure);color:var(--on-azure);display:grid;place-items:center;font-size:14px;border:none;cursor:pointer;"><i class="bi bi-pencil-square"></i></button></form>
+        <form method="post" action="{% url 'messenger:new_ai_chat' %}" style="margin:0;">{% csrf_token %}{% if active_context_lesson %}<input type="hidden" name="lesson" value="{{ active_context_lesson.pk }}">{% endif %}<button type="submit" aria-label="Yangi suhbat" style="width:32px;height:32px;border-radius:9px;background:var(--azure);color:var(--on-azure);display:grid;place-items:center;font-size:14px;border:none;cursor:pointer;"><i class="bi bi-pencil-square"></i></button></form>
       </div>
       <div class="msgr-search"><i class="bi bi-search" style="font-size:12px;"></i> Suhbat qidirish…</div>
       <div class="msgr-tabs">
@@ -47,19 +47,30 @@
       </div>
     </div>
     <div class="msgr-list-scroll">
+      {% for room in human_rooms %}
+      <a class="sb-item{% if room.pk == active_chat_room.pk %} active{% endif %}" data-sidebar-room-id="{{ room.pk }}"
+         href="{% if room.room_type == 'group' %}{% url 'messenger:group' %}{% else %}{% url 'messenger:tutor' %}{% endif %}?room={{ room.pk }}">
+        <span class="sb-item-av">{{ room.name|default:"S"|first }}</span>
+        <span class="sb-item-body">
+          <span class="sb-item-top"><span class="sb-item-name">{{ room.name|default:"Suhbat" }}</span>
+          {% if room.unread_count %}<span data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}</span>
+          <span class="sb-item-bot"><span class="sb-item-preview">{{ room.last_message_text|default:"Hali xabar yo‘q"|striptags|truncatechars:40 }}</span></span>
+        </span>
+      </a>
+      {% endfor %}
       {% for room in ai_rooms %}
       {# Bo'sh (xabarsiz) xona faqat ochiq turgan bo'lsa ko'rinadi — ilk xabardan keyin ro'yxatda saqlanadi. #}
       {% if room.message_count or room.id == active_ai_room_id %}
       <a class="sb-item{% if room.id == active_ai_room_id %} active{% endif %}" href="{% url 'messenger:ai_room' room_id=room.id %}" data-sidebar-room-id="{{ room.id }}">
         <span class="sb-item-av">{% include "components/ai_avatar.html" %}</span>
         <span class="sb-item-body">
-          <span class="sb-item-top"><span class="sb-item-name">{{ room.name|default:"Azure AI" }}</span><span class="sb-item-time">{% if room.updated_at %}{{ room.updated_at|date:"H:i" }}{% endif %}</span></span>
+          <span class="sb-item-top"><span class="sb-item-name">{{ room.name|default:"Azure AI" }}</span>{% if room.unread_count %}<span data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}<span class="sb-item-time">{% if room.last_message_at %}{{ room.last_message_at|date:"H:i" }}{% endif %}</span></span>
           <span class="sb-item-bot"><span class="sb-item-preview">{{ room.last_message_text|default:"Suhbatni boshlang…"|striptags|truncatechars:40 }}</span></span>
         </span>
       </a>
       {% endif %}
       {% empty %}
-      <div style="padding:24px 14px;text-align:center;font-size:13px;color:var(--ink-3);">Hali suhbat yo'q.<br><form method="post" action="{% url 'messenger:new_ai_chat' %}" style="display:inline;margin:0;">{% csrf_token %}<button type="submit" style="background:none;border:none;padding:0;color:var(--azure);font-weight:600;font-size:13px;cursor:pointer;">Yangi suhbat boshlang</button></form></div>
+      <div style="padding:24px 14px;text-align:center;font-size:13px;color:var(--ink-3);">Hali AI suhbat yo‘q.<br><form method="post" action="{% url 'messenger:new_ai_chat' %}" style="display:inline;margin:0;">{% csrf_token %}{% if active_context_lesson %}<input type="hidden" name="lesson" value="{{ active_context_lesson.pk }}">{% endif %}<button type="submit" style="background:none;border:none;padding:0;color:var(--azure);font-weight:600;font-size:13px;cursor:pointer;">Yangi suhbat boshlang</button></form></div>
       {% endfor %}
     </div>
   </section>
@@ -68,6 +79,7 @@
   {% if active_chat_room %}
   <section class="msgr-chat"
     data-chat-room-id="{{ active_chat_room.id }}"
+    data-read-url="{% url 'messenger:mark_room_read' active_chat_room.pk %}"
     data-active-room="{{ active_room }}"
     data-current-user-id="{{ request.user.id }}"
     data-current-user-name="{{ request.user.get_full_name|default:request.user.username }}"
@@ -87,7 +99,7 @@
         <span class="chat-head-av"{% if active_room == 'ai' %} data-ai-profile="true" role="button" tabindex="0" title="Azure AI haqida"{% endif %}>{% if active_room == 'ai' %}{% include "components/ai_avatar.html" %}{% else %}{{ active_chat_room.name|default:"?"|slice:":1"|upper }}{% endif %}</span>
         <span style="min-width:0;">
           <span style="display:flex;align-items:center;gap:8px;"><span class="chat-head-name">{% if active_room == 'ai' %}Azure AI{% else %}{{ active_chat_room.name }}{% endif %}</span>{% if active_room == 'ai' %}<span style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.08em;padding:2px 6px;border-radius:5px;background:var(--azure-soft);color:var(--azure);">AI</span>{% endif %}</span>
-          <span class="chat-head-sub"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;"></span><span data-chat-status>{% if active_room == 'ai' %}Shaxsiy repetitor{% else %}Onlayn{% endif %}</span></span>
+          <span class="chat-head-sub"><span data-chat-status>{% if active_room == 'ai' %}Shaxsiy repetitor{% elif active_room == 'group' %}Guruh suhbati{% else %}Shaxsiy suhbat{% endif %}</span></span>
         </span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
@@ -107,7 +119,7 @@
             <span class="bubble-file-info"><span class="bubble-file-name">{{ message.attachment_name|default:"Fayl" }}</span><span class="bubble-file-size">{{ message.attachment_size_label }}</span></span>
           </a>
           {% endif %}
-          <div class="bubble-meta"><span>{{ message.created_at|date:"H:i" }}</span><i class="bi bi-check2-all check"></i></div>
+          <div class="bubble-meta"><span>{{ message.created_at|date:"H:i" }}</span></div>
           {% if message.can_manage and not message.is_deleted %}
           <div class="msg-actions" data-message-actions="true" data-message-id="{{ message.id }}">
             <button type="button" class="message-action-btn" data-edit-message="true" aria-label="Tahrirlash"><i class="bi bi-pencil"></i></button>
@@ -231,8 +243,8 @@
     <div class="chat-empty">
       <i class="bi bi-chat-dots"></i>
       <div style="font-size:16px;font-weight:600;color:var(--ink);">{% if chat_locked %}{% if active_room == 'group' %}Guruh chati yopiq{% elif active_room == 'tutor' %}Tutor chati yopiq{% else %}Suhbat mavjud emas{% endif %}{% else %}Suhbat tanlanmagan{% endif %}</div>
-      <div style="font-size:13.5px;max-width:36ch;line-height:1.6;">{% if chat_locked %}Faol obuna bilan guruh va tutor chatlari ochiladi.{% else %}Chapdan suhbat tanlang yoki yangi AI suhbat boshlang.{% endif %}</div>
-      {% if active_room == 'ai' %}<form method="post" action="{% url 'messenger:new_ai_chat' %}" style="margin-top:6px;">{% csrf_token %}<button type="submit" style="display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:10px;background:var(--azure);color:var(--on-azure);font-size:13.5px;font-weight:600;border:none;cursor:pointer;">Yangi suhbat <i class="bi bi-arrow-right" style="font-size:12px;"></i></button></form>{% endif %}
+      <div style="font-size:13.5px;max-width:36ch;line-height:1.6;">{% if chat_locked %}{% if has_active_enrollment %}Sizga biriktirilgan suhbat topilmadi.{% else %}Guruh va ustoz chatlari uchun faol a’zolik kerak.{% endif %} <a href="{% url 'dashboard' %}">Boshqaruv paneliga qaytish</a>{% else %}Chapdan suhbat tanlang yoki yangi AI suhbat boshlang.{% endif %}</div>
+      {% if active_room == 'ai' %}<form method="post" action="{% url 'messenger:new_ai_chat' %}" style="margin-top:6px;">{% csrf_token %}{% if active_context_lesson %}<input type="hidden" name="lesson" value="{{ active_context_lesson.pk }}">{% endif %}<button type="submit" style="display:inline-flex;align-items:center;gap:7px;padding:10px 18px;border-radius:10px;background:var(--azure);color:var(--on-azure);font-size:13.5px;font-weight:600;border:none;cursor:pointer;">Yangi suhbat <i class="bi bi-arrow-right" style="font-size:12px;"></i></button></form>{% endif %}
     </div>
   </section>
   {% endif %}

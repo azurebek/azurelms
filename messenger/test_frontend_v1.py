@@ -76,10 +76,16 @@ class HumanMessengerV1Tests(TestCase):
         self.assertEqual(self.client.get(reverse('messenger:group') + f'?room={self.room.pk}&room={self.groups[1].pk}').status_code, 404)
         self.assertFalse(ChatRoomUserState.objects.filter(user=self.user, last_read_at__isnull=False).exists())
 
-    def test_only_selected_room_marked_read(self):
-        self.client.get(reverse('messenger:group'), {'room': self.room.pk})
-        self.assertIsNotNone(ChatRoomUserState.objects.get(room=self.room, user=self.user).last_read_at)
-        self.assertIsNone(ChatRoomUserState.objects.get(room=self.groups[1], user=self.user).last_read_at)
+    def test_only_explicit_read_changes_selected_room(self):
+        msg = Message.objects.create(room=self.room, sender=self.teacher, text="Yangi")
+        self.client.get(reverse("messenger:group"), {"room": self.room.pk})
+        self.history()
+        self.assertFalse(ChatRoomUserState.objects.filter(user=self.user).exists())
+        response = self.client.post(reverse("messenger:mark_room_read", args=[self.room.pk]),
+                                    {"through_message_id": msg.pk}, content_type="application/json")
+        self.assertEqual(response.json()["unread_count"], 0)
+        self.assertEqual(ChatRoomUserState.objects.get(room=self.room, user=self.user).last_read_at, msg.created_at)
+        self.assertFalse(ChatRoomUserState.objects.filter(room=self.groups[1], user=self.user).exists())
 
     def test_flag_rollback_keeps_explicit_room_identity_and_rejects_foreign_type(self):
         FeatureFlag.objects.filter(slug='frontend_v1_messenger').update(enabled=False)

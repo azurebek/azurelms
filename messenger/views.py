@@ -21,13 +21,11 @@ from ai.skills.registry import SkillRegistry
 from cohorts.models import Enrollment, enrollment_active_access_q
 from core.upload_validation import validate_upload
 from courses.models import Lesson
-from .protocol import CommandError, decode_object, message_text as validate_text
+from .protocol import CommandError, decode_object, positive_id, message_text as validate_text
 from .access import (
     create_user_ai_room,
     get_or_create_ai_draft_room,
-    ensure_user_ai_room,
     maybe_name_ai_room_from_first_prompt,
-    sync_student_chat_access,
     user_can_access_room,
     user_can_use_lesson_context,
     user_has_active_enrollment,
@@ -52,56 +50,51 @@ def _room_sort_key(item):
     )
 
 
-def _ensure_room_states(user, rooms):
-    if not user or not user.is_authenticated or not rooms:
-        return {}
-
-    room_ids = [room.id for room in rooms if room and room.id]
-    existing = {
-        state.room_id: state
-        for state in ChatRoomUserState.objects.filter(user=user, room_id__in=room_ids)
-    }
-    missing = [
-        ChatRoomUserState(user=user, room_id=room_id)
-        for room_id in room_ids
-        if room_id not in existing
-    ]
-    if missing:
-        ChatRoomUserState.objects.bulk_create(missing, ignore_conflicts=True)
-        existing = {
-            state.room_id: state
-            for state in ChatRoomUserState.objects.filter(user=user, room_id__in=room_ids)
-        }
-    return existing
-
-
 def _attach_room_state(user, rooms):
-    states = _ensure_room_states(user, rooms)
+    states = {state.room_id: state for state in ChatRoomUserState.objects.filter(
+        user=user, room_id__in=[room.pk for room in rooms],
+    )}
     for room in rooms:
-        state = states.get(room.id)
+        state = states.get(room.pk)
         room.user_state = state
         room.is_pinned = bool(state and state.is_pinned)
-        unread_qs = room.messages.exclude(sender=user)
-        if state and state.last_read_at:
-            unread_qs = unread_qs.filter(created_at__gt=state.last_read_at)
-        room.unread_count = unread_qs.count()
+        room.unread_count = unread_count(room, user, state)
     return rooms
 
 
-def _mark_room_read(user, room):
-    if not user or not user.is_authenticated or not room:
-        return None
-    state, _ = ChatRoomUserState.objects.get_or_create(user=user, room=room)
-    state.mark_read()
-    room.unread_count = 0
-    room.user_state = state
-    room.is_pinned = state.is_pinned
-    return state
+def unread_count(room, user, state):
+    messages = room.messages.filter(is_deleted=False).exclude(sender=user)
+    if state and state.last_read_at:
+        messages = messages.filter(created_at__gt=state.last_read_at)
+    return messages.count()
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def mark_room_read(request, room_id):
+    try:
+        data = decode_object(request.body)
+        if set(data) != {"through_message_id"}:
+            raise CommandError()
+        through = positive_id(data["through_message_id"])
+    except CommandError:
+        return JsonResponse({"status": "error", "code": "invalid_command"}, status=400)
+    room = ChatRoom.objects.select_for_update().filter(pk=room_id).first()
+    if not room or not user_can_access_room(request.user, room):
+        return JsonResponse({"status": "error"}, status=404)
+    anchor = room.messages.filter(pk=through).only("created_at").first()
+    if not anchor:
+        return JsonResponse({"status": "error"}, status=404)
+    state, _ = ChatRoomUserState.objects.select_for_update().get_or_create(room=room, user=request.user)
+    if not state.last_read_at or state.last_read_at < anchor.created_at:
+        state.mark_read(anchor.created_at)
+    return JsonResponse({"status": "success", "room_id": room.pk,
+                         "unread_count": unread_count(room, request.user, state)})
 
 
 def _build_messenger_rooms(user):
-    sync_student_chat_access(user)
-    latest_message = Message.objects.filter(room=OuterRef("pk")).order_by("-created_at")
+    latest_message = Message.objects.filter(room=OuterRef("pk")).order_by("-created_at", "-pk")
 
     rooms = list(
         ChatRoom.objects.filter(participants=user)
@@ -143,17 +136,10 @@ def _build_messenger_rooms(user):
     if ai_candidates:
         ai_candidates = sorted(ai_candidates, key=_room_sort_key, reverse=True)
         ai_room = ai_candidates[0]
-    else:
-        ai_room = ensure_user_ai_room(user)
-        ai_room.last_message_at = None
-        ai_room.last_message_text = None
-        ai_room.message_count = 0
-        ai_room.unread_count = 0
-        ai_room.is_pinned = False
-        ai_candidates = [ai_room]
 
     return {
         "messenger_rooms": rooms,
+        "human_rooms": sorted(group_candidates + tutor_candidates, key=_room_sort_key, reverse=True),
         "group_room": group_room,
         "tutor_room": tutor_room,
         "ai_room": ai_room,
@@ -286,7 +272,8 @@ def _broadcast_message_event(message, *, event_type="message_update", user=None)
 def _room_messages(room, user=None):
     if not room:
         return []
-    messages = list(room.messages.select_related("sender").order_by("created_at")[:100])
+    messages = list(room.messages.select_related("sender").order_by("-created_at", "-pk")[:100])
+    messages.reverse()
     ai_message_ids = [message.id for message in messages if message.is_ai_response]
 
     feedback_map = {}
@@ -367,8 +354,6 @@ class _MessengerRoomView(LoginRequiredMixin, TemplateView):
                 context["group_room" if self.active_room == "group" else "tutor_room"] = active_chat_room
         context["active_chat_room"] = active_chat_room
         context["active_ai_room_id"] = active_chat_room.id if self.active_room == "ai" and active_chat_room else None
-        if active_chat_room:
-            _mark_room_read(self.request.user, active_chat_room)
         if getattr(self, "frontend_v1_enabled", False):
             # The client loads authoritative recent history after connecting.
             # Do not render the legacy first-100 snapshot and then replace it.
@@ -514,14 +499,7 @@ def get_user_rooms(request):
     Foydalanuvchining barcha chat xonalarini qaytaradi (Guruh, Tutor, AzureAI).
     """
     room_context = _build_messenger_rooms(request.user)
-    selected_rooms = [
-        room
-        for room in (
-            room_context["group_room"],
-            room_context["tutor_room"],
-        )
-        if room is not None
-    ] + list(room_context["ai_rooms"])
+    selected_rooms = room_context["human_rooms"] + room_context["ai_rooms"]
 
     data = []
     for r in selected_rooms:
@@ -553,7 +531,6 @@ def get_room_messages(request, room_id):
         room = ChatRoom.objects.get(id=room_id)
         if not user_can_access_room(request.user, room):
             return JsonResponse({'status': 'error', 'message': 'Chat xonasi topilmadi yoki huquq yo\'q'}, status=403)
-        _mark_room_read(request.user, room)
         if 'message' in request.GET:
             values = request.GET.getlist('message')
             if len(values) != 1 or not values[0].isascii() or not values[0].isdigit() or len(values[0]) > 18:
@@ -767,7 +744,6 @@ def upload_message_attachment(request):
             attachment_content_type=getattr(upload, "content_type", "")[:120],
             attachment_size=upload.size,
         )
-    _mark_room_read(request.user, room)
     _broadcast_message_event(message, event_type="message_uploaded", user=request.user)
 
     # AI xonasiga PDF/rasm yuklansa (yoki izohli fayl kelsa) — AI o'zi javob boshlaydi.
