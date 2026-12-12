@@ -8,6 +8,9 @@ from .models import (
     AIConversationSummary,
     AIResponseRun,
     ChatRoom,
+    ChatMembership,
+    ChatMembershipTenure,
+    MessengerRuntimeInstanceLease,
     LessonRAGChunk,
     Message,
 )
@@ -22,6 +25,20 @@ class AIFeedbackInline(admin.TabularInline):
     extra = 0
     fields = ("student", "rating", "comment", "created_at", "updated_at")
     readonly_fields = ("created_at", "updated_at")
+
+@admin.register(ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease)
+class RealtimeEvidenceAdmin(admin.ModelAdmin):
+    list_display = ("pk",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(ChatRoom)
 class ChatRoomAdmin(admin.ModelAdmin):
