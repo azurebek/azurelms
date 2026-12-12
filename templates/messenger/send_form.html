@@ -1,6 +1,6 @@
 {% if active_chat_room %}
 <noscript>
-  <form method="post" action="{% url 'messenger:send_room_message' active_chat_room.pk %}">
+  <form{% if send_form_class %} class="{{ send_form_class }}"{% endif %} method="post" action="{% url 'messenger:send_room_message' active_chat_room.pk %}">
     {% csrf_token %}
     <input type="hidden" name="client_message_id" value="{{ send_nonce }}">
     <label>Xabar <textarea required maxlength="4000" name="message"></textarea></label>

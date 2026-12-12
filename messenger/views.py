@@ -7,7 +7,8 @@ from .commands import failure, submit
 from .writer import Rejected, append_event, send_message
 from .baseline import prepare_locked
 from .models import MessengerUserStream, MessengerEventTransportRoute
-from .recovery import cursor, inbox_delta, message_window, room_delta
+from .recovery import inbox_delta, message_window, room_delta
+from .reads import advance, unread_count
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -70,13 +71,6 @@ def _attach_room_state(user, rooms):
     return rooms
 
 
-def unread_count(room, user, state):
-    messages = visible_messages(room, user).filter(is_deleted=False).exclude(sender=user)
-    if state and state.last_read_at:
-        messages = messages.filter(created_at__gt=state.last_read_at)
-    return messages.count()
-
-
 @login_required
 @require_POST
 def send_room_message(request, room_id):
@@ -106,26 +100,18 @@ def send_room_message(request, room_id):
 
 @login_required
 @require_POST
-@transaction.atomic
 def mark_room_read(request, room_id):
     try:
         data = decode_object(request.body)
-        if set(data) != {"through_message_id"}:
+        if set(data) == {"through_message_id"}:
+            result = advance(request.user, room_id, message_id=positive_id(data["through_message_id"]))
+        elif set(data) == {"through_sequence"}:
+            result = advance(request.user, room_id, sequence=positive_id(data["through_sequence"]))
+        else:
             raise CommandError()
-        through = positive_id(data["through_message_id"])
-    except CommandError:
-        return JsonResponse({"status": "error", "code": "invalid_command"}, status=400)
-    room = ChatRoom.objects.select_for_update().filter(pk=room_id).first()
-    if not room or not user_can_access_room(request.user, room):
-        return JsonResponse({"status": "error"}, status=404)
-    anchor = visible_messages(room, request.user).filter(pk=through).only("created_at").first()
-    if not anchor:
-        return JsonResponse({"status": "error"}, status=404)
-    state, _ = ChatRoomUserState.objects.select_for_update().get_or_create(room=room, user=request.user)
-    if not state.last_read_at or state.last_read_at < anchor.created_at:
-        state.mark_read(anchor.created_at)
-    return JsonResponse({"status": "success", "room_id": room.pk,
-                         "unread_count": unread_count(room, request.user, state)})
+    except CommandError as exc:
+        return failure(exc)
+    return JsonResponse(result)
 
 
 def _build_messenger_rooms(user):
@@ -134,7 +120,8 @@ def _build_messenger_rooms(user):
         if not user_can_access_room(user, room):
             continue
         messages = visible_messages(room, user)
-        latest = messages.order_by("-created_at", "-pk").first()
+        order = ("-sequence",) if room.history_ready else ("-created_at", "-pk")
+        latest = messages.order_by(*order).first()
         room.last_message_at = latest.created_at if latest else None
         room.last_message_text = latest.display_text if latest else ""
         room.message_count = messages.count()
@@ -307,11 +294,15 @@ def _broadcast_message_event(message, *, event_type="message_update", user=None)
     )
 
 
-def _room_messages(room, user=None):
+def recent_history(room, user):
     if not room:
         return []
-    messages = list(visible_messages(room, user).select_related("sender").order_by("-created_at", "-pk")[:100])
-    messages.reverse()
+    order = ("-sequence",) if room.history_ready else ("-created_at", "-pk")
+    return list(visible_messages(room, user).select_related("sender").order_by(*order)[:100])[::-1]
+
+
+def _room_messages(room, user=None):
+    messages = recent_history(room, user)
     ai_message_ids = [message.id for message in messages if message.is_ai_response]
 
     feedback_map = {}
@@ -394,9 +385,8 @@ class _MessengerRoomView(LoginRequiredMixin, TemplateView):
         context["send_nonce"] = uuid.uuid4()
         context["active_ai_room_id"] = active_chat_room.id if self.active_room == "ai" and active_chat_room else None
         if getattr(self, "frontend_v1_enabled", False):
-            # The client loads authoritative recent history after connecting.
-            # Do not render the legacy first-100 snapshot and then replace it.
-            context["chat_messages"] = []
+            # The server renders a recent history even with JavaScript disabled.
+            context["chat_messages"] = recent_history(active_chat_room, self.request.user)
         else:
             context["chat_messages"] = _room_messages(active_chat_room, self.request.user)
         context["chat_locked"] = self.active_room in {"group", "tutor"} and active_chat_room is None
@@ -629,8 +619,12 @@ def get_room_messages(request, room_id):
             anchor = history.filter(pk=int(values[0])).first()
             if anchor is None:
                 return JsonResponse({'status': 'error', 'message': 'Xabar topilmadi'}, status=404)
-            history = history.filter(Q(created_at__lt=anchor.created_at) | Q(created_at=anchor.created_at, pk__lt=anchor.pk))
-        recent_messages = list(history.order_by('-created_at', '-pk')[:101])
+            if room.history_ready:
+                history = history.filter(sequence__lt=anchor.sequence)
+            else:
+                history = history.filter(Q(created_at__lt=anchor.created_at) | Q(created_at=anchor.created_at, pk__lt=anchor.pk))
+        order = ("-sequence",) if room.history_ready else ("-created_at", "-pk")
+        recent_messages = list(history.order_by(*order)[:101])
         has_more = len(recent_messages) > 100
         recent_messages = recent_messages[:100]
         recent_messages.reverse()
@@ -735,13 +729,15 @@ def chat_profile(request, user_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def toggle_room_pin(request, room_id):
-    room = ChatRoom.objects.filter(id=room_id).first()
+    room = ChatRoom.objects.select_for_update().filter(id=room_id).first()
     if not room or not user_can_access_room(request.user, room):
         return JsonResponse({"status": "error", "message": "Chat xonasi topilmadi"}, status=404)
 
     state, _ = ChatRoomUserState.objects.get_or_create(user=request.user, room=room)
     state.is_pinned = not state.is_pinned
+    room.memberships.filter(user=request.user, state="active").update(is_pinned=state.is_pinned)
     state.save(update_fields=["is_pinned", "updated_at"])
     return JsonResponse({"status": "success", "room_id": room.id, "is_pinned": state.is_pinned})
 

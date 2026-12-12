@@ -25,6 +25,7 @@
 .s-mw-back { display: none; }
 .s-mw-notice { grid-row: 2; padding: var(--az-space-2) var(--az-space-6); color: var(--az-warning); background: var(--az-soft); font-size: var(--az-text-sm); max-height: 24dvh; overflow: auto; }
 .s-mw-notice button { margin-inline: var(--az-space-2); }
+noscript:has(.s-mw-composer) { grid-row: 4; }
 .s-mw-history-wrap { min-height: 0; position: relative; grid-row: 3; }
 .s-mw-history { height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding: var(--az-space-6); }
 .s-mw-messages { list-style: none; display: flex; flex-direction: column; gap: var(--az-space-5); min-height: 100%; }
@@ -39,6 +40,7 @@
 .s-mw-actions button { min-height: var(--az-control); font-size: var(--az-text-xs); }
 .s-mw-latest { position: absolute; bottom: var(--az-space-3); left: 50%; transform: translateX(-50%); box-shadow: var(--az-shadow); white-space: nowrap; }
 .s-mw-composer { grid-row: 4; padding: var(--az-space-3) var(--az-space-6) max(var(--az-space-3), env(safe-area-inset-bottom)); border-top: 1px solid var(--az-border); background: var(--az-surface); min-width: 0; }
+.s-mw-composer[hidden] { display: none; }
 .s-mw-composer label { font-size: var(--az-text-xs); color: var(--az-muted); margin-bottom: var(--az-space-1); }
 .s-mw-composer-row { display: flex; align-items: flex-end; gap: var(--az-space-2); }
 .s-mw-composer textarea { flex: 1; width: 100%; min-width: 0; min-height: var(--az-control); max-height: min(calc(var(--az-control) * 3), 24dvh); resize: none; padding: var(--az-space-2) var(--az-space-3); line-height: var(--az-leading); border: 1px solid var(--az-border); border-radius: var(--az-radius-sm); background: var(--az-canvas); color: var(--az-text); }

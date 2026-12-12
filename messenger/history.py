@@ -17,7 +17,7 @@ def baseline_locked(room, *, apply=False):
     ordered = room.messages.only(
         "id", "public_id", "sequence", "sender_id", "created_at", "is_ai_response", "attachment",
         "client_message_id", "idempotency_origin", "operation_receipt_id", "client_payload_hash",
-    ).order_by("created_at", "pk")
+    ).order_by(*(("sequence", "pk") if room.history_ready else ("created_at", "pk")))
     fields = ["public_id", "sequence", "client_message_id", "client_payload_hash", "hash_version",
               "kind", "idempotency_origin"]
     digest = hashlib.sha256()

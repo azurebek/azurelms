@@ -53,7 +53,7 @@
         <span class="sb-item-av">{{ room.name|default:"S"|first }}</span>
         <span class="sb-item-body">
           <span class="sb-item-top"><span class="sb-item-name">{{ room.name|default:"Suhbat" }}</span>
-          {% if room.unread_count %}<span data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}</span>
+          <span {% if not room.unread_count %}hidden style="display:none"{% endif %} data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span></span>
           <span class="sb-item-bot"><span class="sb-item-preview">{{ room.last_message_text|default:"Hali xabar yo‘q"|striptags|truncatechars:40 }}</span></span>
         </span>
       </a>
@@ -64,7 +64,7 @@
       <a class="sb-item{% if room.id == active_ai_room_id %} active{% endif %}" href="{% url 'messenger:ai_room' room_id=room.id %}" data-sidebar-room-id="{{ room.id }}">
         <span class="sb-item-av">{% include "components/ai_avatar.html" %}</span>
         <span class="sb-item-body">
-          <span class="sb-item-top"><span class="sb-item-name">{{ room.name|default:"Azure AI" }}</span>{% if room.unread_count %}<span data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}<span class="sb-item-time">{% if room.last_message_at %}{{ room.last_message_at|date:"H:i" }}{% endif %}</span></span>
+          <span class="sb-item-top"><span class="sb-item-name">{{ room.name|default:"Azure AI" }}</span><span {% if not room.unread_count %}hidden style="display:none"{% endif %} data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span><span class="sb-item-time">{% if room.last_message_at %}{{ room.last_message_at|date:"H:i" }}{% endif %}</span></span>
           <span class="sb-item-bot"><span class="sb-item-preview">{{ room.last_message_text|default:"Suhbatni boshlang…"|striptags|truncatechars:40 }}</span></span>
         </span>
       </a>

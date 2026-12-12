@@ -958,14 +958,17 @@
     }
   }
 
-  async function uploadAttachment(file) {
-    if (!file) return;
+  async function uploadAttachment(file, attempt) {
+    if (!file || accessRevoked) return;
+    attempt ||= {
+      id: crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''),
+      caption: input.value.trim(),
+    };
     const form = new FormData();
     form.append('room_id', roomId);
     form.append('file', file);
-    form.append('client_message_id', (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')));
-    const caption = input.value.trim();
-    if (caption) form.append('text', caption);
+    form.append('client_message_id', attempt.id);
+    if (attempt.caption) form.append('text', attempt.caption);
 
     setChatStatus('Fayl yuklanmoqda...');
     try {
@@ -977,16 +980,29 @@
           'Accept': 'application/json',
         },
         body: form,
+        signal: AbortSignal.timeout(20000),
       });
+      if (response.redirected || [401, 403, 404].includes(response.status)) return revokeRoom();
       const payload = await response.json();
-      if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Fayl yuklanmadi');
-      input.value = '';
+      if (response.status >= 500 || response.status === 429) throw new Error();
+      if (!response.ok || payload.status !== 'success') {
+        setChatStatus(payload.message || 'Fayl yuklanmadi.', 'error');
+        return;
+      }
+      if (input.value.trim() === attempt.caption) input.value = '';
       input.style.height = 'auto';
       if (payload.message) applyBatch([payload.message]);
       setChatStatus('Fayl yuborildi.', 'success');
       window.setTimeout(() => setChatStatus(''), 1200);
-    } catch (error) {
-      setChatStatus(error.message || 'Fayl yuklanmadi', 'error');
+    } catch {
+      if (accessRevoked) return;
+      setChatStatus('Fayl yetgani tasdiqlanmadi.', 'error');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'sys-retry';
+      retry.textContent = 'Tekshirish va qayta yuborish';
+      retry.onclick = () => uploadAttachment(file, attempt);
+      ensureStatusBar().append(' ', retry);
     }
   }
 
