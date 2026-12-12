@@ -16,6 +16,13 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.0a1 WebSocket kirish nazorati
+
+- `codex/msg10a1-origin`, kod `b65a47f`. Barcha socketlarda cookie tekshiruvidan avval aniq Origin talab qilinadi. Lokal LAN va ngrok uchun mobile QA yo‘riqnomasi yangilandi.
+- Dastlab runserver 1 MiB oldi. O‘zgarishdan keyin lokal Daphne runserver sinovida alohida ASGI hisoblagichi 65 536 baytni qabul qildi. 65 537 baytli bitta va ikki qismli xabar unga yetmadi, klientda 1006 kuzatildi. Staging va platforma jarayoni tekshirilmagan, deploy yo‘riqnomasida ochiq.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 364 tadan 357 o‘tdi, 7 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Migratsiya yo‘q. Xatoda faqat aniq origin ro‘yxati tiklanadi.
+
 ## 2026-12-11 [Codex] — B3.1 AI limitlari, tarif va bonus auditi
 
 Umumiy AI limitlari saqlanganda oldindan saqlangan model va qidiruv darajasi o‘z joyida
