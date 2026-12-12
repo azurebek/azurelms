@@ -330,7 +330,7 @@ def wipe_demo_data():
         Q(room_type="group", cohort__in=demo_groups)
         | Q(kind="academic_direct", course__title__startswith=DEMO_MARK, learner__in=demo_users)
         | Q(kind="ai_private", learner__in=demo_users, status="draft")
-    ).select_for_update().order_by("pk")
+    ).select_for_update(of=("self",)).order_by("pk")
     for room in rooms:
         if (room.messages.exists() or room.events.exists() or room.smart_form_sessions.exists()
                 or room.participants.exclude(pk__in=demo_users).exists()
