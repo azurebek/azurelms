@@ -1507,6 +1507,15 @@
   "post": "302>login"
  },
  {
+  "name": "messenger:mark_room_read",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "405",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "messenger:message_attachment",
   "class": "private",
   "anonymous": "404",

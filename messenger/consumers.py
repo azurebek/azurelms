@@ -8,10 +8,9 @@ from core import realtime_limits as limits
 from channels.db import database_sync_to_async
 from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
-from django.utils import timezone
 from courses.models import Lesson
 from .access import maybe_name_ai_room_from_first_prompt, user_can_access_room, user_can_use_lesson_context
-from .models import AIResponseRun, ChatRoom, ChatRoomUserState, Message
+from .models import AIResponseRun, ChatRoom, Message
 
 from .protocol import CommandError, parse_command, positive_id
 
@@ -286,11 +285,6 @@ class ChatConsumer(SessionConsumer):
 
             with suppress_ai_signal():
                 msg = Message.objects.create(room=room, sender=user, text=text, context_lesson=context_lesson)
-            ChatRoomUserState.objects.update_or_create(
-                room=room,
-                user=user,
-                defaults={"last_read_at": timezone.now()},
-            )
             maybe_name_ai_room_from_first_prompt(room, text)
             return msg
         except Exception:

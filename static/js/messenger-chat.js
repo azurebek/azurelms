@@ -788,12 +788,6 @@
     time.textContent = `${payload.created_at || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${payload.edited_at ? ' - tahrirlangan' : ''}`;
     meta.appendChild(time);
 
-    if (isMine) {
-      const check = document.createElement('i');
-      check.className = 'bi bi-check2-all check';
-      meta.appendChild(check);
-    }
-
     group.appendChild(meta);
     if (isAiMessage) {
       group.appendChild(createFeedbackControls(payload));

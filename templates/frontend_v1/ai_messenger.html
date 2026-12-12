@@ -8,6 +8,7 @@
 {% block room_list %}
 {% for room in v1_ai_rooms %}<a class="s-mw-room" href="{{ room.v1_url }}" data-room-link data-ai-room="{{ room.pk }}"{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
   <span class="c-avatar c-avatar--small">AI</span><span class="s-mw-room-copy"><strong>{{ room.name|default:"Azure AI" }}</strong><small>Shaxsiy{% if room.is_pinned %} · Mahkamlangan{% endif %}</small><span class="s-mw-preview">{{ room.last_message_text|default:"Suhbatni boshlang" }}</span></span>
+  {% if room.unread_count %}<span class="c-badge" data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}
 </a>{% endfor %}
 {% endblock %}
 {% block room_footer %}<a class="s-mw-room-foot c-text-link" href="{% url 'messenger:group' %}">Guruh va ustoz chatlari{% if not human_v1_enabled %} — avvalgi ko‘rinishda ↗{% endif %}</a>{% endblock %}

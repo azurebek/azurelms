@@ -3,12 +3,13 @@
 {% block body_class %}s-mw-body{% endblock %}
 {% block frame_class %}s-mw-frame{% endblock %}
 {% block extra_head %}
+<script defer src="{% static 'js/messenger-read.js' %}"></script>
 <link rel="stylesheet" href="{% static 'frontend_v1/css/messenger.css' %}">
 <script type="module" src="{% static 'frontend_v1/js/messenger.mjs' %}"></script>
 {% endblock %}
 {% block main %}
 <main id="main" class="s-mw-workspace" tabindex="-1" data-view="chat" data-chat-root data-state-url="{% static 'frontend_v1/js/messenger-state.mjs' %}" data-room-id="{{ active_chat_room.pk|default:'' }}" data-user-id="{{ request.user.pk }}" data-scope="{{ chat_scope }}"
-  {% if active_chat_room %}data-history-url="{% url 'messenger:get_room_messages' active_chat_room.pk %}" data-pin-url="{% url 'messenger:toggle_room_pin' active_chat_room.pk %}"{% endif %}
+  {% if active_chat_room %}data-read-url="{% url 'messenger:mark_room_read' active_chat_room.pk %}" data-history-url="{% url 'messenger:get_room_messages' active_chat_room.pk %}" data-pin-url="{% url 'messenger:toggle_room_pin' active_chat_room.pk %}"{% endif %}
   data-upload-url="{% url 'messenger:upload_message_attachment' %}" data-edit-url="{% url 'messenger:edit_message' 0 %}" data-delete-url="{% url 'messenger:delete_message' 0 %}" {% block chat_attributes %}{% endblock %}>
   <section class="s-mw-rooms" aria-labelledby="rooms-title">
     {% block room_heading %}
@@ -20,7 +21,7 @@
       {% for room in human_rooms %}<a class="s-mw-room" href="{{ room.v1_url }}" data-room-link{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
         <span class="c-avatar c-avatar--small">{% include "frontend_v1/icon.html" with name="message" %}</span>
         <span class="s-mw-room-copy"><strong>{{ room.name|default:"Suhbat" }}</strong><small>{% if room.room_type == 'group' %}Guruh{% else %}Shaxsiy suhbat{% endif %}{% if room.is_pinned %} · Mahkamlangan{% endif %}</small><span class="s-mw-preview">{{ room.last_message_text|default:"Hali xabar yo‘q" }}</span></span>
-        {% if room.unread_count %}<span class="c-badge" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}
+        {% if room.unread_count %}<span class="c-badge" data-unread-for="{{ room.pk }}" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}
       </a>{% empty %}<p class="s-mw-no-results">Hozircha ruxsatli suhbat yo‘q. Guruhga kirish uchun faol a’zolik kerak.</p>{% endfor %}
       {% endblock %}
       <p class="s-mw-no-results" data-no-results hidden>Bu nomdagi suhbat topilmadi.</p>
