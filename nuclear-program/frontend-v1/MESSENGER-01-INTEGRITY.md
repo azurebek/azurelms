@@ -1,0 +1,47 @@
+# Messenger tarixini ko‘chirishdan oldingi tekshiruv
+
+`python manage.py audit_messenger --dry-run --json-output` faqat o‘qiydi.
+Parametrsiz ham natija JSON, yozish rejimi yo‘q. Tekshiruvni tashqi
+xizmatlardan uzilgan nusxada, o‘sha nusxaga mos yopiq fayl ombori bilan bajaring.
+Ishlab turgan serverda alohida kelishuvsiz ishga tushirmang.
+
+## Natijani o‘qish
+
+- `order_sha256` uchun xonalar ID bo‘yicha, har xonada xabarlar vaqt va ID
+  bo‘yicha tartiblanadi. Har satr `xona:tartib:xabar` va yangi qator belgisidan iborat.
+  Bu qiymat ko‘chirish oldidan va keyin tarix tartibini solishtiradi. Xabar matni kirmaydi.
+- `findings` har sabab uchun son va dastlabki 25 ta ichki IDni beradi.
+  Xonaga oid topilma xona IDsi bilan, yo‘q guruh cohort IDsi bilan beriladi.
+  Xabar, biriktirma, holat va AI topshirig‘i uchun o‘z jadvalidagi ID ishlatiladi.
+  Egasi topilmagan fayllar faqat sanaladi.
+- `legacy_global_read` eski umumiy bayroq soni. Bir kishining o‘qiganini bundan
+  aniqlab bo‘lmaydi.
+
+## Ko‘chirishga tayyorlash
+
+1. Yozuvlar o‘zgarmagan nusxada ikki marta hisoblang. Sonlar va tartib bir
+   xil bo‘lsin. O‘zgarish tushuntirilmaguncha ko‘chirishni boshlamang.
+2. Bir kursdagi ustozni faqat biriktirilgan o‘qituvchi va o‘quvchi orqali
+   tekshiring. Eski superuser, bir necha mos kurs yoki eski ism bilan
+   bog‘langan suhbatni qo‘lda aniqlang. Avtomatik ravishda yangi ustozga ochmang.
+3. Takror guruh, bo‘sh qoralama va SmartForm manbalarini ajrating. Bir
+   o‘quvchining turli mavzulardagi AI suhbatlari mustaqil qoladi. Odamlar
+   suhbatiga yozilgan eski AI javoblarini alohida ko‘rib chiqing.
+4. A’zolik sanasi, o‘qish vaqti va AI topshirig‘i bog‘lanishlarini tekshiring.
+   Yaroqsiz sana o‘qilganlikka dalil bo‘lmaydi. Bir soatdan beri yangilanmagan
+   navbatdagi yoki ishlayotgan topshiriqlar belgilanadi.
+5. Fayl yo‘li, hajmi va bog‘lanishidagi muammoni yopiq omborda tekshiring.
+   Topilma hech narsani o‘chirish, qayta jo‘natish yoki birlashtirishga ruxsat bermaydi.
+
+## 2026-12-12 sinov nusxasi
+
+Bo‘sh SQLite bazasida bir sun’iy foydalanuvchi, ikki AI suhbati va bir xil
+vaqtli 10 000 xabar. Xabar IDlari navbat bilan ikki xonaga tegishli.
+Uch o‘qish bir xil natija berdi. Ishlab turgan server tekshirilmagan.
+
+```json
+{"attachments":0,"dry_run":true,"findings":{},"legacy_global_read":0,"messages":10000,"order_sha256":"16b8112e64f243f88a10d674f4682082980d9872ddfa285c9f7867a955206037","rooms":2}
+```
+
+Ko‘chirish, a’zolikni o‘zgartirish yoki xabarni qayta yuborish bu buyruqqa
+kirmaydi. Bekor qilish uchun tekshiruvni ishga tushirmaslik kifoya.
