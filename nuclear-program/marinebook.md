@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — MSG1.2d O‘qilmagan xabarlar va yakuniy UX ko‘rigi
+
+- `8fb12f1` xabarni joriy a’zolik davri va ko‘rilgan tartib raqamigacha o‘qilgan deb belgilaydi. Ikkinchi qurilma eski raqam bilan hisobni orqaga surmaydi. `reconcile_messenger_unread` eski va yangi hisobdagi farqlarni yozuvlarni o‘zgartirmay chiqaradi. Eski va yangi interfeys faylni qayta yuborganda bir xil raqamdan foydalanadi. Yangi ko‘rinish JavaScript o‘chiq holatda ham yaqindagi tarixni ko‘rsatadi.
+- `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198 ta), `python manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests core.test_worker_heartbeat core.test_seed_demo courses.test_public_offer --noinput` (609 ta, 11 tasi o‘tkazildi). Faylli SQLite bilan `python manage.py test messenger.test_watermarks messenger.test_writer.ConcurrentWriterTests messenger.test_delivery --noinput` (15 ta).
+- Edge’da V2 sinovida ikkala ko‘rinish bo‘yicha uzilish, qayta yuborish, fayl, oddiy forma, fon tabi va sessiya yopilishi tekshirildi. Javobsiz WebSocket 90 soniyada yopildi. Ping olgan ulanish to‘rtta 30 soniyalik davrdan o‘tdi. [Messenger UX ko‘rigi](frontend-v1/MESSENGER-UX-REVIEW.md) uch sahifa va uch ekran kengligini qamraydi. Mahalliy baza nusxasida 31 xabar saqlandi va uch noaniq suhbat ajratildi.
+
 ## 2026-12-13 [Codex] — MSG1.2c Uzilishdan keyin tarixni tiklash
 
 - `213d116` xona tarixidagi hodisalarni saqlaydi va ruxsatli oluvchiga faqat yangilanish belgisini yuboradi. Brauzer yo‘qolgan xabar, tahrir va o‘chirishlarni HTTP orqali tekshiradi. Yuborish tasdig‘i kechiksa ikkala ko‘rinishda avvalgi amal qayta yuboriladi. Alohida jarayon yetkazishni takrorlaydi.
