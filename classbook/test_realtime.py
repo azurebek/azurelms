@@ -16,7 +16,7 @@ class ClassbookSocketTests(ClassbookFixtureMixin, TransactionTestCase):
 
     async def test_active_student_can_connect_and_revocation_closes_live_socket(self):
         session = await database_sync_to_async(self.start)()
-        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/")
+        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=[(b"origin", b"http://localhost:8000")])
         communicator.scope["user"] = self.student
         connected, code = await communicator.connect()
         self.assertTrue(connected, f"socket ulanmadi: {code}")
@@ -30,7 +30,7 @@ class ClassbookSocketTests(ClassbookFixtureMixin, TransactionTestCase):
 
     async def test_outsider_is_rejected(self):
         session = await database_sync_to_async(self.start)()
-        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/")
+        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=[(b"origin", b"http://localhost:8000")])
         communicator.scope["user"] = self.outsider
         connected, code = await communicator.connect()
         self.assertFalse(connected)
@@ -39,7 +39,7 @@ class ClassbookSocketTests(ClassbookFixtureMixin, TransactionTestCase):
     async def test_student_cannot_open_socket_after_session_finishes(self):
         session = await database_sync_to_async(self.start)()
         await database_sync_to_async(type(session).objects.filter(pk=session.pk).update)(status="closed")
-        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/")
+        communicator = WebsocketCommunicator(application, f"/ws/classbook/{session.id}/", headers=[(b"origin", b"http://localhost:8000")])
         communicator.scope["user"] = self.student
 
         connected, code = await communicator.connect()

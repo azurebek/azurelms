@@ -14,6 +14,8 @@ Layout, klaviatura, navigatsiya, checkout, davomat va fayl yuklash uchun yetarli
 
 ```powershell
 cd C:\Users\AZUREBEK\Desktop\azurelms
+$env:WEBSOCKET_ALLOWED_ORIGINS="http://<KOMPYUTER-IP>:8000"
+$env:CSRF_TRUSTED_ORIGINS=$env:WEBSOCKET_ALLOWED_ORIGINS
 .\venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
 ```
 
@@ -37,7 +39,9 @@ Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127
 
 **Wi-Fi yoki hotspot almashsa IP ham o'zgaradi.** Bir marta shu tuzoqqa tushilgan: kompyuter uy Wi-Fi'sidan (`192.168.1.x`) telefon hotspot'iga (`172.20.10.x`) o'tgan va "server ishlamayapti" deb o'ylangan. Ochilmasa — birinchi navbatda IP ni qayta tekshiring. Telefon hotspot'i aslida qulay: telefon router bo'ladi.
 
-`ALLOWED_HOSTS` lokal rejimda `*` — hech narsa sozlash shart emas. CSRF ham ishlaydi, chunki so'rov same-origin.
+Messenger va Classbook uchun LAN manzilini kompyuter IP manziliga moslang.
+Tunnelda ngrok bergan HTTPS manzilini yozing. Yulduzcha ishlatmang.
+Daphne alohida ishga tushirilsa `--websocket-max-message-size 65536 --websocket-max-frame-size 65536` talab qilinadi.
 
 ### Agar ochilmasa — Windows Firewall
 
@@ -79,6 +83,7 @@ ngrok bergan `https://...` manzilini oling va serverni **shu manzilni bilgan hol
 
 ```powershell
 $env:CSRF_TRUSTED_ORIGINS="https://SIZNING-MANZIL.ngrok-free.app"
+$env:WEBSOCKET_ALLOWED_ORIGINS=$env:CSRF_TRUSTED_ORIGINS
 .\venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
 ```
 
@@ -139,11 +144,15 @@ A5 acceptance uchta qurilma klassini talab qiladi: **Android Chrome, iOS Safari,
 .\venv\Scripts\python.exe manage.py seed_demo
 
 # 1. LAN (layout, klaviatura, checkout)
+$env:WEBSOCKET_ALLOWED_ORIGINS="http://<KOMPYUTER-IP>:8000"
+$env:CSRF_TRUSTED_ORIGINS=$env:WEBSOCKET_ALLOWED_ORIGINS
 .\venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
 
 # 2. Tunnel (mikrofon, Mini App) — ikkita terminal
 ngrok http 8000
-$env:CSRF_TRUSTED_ORIGINS="https://<manzil>.ngrok-free.app"; .\venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
+$env:WEBSOCKET_ALLOWED_ORIGINS="https://<manzil>.ngrok-free.app"
+$env:CSRF_TRUSTED_ORIGINS=$env:WEBSOCKET_ALLOWED_ORIGINS
+.\venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
 
 # QA tugagach
 .\venv\Scripts\python.exe manage.py seed_demo --wipe
