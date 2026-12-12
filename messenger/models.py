@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -6,10 +8,28 @@ from core.private_storage import private_media_storage
 from courses.models import Course, Lesson
 from django.contrib.auth import get_user_model
 
+from .membership_models import ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease
+
 User = get_user_model()
 
 
 class ChatRoom(models.Model):
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, null=True)
+    # Null kind identifies unclassified legacy rooms until audited backfill.
+    kind = models.CharField(max_length=24, null=True, editable=False)
+    status = models.CharField(max_length=12, default="active", editable=False)
+    course = models.ForeignKey(Course, null=True, editable=False, on_delete=models.PROTECT)
+    learner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, editable=False,
+                                on_delete=models.PROTECT, related_name="learner_chats")
+    next_sequence = models.PositiveBigIntegerField(default=1, editable=False)
+    next_event_cursor = models.PositiveBigIntegerField(default=1, editable=False)
+    access_version = models.PositiveBigIntegerField(default=1, editable=False)
+    last_message = models.ForeignKey("Message", null=True, on_delete=models.SET_NULL,
+                                     editable=False, related_name="+")
+    last_activity_at = models.DateTimeField(null=True, editable=False)
+    updated_at = models.DateTimeField(auto_now=True, null=True)
+
     # Chat xonasi turlari
     ROOM_TYPES = (
         ('group', 'Guruh Chati (Cohort)'),
@@ -34,6 +54,31 @@ class ChatRoom(models.Model):
     class Meta:
         verbose_name = "Chat Xonasi"
         verbose_name_plural = "Chat Xonalari"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind__isnull=True)
+                    | models.Q(kind="academic_group", room_type="group", cohort__isnull=False,
+                               course__isnull=False, learner__isnull=True)
+                    | models.Q(kind="academic_direct", room_type="private", learner__isnull=False,
+                               course__isnull=False, cohort__isnull=True)
+                    | models.Q(kind="ai_private", room_type="ai", learner__isnull=False,
+                               cohort__isnull=True, course__isnull=True)
+                    | models.Q(kind="support", room_type="private", cohort__isnull=True)
+                ), name="chat_valid_subject",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["active", "read_only", "closed", "archived"])
+                | models.Q(status="draft", kind__isnull=False, kind="ai_private"),
+                name="chat_valid_status",
+            ),
+            models.UniqueConstraint(fields=["cohort"], condition=models.Q(
+                kind="academic_group", status="active"), name="chat_one_active_group"),
+            models.UniqueConstraint(fields=["learner", "course"], condition=models.Q(
+                kind="academic_direct", status="active"), name="chat_one_active_direct"),
+            models.UniqueConstraint(fields=["learner"], condition=models.Q(
+                kind="ai_private", status="draft"), name="chat_one_empty_draft"),
+        ]
 
 
 class Message(models.Model):
