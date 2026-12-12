@@ -67,4 +67,4 @@ USER azurelms
 EXPOSE 8080
 
 # Default — web. Qolgan processlar compose‘da `command` bilan almashtiriladi.
-CMD ["daphne", "-b", "0.0.0.0", "-p", "8080", "core.asgi:application"]
+CMD ["daphne", "-b", "0.0.0.0", "-p", "8080", "--websocket-max-message-size", "65536", "--websocket-max-frame-size", "65536", "core.asgi:application"]

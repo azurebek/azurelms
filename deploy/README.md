@@ -12,6 +12,23 @@ ichida bajariladi (boshqacha aytilmagan bo'lsa).
 
 ---
 
+### WebSocket tekshiruvi
+
+`WEBSOCKET_ALLOWED_ORIGINS` odatda `https://<APP_DOMAIN>`. Zaruratda vergul
+bilan aniq HTTPS manzillar yoziladi. Xatoda tasdiqlangan ro‘yxatni tiklang.
+Har bir ishga tushirishda `--websocket-max-message-size 65536 --websocket-max-frame-size 65536`
+bo‘lishi shart. Compose va stagingdagi jarayon argumentlarini solishtiring.
+
+```bash
+docker compose -f docker-compose.prod.yml config --format json | python -c 'import sys,json; print(json.load(sys.stdin)["services"]["web"]["command"])'
+docker compose -f docker-compose.prod.yml exec web python -c 'print(open("/proc/1/cmdline","rb").read().split(bytes(1)))'
+```
+
+Procfile platformasida ham web process argumentlarini platforma panelidan
+tekshiring. Stagingda proksi orqali test hisobida ulaning. 65 537 baytli
+frame va bo‘lingan message consumerga yetmasdan rad etilishini tekshiring.
+Chegarani o‘chirmang. Logga cookie va xabar matnini yozmang.
+
 ## 0. Nega shunday — qisqa asos
 
 **Nega managed xizmatlar (RDS + ElastiCache + ECS) emas.** Joriy maqsad —

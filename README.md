@@ -83,7 +83,10 @@ python manage.py migrate
 python manage.py createsuperuser
 
 # 4. Ishga tushirish (WebSocket bilan)
-python manage.py runserver   # yoki: daphne core.asgi:application
+# WEBSOCKET_ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+python manage.py runserver
+# yoki
+daphne -b 127.0.0.1 -p 8000 --websocket-max-message-size 65536 --websocket-max-frame-size 65536 core.asgi:application
 ```
 
 Ochish: http://127.0.0.1:8000 — bosh sahifa · `/users/register/` — ro'yxat · `/teacher/` va `/backoffice/` — tegishli rol/ruxsat uchun; barcha bo'lim har bir staff hisobiga ochilmaydi. Yuqoridagi model nomlari repo sozlamalaridir, tashqi provider mavjudligi tekshiruvi emas.

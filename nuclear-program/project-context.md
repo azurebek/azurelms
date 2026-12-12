@@ -269,7 +269,7 @@ GO, owner qabuli yoki yangi deploy ruxsati emas.
 
 ```procfile
 release: python manage.py migrate --noinput
-web: daphne -b 0.0.0.0 -p $PORT core.asgi:application
+web: daphne -b 0.0.0.0 -p $PORT --websocket-max-message-size 65536 --websocket-max-frame-size 65536 core.asgi:application
 worker: celery -A core worker -l info
 beat: celery -A core beat -l info
 outbox: python manage.py telegram_outbox --loop
@@ -1299,6 +1299,7 @@ Mini App sahifalari `templates/bot/miniapp_base.html` mobil shellini ulashadi. T
 | `SECRET_KEY` | prod uchun majburiy |
 | `APP_DOMAIN` | prod domain, CSP va trusted origins |
 | `ALLOWED_HOSTS` | host allowlist |
+| `WEBSOCKET_ALLOWED_ORIGINS` | Messenger va Classbook uchun aniq HTTP(S) originlar. Local localhost va 127.0.0.1 port 8000, serverda https://APP_DOMAIN. Daphne frame va message chegarasi 65536 bayt. |
 | `CSRF_TRUSTED_ORIGINS` | CSRF trusted origins |
 | `SECURITY_STRICT` | HTTPS, secure cookies, CSP, HSTS |
 | `DATABASE_URL` / `DB_*` | PostgreSQL config |

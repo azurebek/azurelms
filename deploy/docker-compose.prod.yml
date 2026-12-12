@@ -119,7 +119,7 @@ services:
 
   web:
     <<: *app
-    command: ["daphne", "-b", "0.0.0.0", "-p", "8080", "core.asgi:application"]
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8080", "--websocket-max-message-size", "65536", "--websocket-max-frame-size", "65536", "core.asgi:application"]
     depends_on:
       db:
         condition: service_healthy

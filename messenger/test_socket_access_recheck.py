@@ -49,7 +49,7 @@ class SocketAccessRecheckTests(TransactionTestCase):
     # --- yordamchi ---------------------------------------------------------
 
     async def _connect(self):
-        communicator = WebsocketCommunicator(application, f"/ws/chat/{self.room.id}/")
+        communicator = WebsocketCommunicator(application, f"/ws/chat/{self.room.id}/", headers=[(b"origin", b"http://localhost:8000")])
         communicator.scope["user"] = self.student
         connected, _ = await communicator.connect()
         return communicator, connected
