@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.1a Messenger tarixini ko‘chirishdan avval tekshirish
+
+- `codex/msg11a-integrity`, kod `354b29d`. #260 uchala CI tekshiruvidan o‘tib `d34bb1b` bilan qo‘shildi.
+- `manage.py audit_messenger --dry-run --json-output` xonalar, a’zolik, o‘qish vaqti, fayllar, AI topshiriqlari va tartibni tekshiradi. Yozish yoki ta’mirlash rejimi yo‘q. 10 ming xabarli sun’iy nusxa natijasi [tekshiruv yozuvida](frontend-v1/MESSENGER-01-INTEGRITY.md). Haqiqiy baza tekshirilmadi.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger --noinput` 190/190. Superuser va umumiy chatdagi AI javoblarini tekshirish qo‘shilgach `manage.py test messenger.test_integrity --noinput` 4/4. `node --test tests/frontend_v1/*.test.mjs` 198/198. Migratsiya yo‘q.
+
 ## 2026-12-12 [Codex] — MSG1.0e suhbat tarixi va o‘qilganlik
 
 - `codex/msg10e-visible-history`, kod `837bad8`. #259 uchala CI tekshiruvidan o‘tib `50d8139` bilan qo‘shildi.
