@@ -45,3 +45,27 @@ Uch o‘qish bir xil natija berdi. Ishlab turgan server tekshirilmagan.
 
 Ko‘chirish, a’zolikni o‘zgartirish yoki xabarni qayta yuborish bu buyruqqa
 kirmaydi. Bekor qilish uchun tekshiruvni ishga tushirmaslik kifoya.
+
+## A’zolikni solishtirish
+
+Avval audit hisobotini ko‘ring. Eski xona uchun faol kurs, guruh, ustoz va
+ishtirokchilarni taqqoslash quyidagi tartibda bajariladi.
+
+```powershell
+python manage.py backfill_messenger_memberships --dry-run --limit 250
+python manage.py backfill_messenger_memberships --apply --limit 250
+```
+
+`more` rost bo‘lsa, keyingi bo‘lakka `--after` bilan hisobotdagi `after`
+qiymatini bering. Xato bo‘lsa, oxirgi tugagan bo‘lakdan davom eting.
+Bitta xonadagi yozuvlar birgalikda saqlanadi. Qayta bajarish ochiq davrni
+takrorlamaydi. Bir vaqtda bitta ko‘chirish jarayonini ishlating. `--apply`
+oldidan zaxira va sinov nusxasini tekshiring.
+
+`quarantine`dagi xona o‘zgarmaydi. Egasi noaniq chatni kursga qo‘lda
+tasdiqlamasdan bog‘lamang. `legacy_only` eski ro‘yxatda ortiqcha,
+`source_only` esa yetishmagan a’zolar soni. Ikkala farqni tekshiring.
+Bu bosqich eski ishtirokchilar ro‘yxati va o‘qilganlik belgisini o‘zgartirmaydi.
+`inventory_sha256` bo‘lakdagi eski holat va global o‘qilgan belgilarini
+solishtirish uchun xizmat qiladi. Guruh va ustoz suhbatlarida eski a’zolik
+boshlanishi tasdiqlanmasa, joriy kuzatuvdan oldingi tarix ochilmaydi.
