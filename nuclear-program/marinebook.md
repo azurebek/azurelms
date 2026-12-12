@@ -16,6 +16,11 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.1b Xona va a’zolik sxemasi
+
+- `01fea15` migratsiya `0016` bilan xona, a’zolik davri va versiya jadvalini qo‘shadi. Eski qatorlarda UUID vaqtincha bo‘sh. Yangi ma’lumot bo‘lsa sxemani orqaga qaytarish to‘xtaydi.
+- `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger courses.test_exam_lifecycle_migration --noinput` (196 ta, bittasi o‘tkazib yuborildi). Faqat sinov bazasi ishlatildi.
+
 ## 2026-12-12 [Codex] — MSG1.1a Messenger tarixini ko‘chirishdan avval tekshirish
 
 - `codex/msg11a-integrity`, kod `354b29d`. #260 uchala CI tekshiruvidan o‘tib `d34bb1b` bilan qo‘shildi.
