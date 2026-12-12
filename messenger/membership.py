@@ -108,6 +108,7 @@ def reconcile_locked(room, desired, *, project=False, exact=False):
     from .runtime import ready, Incompatible
     if not ready():
         raise Incompatible("Messenger membership paused")
+    exact = exact or room.history_ready
     now = timezone.now()
     existing = {m.user_id: m for m in room.memberships.select_for_update().order_by("user_id")}
     pins = dict(room.user_states.values_list("user_id", "is_pinned"))

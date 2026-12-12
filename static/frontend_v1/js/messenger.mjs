@@ -262,7 +262,7 @@ if (root) {
         try { socket.send(JSON.stringify({action: 'message', message: input.value.trim(), client_message_id: draft.pending.id, ...ai?.payload()})); ackTimer = setTimeout(unknown, 15000); }
         catch { unknown(); }
       } else {
-        const form = new FormData(); form.set('room_id', room); form.set('text', input.value); form.set('file', file.files[0]);
+        const form = new FormData(); form.set('room_id', room); form.set('text', input.value); form.set('file', file.files[0]); form.set('client_message_id', draft.pending.id);
         try {
           const result = await api(root.dataset.uploadUrl, {method: 'POST', headers: {'X-CSRFToken': csrf()}, body: form});
           messages = mergeMessages(messages, [result.message]); render(); draft.pending = null;

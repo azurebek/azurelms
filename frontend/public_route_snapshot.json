@@ -1534,6 +1534,15 @@
   "post": "302>login"
  },
  {
+  "name": "messenger:send_room_message",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "405",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "messenger:submit_ai_feedback",
   "class": "private",
   "anonymous": "302>login",
