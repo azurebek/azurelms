@@ -69,6 +69,17 @@ class SeedContentTests(TestCase):
 
 
 class WipeTests(TestCase):
+    def test_wipe_refuses_to_discard_chat_history(self):
+        from messenger.models import ChatRoom, Message
+
+        demo = seed_demo_data()
+        room = ChatRoom.objects.get(cohort=demo["cohort"])
+        row = Message.objects.create(room=room, sender=demo["student"], text="Keep")
+        with self.assertRaises(ValueError):
+            wipe_demo_data()
+        self.assertTrue(Message.objects.filter(pk=row.pk).exists())
+        self.assertTrue(Enrollment.objects.filter(cohort=demo["cohort"]).exists())
+
     def test_wipe_removes_what_the_seed_created(self):
         seed_demo_data()
 

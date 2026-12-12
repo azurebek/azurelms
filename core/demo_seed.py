@@ -315,6 +315,33 @@ def wipe_demo_data():
     """Faqat demo belgisi bor yozuvlarni oladi; qolganiga tegmaydi."""
     User = get_user_model()
 
+    from django.db.models import Q
+    from messenger.models import ChatRoom, ChatMembership, ChatMembershipTenure, Message
+
+    # Let enrollment hooks run before removing their empty demo-only projections.
+    demo_users = User.objects.filter(username__startswith=DEMO_USER_PREFIX)
+    demo_groups = Cohort.objects.filter(name__startswith=DEMO_MARK, course__title__startswith=DEMO_MARK)
+    if Message.objects.filter(Q(sender__in=demo_users) | Q(room__cohort__name__startswith=DEMO_MARK)).exists():
+        raise ValueError("Demo hisobga bog‘langan xabarlar saqlanadi.")
+    if Enrollment.objects.filter(cohort__in=demo_groups).exclude(student__in=demo_users).exists():
+        raise ValueError("Demo guruhida boshqa foydalanuvchi bor.")
+    Enrollment.objects.filter(cohort__in=demo_groups, student__in=demo_users).delete()
+    rooms = ChatRoom.objects.filter(
+        Q(room_type="group", cohort__in=demo_groups)
+        | Q(kind="academic_direct", course__title__startswith=DEMO_MARK, learner__in=demo_users)
+        | Q(kind="ai_private", learner__in=demo_users, status="draft")
+    ).select_for_update().order_by("pk")
+    for room in rooms:
+        if (room.messages.exists() or room.events.exists() or room.smart_form_sessions.exists()
+                or room.participants.exclude(pk__in=demo_users).exists()
+                or room.memberships.exclude(user__in=demo_users).exists()):
+            raise ValueError("Suhbat tarixi yoki boshqa foydalanuvchi saqlanadi.")
+        members = ChatMembership.objects.filter(room=room)
+        members.update(current_tenure=None)
+        ChatMembershipTenure.objects.filter(membership__in=members).delete()
+        members.delete()
+        room.delete()
+
     # Tartib muhim: `Cohort.course` PROTECT bilan bog'langan, ya'ni kursni
     # undan oldin o'chirib bo'lmaydi.
     Cohort.objects.filter(name__startswith=DEMO_MARK).delete()
