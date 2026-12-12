@@ -18,6 +18,8 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ## 2026-12-12 [Codex] — MSG1.2a Kursga tegishli suhbatlar va maxfiylik
 
+- `6c4961a` SQLite va PostgreSQL umumiy testlaridagi uchta xatoni tuzatdi. Demo tozalashda suhbat tarixi saqlanadi. Kurs tanlash sinovlari alohida bajariladi. `manage.py test core.test_seed_demo courses.test_public_offer messenger.test_policy --noinput` mahalliy muhitda 30 ta testdan o‘tdi.
+
 - `bd4da33` bir kurs va bir o‘quvchiga bitta ustoz xonasini ajratadi. A’zolikdan chiqish, qaytish va ustoz almashganda ko‘rinadigan tarix chegarasi yangilanadi. Faqat shaxsiy AI xonasida savolga javob tayyorlanadi. Guruhdagi `@azure` avtomatik AI so‘rovi yubormaydi.
 - `0018` versiya almashtirish yozuvlari uchun. Hozircha almashtirish bajarilmadi. Docker ishga tushish tekshiruvi va `sync_messenger_access` tartibi `deploy/README.md`da. Asl bazaga yozilmadi. Xotiradagi sinovda xabarlar soni o‘zgarmadi, noaniq suhbatlar saqlandi.
 - `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests --noinput` (549 ta, 8 tasi o‘tkazib yuborildi). Bo‘sh guruhlar uchun qo‘shimchadan keyin `manage.py test messenger.test_policy messenger.test_membership core.test_health_endpoints core.test_deploy_artifacts --noinput` (44 ta muvaffaqiyatli).
