@@ -16,6 +16,14 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.0e suhbat tarixi va o‘qilganlik
+
+- `codex/msg10e-visible-history`, kod `837bad8`. #259 uchala CI tekshiruvidan o‘tib `50d8139` bilan qo‘shildi.
+- GET orqali xona, a’zolik va o‘qish belgisi yozilmaydi. Yangi AI qoralamasi aniq POST orqali boshlanadi. Ikkala shablon so‘nggi xabar ko‘ringanda CSRF bilan POST qiladi. O‘z xabari va o‘chirilgan xabar hisobga kirmaydi. Legacy barcha ruxsatli xonalarni va oxirgi 100 xabarni ko‘rsatadi. Yolg‘on faollik va o‘qilganlik belgilari olib tashlandi.
+- Migratsiya yo‘q. Bu vaqtinchalik `through_message_id` va `last_read_at` mosligi. Teng vaqtlar uchun aniq chegarani, qurilmalararo xabarnoma va qayta a’zolikni MSG1.2d yakunlaydi. GET yoki send orqali o‘qilganlikni qayta yoqmang.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 404 tadan 396 o‘tdi, 8 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Edge va Daphne alohida SQLite bazasida legacy va V1 ikki hisob bilan sinaldi. Yashirin tab holati sun’iy berildi. Qabul qiluvchi ko‘rmaguncha hisob musbat, ko‘rgach 0. V1 sessiya bekor qilingach yangi xabar yopiq qoldi.
+
 ## 2026-12-12 [Codex] — MSG1.0a3 WebSocket sessiyasi va cheklovlar
 
 - `codex/msg10a3-sessions`, kod `7ea3207`. #258 barcha tekshiruvlardan keyin `f3f064e` bilan qo‘shildi.
