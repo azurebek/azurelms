@@ -16,6 +16,11 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.1d Xabarlarning tartibi va yetkazish tarixi
+
+- `806242c` bilan `0017` eski xabarlarga soxta tasdiq bermasdan yangi ustun va jadvallarni qo‘shadi. Alohida sinovda eski matn, AI va fayl qatorlari saqlandi. Yozilgan ma’lumotni yo‘qotuvchi teskari migratsiya to‘xtaydi.
+- `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger courses.test_exam_lifecycle_migration --noinput` (205 ta, bittasi o‘tkazib yuborildi). Faqat sinov bazasi ishlatildi.
+
 ## 2026-12-12 [Codex] — MSG1.1c A’zolik davrlari va eski ro‘yxatni solishtirish
 
 - `3d4ecd6` bilan `backfill_messenger_memberships` qo‘shildi. Odatiy rejim yozmaydi. `--apply` tasdiqlangan eski a’zolar uchun vaqtinchalik davr ochadi. Noaniq xonalar hisobotda alohida qoladi. Ko‘rsatma `frontend-v1/MESSENGER-01-INTEGRITY.md`da.
