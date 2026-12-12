@@ -25,6 +25,15 @@
 {$APP_DOMAIN} {
 	encode zstd gzip
 
+	@messengerCommands {
+		method POST
+		path /messenger/*
+		not path /messenger/api/messages/upload/
+	}
+	request_body @messengerCommands {
+		max_size 65536
+	}
+
 	# Public media. Django uni faqat `DEBUG=True` da tarqatadi
 	# (`core/urls.py`), ya'ni productionda tarqatuvchi shu yerda bo'lishi shart.
 	#
