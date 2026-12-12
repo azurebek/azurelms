@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — Messenger ulanish, yetkazish va o‘qilganlik yakuniy tekshiruvi
+
+- [PR #268](https://github.com/azurebek/azurelms/pull/268) `44dac72` bilan main’ga qo‘shildi. SQLite, PostgreSQL + Valkey va Docker hamda bog‘liqlik tekshiruvlari o‘tdi. [Tekshiruvlar](https://github.com/azurebek/azurelms/actions/runs/49028432202)
+- Mahalliy bazaning zaxirasi tekshirildi va `0016`–`0020` migratsiyalari qo‘llandi. 31 xabarning mazmuni, muallifi, vaqti, fayl ko‘rsatkichi va eski o‘qilganlik maydoni saqlandi. Sakkiz xona va 30 xabar tartiblandi. `12`, `13`, `15` xonalarining kursi tasdiqlanmagani uchun ular alohida qoldi. Mahalliy baza `compatibility` rejimida.
+- Mahalliy `python manage.py check_messenger_epoch`, `python manage.py reconcile_messenger_unread --limit 100`, `python manage.py check --fail-level WARNING` va `python manage.py showmigrations messenger` tekshirildi. Edge’da ikkita mustaqil sessiya bitta hisobda bir xil o‘qilmaganlar soniga keldi. [UX ko‘rigi](frontend-v1/MESSENGER-UX-REVIEW.md) uchta ekran kengligidagi xulosalarni saqlaydi.
+
 ## 2026-12-13 [Codex] — MSG1.2d O‘qilmagan xabarlar va yakuniy UX ko‘rigi
 
 - `8fb12f1` xabarni joriy a’zolik davri va ko‘rilgan tartib raqamigacha o‘qilgan deb belgilaydi. Ikkinchi qurilma eski raqam bilan hisobni orqaga surmaydi. `reconcile_messenger_unread` eski va yangi hisobdagi farqlarni yozuvlarni o‘zgartirmay chiqaradi. Eski va yangi interfeys faylni qayta yuborganda bir xil raqamdan foydalanadi. Yangi ko‘rinish JavaScript o‘chiq holatda ham yaqindagi tarixni ko‘rsatadi.
