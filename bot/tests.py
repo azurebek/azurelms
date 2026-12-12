@@ -709,21 +709,30 @@ class WorkspaceServiceTests(TestCase):
         self.assertIn(self.student, room1.participants.all())
 
     def test_telegram_ai_reply_creates_messages_in_room(self):
-        from types import SimpleNamespace
         from unittest.mock import patch
 
         from bot.services import telegram_ai_reply
         from messenger.models import Message
 
         def fake_run(*, room_id, student_id, user_question, user_message_id):
-            from messenger.models import ChatRoom
-            room = ChatRoom.objects.get(id=room_id)
-            msg = Message.objects.create(room=room, sender=None, text="Turkcha javob!")
+            from messenger.models import AIResponseRun
+            from messenger.writer import send_service_message
+            msg = send_service_message(
+                room_id=room_id, scope="ai.reply", key=user_message_id, ai=True,
+                owner_id=student_id, prompt_id=user_message_id, text="Turkcha javob!",
+            ).message
+            AIResponseRun.objects.create(
+                room_id=room_id, student_id=student_id, user_message_id=user_message_id,
+                ai_message=msg, user_question=user_question, status=AIResponseRun.STATUS_SUCCEEDED,
+            )
             return msg.id
 
-        with patch("messenger.tasks.generate_ai_response", SimpleNamespace(run=fake_run)):
-            result = telegram_ai_reply(self.student, "Salom, rahmat turkchada nima?")
-
+        with patch("messenger.tasks.generate_ai_response.run", side_effect=fake_run) as engine:
+            result = telegram_ai_reply(self.student, "Salom, rahmat turkchada nima?", message_key="100:101")
+            replay = telegram_ai_reply(self.student, "Salom, rahmat turkchada nima?", message_key="100:101")
+        engine.assert_called_once()
+        self.assertEqual(replay.answer, result.answer)
+        self.assertFalse(Message.objects.filter(client_message_id__contains="100:101").exists())
         self.assertTrue(result.ok, msg=result.message)
         self.assertEqual(result.answer, "Turkcha javob!")
         room_messages = Message.objects.filter(room__name="Telegram AI suhbati")

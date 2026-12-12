@@ -164,6 +164,7 @@
       {% endfor %}
     </div>
 
+    {% include "messenger/send_form.html" %}
     <div class="chat-composer">
       {% if active_context_lesson %}
       <div class="chat-chips"><span class="chat-chip" title="AI javoblari shu dars konteksti (RAG) bilan boyitiladi"><i class="bi bi-paperclip" style="color:var(--azure);"></i> RAG scope: {{ active_context_lesson.title|truncatechars:36 }}</span></div>

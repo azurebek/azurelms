@@ -1267,7 +1267,7 @@ def get_or_create_telegram_ai_room(user):
     return private_topic(user, TELEGRAM_AI_ROOM_NAME, source="telegram")
 
 
-def telegram_ai_reply(user, text):
+def telegram_ai_reply(user, text, *, message_key=None):
     """Bog'langan user matni → messenger AI engine (skills, xotira, kvota — hammasi).
 
     Sayt bilan bitta engine: generate_ai_response o'zi kvota tekshiradi
@@ -1279,20 +1279,29 @@ def telegram_ai_reply(user, text):
         return TelegramAiResult(ok=False, code="empty", message="Xabar bo'sh.")
 
     from messenger.models import Message
-    from messenger.signals import suppress_ai_signal
+    import uuid
     from messenger.tasks import generate_ai_response
+    from messenger.writer import send_message, Rejected
 
     room = get_or_create_telegram_ai_room(user)
-    with suppress_ai_signal():
-        user_message = Message.objects.create(room=room, sender=user, text=text)
+    try:
+        saved = send_message(
+            user_id=user.pk, room_id=room.pk, nonce=str(uuid.uuid5(uuid.NAMESPACE_URL, f"azurelms:telegram:{message_key or uuid.uuid4()}")), text=text,
+        )
+    except Rejected as exc:
+        return TelegramAiResult(ok=False, code=exc.code, message="Xabar saqlanmadi. Keyinroq urinib ko‘ring.")
+    user_message = saved.message
 
     try:
-        ai_message_id = generate_ai_response.run(
-            room_id=room.id,
-            student_id=user.id,
-            user_question=text,
-            user_message_id=user_message.id,
-        )
+        if saved.replay:
+            from messenger.models import AIResponseRun
+            ai_message_id = AIResponseRun.objects.filter(
+                room=room, student=user, user_message=user_message,
+            ).order_by("-pk").values_list("ai_message_id", flat=True).first()
+        else:
+            ai_message_id = generate_ai_response.run(
+                room_id=room.id, student_id=user.id, user_question=text, user_message_id=user_message.id,
+            )
     except Exception:
         return TelegramAiResult(
             ok=False,
@@ -1300,7 +1309,10 @@ def telegram_ai_reply(user, text):
             message="Hozir javob bera olmadim — birozdan so'ng qayta urinib ko'ring.",
         )
 
-    ai_message = Message.objects.filter(id=ai_message_id).first() if ai_message_id else None
+    from messenger.policy import visible_messages
+    ai_message = visible_messages(room, user).filter(
+        id=ai_message_id, is_deleted=False, is_ai_response=True,
+    ).first() if ai_message_id else None
     if not ai_message or not (ai_message.text or "").strip():
         return TelegramAiResult(
             ok=False,

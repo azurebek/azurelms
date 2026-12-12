@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth import update_session_auth_hash, login as auth_login
 from django.utils import timezone
+from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 import datetime
 import calendar
@@ -194,13 +195,19 @@ class OnboardingChoiceView(LoginRequiredMixin, AuthV1Mixin, TemplateView):
         return context
 
 class StartSmartOnboardingView(LoginRequiredMixin, View):
+    @transaction.atomic
     def post(self, request, *args, **kwargs):
-        from messenger.models import ChatRoom, Message, SmartFormSession
+        from messenger.models import SmartFormSession
+        from messenger.writer import send_service_message
+        from django.contrib.auth import get_user_model
+
+        get_user_model().objects.select_for_update().get(pk=request.user.pk)
 
         # Bitta faol onboarding sessiyasi yetarli — qayta bosilsa o'sha xonaga qaytamiz
         existing = (
             SmartFormSession.objects.filter(
-                chat_room__participants=request.user,
+                chat_room__participants=request.user, chat_room__learner=request.user,
+                chat_room__kind="ai_private",
                 schema_name='user_onboarding',
                 status__in=SmartFormSession.ACTIVE_STATUSES,
             )
@@ -218,11 +225,9 @@ class StartSmartOnboardingView(LoginRequiredMixin, View):
             schema_name='user_onboarding',
         )
         # Xona bo'sh ochilmasin — AI birinchi savolni beradi
-        # (is_ai_response=True bo'lgani uchun AI-signal qayta trigger bo'lmaydi)
         first_name = request.user.first_name or "do'stim"
-        Message.objects.create(
-            room=room,
-            is_ai_response=True,
+        send_service_message(
+            room_id=room.pk, scope="onboarding", key=room.pk, ai=True, owner_id=request.user.pk,
             text=(
                 f"Salom, {first_name}! 👋 Men Azure AI man. "
                 "Sizga mos o'quv rejasini tuzishim uchun bir-ikki savol beraman.\n\n"

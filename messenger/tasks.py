@@ -13,6 +13,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from courses.models import Lesson
+from messenger.writer import send_service_message
 from messenger.policy import may_generate, visible_message
 from messenger.access import user_can_use_lesson_context
 from messenger.models import AIResponseRun, ChatRoom, Message
@@ -292,6 +293,13 @@ def generate_ai_response(
         logger.info("Skipping duplicate AI task idempotency_key=%s", idempotency_key)
         return existing_result
 
+    def output(body, scope, key, lesson=None):
+        return send_service_message(
+            room_id=room.pk, owner_id=student.pk, prompt_id=user_message_id, text=body,
+            ai=True, scope=scope, key=key, lesson=lesson,
+        ).message
+
+    blocked = False
     # --- AI token limiti (5 soatlik + haftalik) ---
     # Fail-open: limiter'da xato bo'lsa foydalanuvchi bloklanmaydi (nazorat, devor emas).
     try:
@@ -299,20 +307,23 @@ def generate_ai_response(
 
         quota = get_quota_status(student)
         if not quota.allowed:
+            blocked = True
             notice = limit_message(quota)
-            blocked_message = Message.objects.create(room=room, text=notice, is_ai_response=True)
-            AIResponseRun.objects.create(
-                room=room,
-                student=student,
-                user_message=user_message,
-                ai_message=blocked_message,
-                idempotency_key=idempotency_key,
-                user_question=user_question or "",
-                status=AIResponseRun.STATUS_FALLBACK,
-                skill_slug="quota_block",
-                started_at=timezone.now(),
-                completed_at=timezone.now(),
-            )
+            import uuid
+            with transaction.atomic():
+                blocked_message = output(notice, "ai.quota", idempotency_key or uuid.uuid4())
+                AIResponseRun.objects.create(
+                    room=room,
+                    student=student,
+                    user_message=user_message,
+                    ai_message=blocked_message,
+                    idempotency_key=idempotency_key,
+                    user_question=user_question or "",
+                    status=AIResponseRun.STATUS_FALLBACK,
+                    skill_slug="quota_block",
+                    started_at=timezone.now(),
+                    completed_at=timezone.now(),
+                )
             try:
                 _broadcast_ai_message(
                     blocked_message,
@@ -328,6 +339,9 @@ def generate_ai_response(
                 logger.exception("Quota-block broadcast failed for room_id=%s", room.id)
             return None
     except Exception:
+        if blocked:
+            logger.warning("messenger.quota_output_unavailable")
+            return None
         logger.exception("AI quota check failed (fail-open) for student_id=%s", student_id)
 
     try:
@@ -368,22 +382,23 @@ def generate_ai_response(
             "AI bepul budjeti vaqtincha mavjud emas. Asosiy LMS funksiyalari ishlashda davom etadi; "
             "birozdan keyin qayta urinib ko'ring."
         )
-        blocked_message = Message.objects.create(room=room, text=notice, is_ai_response=True)
-        run.status = AIResponseRun.STATUS_FALLBACK
-        run.ai_message = blocked_message
-        run.skill_slug = "supply_block"
-        run.error_message = _short_error(exc)
-        run.completed_at = timezone.now()
-        run.save(
-            update_fields=[
-                "status",
-                "ai_message",
-                "skill_slug",
-                "error_message",
-                "completed_at",
-                "updated_at",
-            ]
-        )
+        with transaction.atomic():
+            blocked_message = output(notice, "ai.supply", run.pk)
+            run.status = AIResponseRun.STATUS_FALLBACK
+            run.ai_message = blocked_message
+            run.skill_slug = "supply_block"
+            run.error_message = _short_error(exc)
+            run.completed_at = timezone.now()
+            run.save(
+                update_fields=[
+                    "status",
+                    "ai_message",
+                    "skill_slug",
+                    "error_message",
+                    "completed_at",
+                    "updated_at",
+                ]
+            )
         try:
             _broadcast_ai_message(
                 blocked_message,
@@ -473,45 +488,41 @@ def generate_ai_response(
 
         if not may_generate(room_id, student_id, user_message_id):
             raise PermissionError("access_revoked")
-        ai_message = Message.objects.create(
-            room=room,
-            text=reply_text,
-            is_ai_response=True,
-            context_lesson=context_lesson,
-        )
-        if pdf_body:
-            _attach_generated_pdf(ai_message, title=pdf_title, body=pdf_body, run_id=run.id)
-        elif svg_body:
-            _attach_generated_svg(ai_message, title=svg_title, svg_text=svg_body, run_id=run.id)
+        with transaction.atomic():
+            ai_message = output(reply_text, "ai.reply", run.pk, context_lesson)
+            if pdf_body:
+                _attach_generated_pdf(ai_message, title=pdf_title, body=pdf_body, run_id=run.id)
+            elif svg_body:
+                _attach_generated_svg(ai_message, title=svg_title, svg_text=svg_body, run_id=run.id)
 
-        status = AIResponseRun.STATUS_SUCCEEDED if response.model_name else AIResponseRun.STATUS_FALLBACK
-        run.status = status
-        run.ai_message = ai_message
-        run.model_name = response.model_name or ""
-        run.skill_slug = response.skill_slug or ""
-        run.duration_ms = int((time.perf_counter() - started) * 1000)
-        run.metadata = response.metadata or {}
-        # Token hisobi — AI limit-boshqaruvi shu maydonlar yig'indisiga tayanadi
-        usage = (response.metadata or {}).get("usage") or {}
-        run.prompt_tokens = int(usage.get("prompt_tokens") or 0)
-        run.completion_tokens = int(usage.get("completion_tokens") or 0)
-        run.total_tokens = int(usage.get("total_tokens") or 0)
-        run.completed_at = timezone.now()
-        run.save(
-            update_fields=[
-                "status",
-                "ai_message",
-                "model_name",
-                "skill_slug",
-                "duration_ms",
-                "metadata",
-                "prompt_tokens",
-                "completion_tokens",
-                "total_tokens",
-                "completed_at",
-                "updated_at",
-            ]
-        )
+            status = AIResponseRun.STATUS_SUCCEEDED if response.model_name else AIResponseRun.STATUS_FALLBACK
+            run.status = status
+            run.ai_message = ai_message
+            run.model_name = response.model_name or ""
+            run.skill_slug = response.skill_slug or ""
+            run.duration_ms = int((time.perf_counter() - started) * 1000)
+            run.metadata = response.metadata or {}
+            # Token hisobi — AI limit-boshqaruvi shu maydonlar yig'indisiga tayanadi
+            usage = (response.metadata or {}).get("usage") or {}
+            run.prompt_tokens = int(usage.get("prompt_tokens") or 0)
+            run.completion_tokens = int(usage.get("completion_tokens") or 0)
+            run.total_tokens = int(usage.get("total_tokens") or 0)
+            run.completed_at = timezone.now()
+            run.save(
+                update_fields=[
+                    "status",
+                    "ai_message",
+                    "model_name",
+                    "skill_slug",
+                    "duration_ms",
+                    "metadata",
+                    "prompt_tokens",
+                    "completion_tokens",
+                    "total_tokens",
+                    "completed_at",
+                    "updated_at",
+                ]
+            )
 
         try:
             _broadcast_ai_message(

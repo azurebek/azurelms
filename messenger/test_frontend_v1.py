@@ -1,6 +1,6 @@
 import datetime
 import tempfile
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from asgiref.sync import sync_to_async
 from channels.layers import get_channel_layer
@@ -211,10 +211,14 @@ class HumanSocketV1Tests(TransactionTestCase):
     async def test_echo_and_peer_delivery_use_server_identity(self):
         one, two = await self.connect(self.user), await self.connect(self.peer)
         try:
-            with patch.object(ChatConsumer, 'dispatch_telegram_notification', new_callable=AsyncMock):
+            with patch('messenger.tasks.send_telegram_notification.delay'):
                 await one.send_json_to({'action': 'message', 'message': 'Real human message', 'sender_id': self.peer.pk, 'client_message_id': 'nonce-1'})
                 a, b = await one.receive_json_from(timeout=5), await two.receive_json_from(timeout=5)
-                self.assertEqual(a, b); self.assertEqual(a['sender_id'], self.user.pk)
+                for key in ('id', 'room_id', 'message', 'sender_id', 'sequence', 'version'):
+                    self.assertEqual(a[key], b[key])
+                self.assertIsNone(b['client_message_id'])
+                self.assertNotIn('operation_id', b)
+                self.assertEqual(a['sender_id'], self.user.pk)
                 self.assertEqual(a['client_message_id'], 'nonce-1')
                 self.assertTrue(await sync_to_async(Message.objects.filter(pk=a['message_id'], text='Real human message').exists)())
         finally:

@@ -118,7 +118,7 @@
           "X-CSRFToken": csrfToken,
           "X-Requested-With": "XMLHttpRequest",
         },
-        body: JSON.stringify({ message: text, room_id: roomId }),
+        body: JSON.stringify({ message: text, room_id: roomId, client_message_id: (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')) }),
       });
       const data = await resp.json();
       hideTyping();

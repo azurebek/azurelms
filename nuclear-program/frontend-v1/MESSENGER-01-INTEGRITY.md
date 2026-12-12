@@ -80,3 +80,24 @@ bo‘laklarning natijalarini solishtiring. Xabar va fayl mazmuni hisobotga
 kirmaydi. Eski xabarga qayta yuborish tasdig‘i yoki yetkazish vazifasi
 yaratilmaydi. Migratsiya `0017`dan so‘ng yetkazish usuli `compatibility`
 holatida qoladi.
+
+## Xabarlarni raqamlash
+
+Eski yozuvchilar to‘xtagach a’zolarni tekshiring va `sync_messenger_access`
+tartibini [ishga tushirish yo‘riqnomasidan](../../deploy/README.md) bajaring.
+Har bo‘lak uchun `python manage.py backfill_messenger_history --limit 100`
+natijasini ko‘ring. Ruxsatli nusxada `--apply` qo‘shing. Har bir xonada
+xabarlar yaratilish vaqti va bir xil vaqt bo‘lsa ichki raqam bo‘yicha
+tartiblanadi. `total` va `order_sha256` saqlanishi, `missing` esa nolga
+tushishi kerak. `more` rost bo‘lsa keyingi bo‘lakka `--after` bering.
+`quarantine`dagi yozuvlarni saqlang. Noaniq muallif yoki a’zolikni qo‘lda
+aniqlash zarur. Eski xabarga yetkazish vazifasi yozilmaydi.
+
+WebSocket, oddiy forma, fayl va JSON uchun bir amal qayta yuborilsa o‘sha
+`client_message_id` va o‘sha mazmun saqlanadi. Birinchi JSON javobi 201,
+tasdiqni takror olish 200, boshqa mazmun yoki band identifikator 409.
+V2 so‘rovida `operation_id` ham saqlanadi. V1 uchun u foydalanuvchi, xona va
+so‘rov raqamidan olinadi. Maxfiy kalit almashganda avvalgisini Django
+fallback ro‘yxatida saqlash kerak. Aks holda eski tasdiqni solishtirish
+imkoni bo‘lmaydi va so‘rov yangi xabar yaratmaydi. Fayl yoki vidjetning
+eski versiyasi raqam yubormasa alohida POSTlar mustaqil amallar hisoblanadi.

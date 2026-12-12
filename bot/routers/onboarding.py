@@ -479,7 +479,9 @@ async def guest_text_handler(message: types.Message, lms_user):
         from bot.services import telegram_ai_reply
 
         await message.bot.send_chat_action(message.chat.id, "typing")
-        result = await sync_to_async(telegram_ai_reply)(lms_user, message.text)
+        result = await sync_to_async(telegram_ai_reply)(
+            lms_user, message.text, message_key=f"{message.chat.id}:{message.message_id}",
+        )
         if not result.ok:
             await message.answer(result.message)
             return

@@ -1,5 +1,10 @@
 import json
 import logging
+import uuid
+
+from core import realtime_limits
+from .commands import failure, submit
+from .writer import Rejected, send_message
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -22,11 +27,10 @@ from cohorts.models import Enrollment, enrollment_active_access_q
 from core.upload_validation import validate_upload
 from courses.models import Lesson
 from .policy import visible_message, visible_messages
-from .protocol import CommandError, decode_object, positive_id, message_text as validate_text
+from .protocol import client_id, parse_command, CommandError, decode_object, positive_id, message_text as validate_text
 from .access import (
     create_user_ai_room,
     get_or_create_ai_draft_room,
-    maybe_name_ai_room_from_first_prompt,
     user_can_access_room,
     user_can_use_lesson_context,
     user_has_active_enrollment,
@@ -68,6 +72,33 @@ def unread_count(room, user, state):
     if state and state.last_read_at:
         messages = messages.filter(created_at__gt=state.last_read_at)
     return messages.count()
+
+
+@login_required
+@require_POST
+def send_room_message(request, room_id):
+    try:
+        wait = realtime_limits.transport_delay(request.user.pk)
+        if wait:
+            raise Rejected("rate_limited", wait)
+        form = request.content_type == "application/x-www-form-urlencoded"
+        raw = json.dumps({"message": request.POST.get("message"),
+                          "client_message_id": request.POST.get("client_message_id")}) if form else request.body
+        command = parse_command(raw)
+        if command["action"] != "message":
+            raise CommandError()
+        result = submit(request.user, room_id, command)
+    except CommandError as exc:
+        return failure(exc)
+    except realtime_limits.Unavailable:
+        return failure(Rejected("temporary_transport_failure", 1000))
+    if form:
+        kind = ChatRoom.objects.get(pk=room_id).room_type
+        if kind == "ai":
+            return redirect("messenger:ai_room", room_id=room_id)
+        url = reverse("messenger:tutor" if kind == "private" else "messenger:group")
+        return redirect(f"{url}?room={room_id}")
+    return JsonResponse({"status": "success", "message": result}, status=200 if result["replayed"] else 201)
 
 
 @login_required
@@ -214,6 +245,11 @@ def _message_payload(message, user, *, run=None, last_user_message_id=None):
     payload = {
         "id": message.id,
         "message_id": message.id,
+        "sequence": message.sequence,
+        "version": message.version,
+        "public_id": str(message.public_id) if message.public_id else None,
+        "client_message_id": message.client_message_id if message.sender_id == getattr(user, "pk", None) else None,
+        "room_id": message.room_id,
         "text": message.display_text,
         "message": message.display_text,
         "sender_id": sender.id if sender else None,
@@ -352,6 +388,7 @@ class _MessengerRoomView(LoginRequiredMixin, TemplateView):
                 # A flag rollback must not retarget an existing V1 room link.
                 context["group_room" if self.active_room == "group" else "tutor_room"] = active_chat_room
         context["active_chat_room"] = active_chat_room
+        context["send_nonce"] = uuid.uuid4()
         context["active_ai_room_id"] = active_chat_room.id if self.active_room == "ai" and active_chat_room else None
         if getattr(self, "frontend_v1_enabled", False):
             # The client loads authoritative recent history after connecting.
@@ -432,6 +469,10 @@ def widget_ai_message(request):
     except CommandError as exc:
         return JsonResponse({"status": "error", "code": exc.code, "message": "Xabarni tekshiring."}, status=400)
 
+    try:
+        nonce = client_id(data.get("client_message_id", str(uuid.uuid4())))
+    except CommandError as exc:
+        return failure(exc)
     room = None
     raw_room_id = data.get("room_id")
     if raw_room_id is not None:
@@ -446,27 +487,40 @@ def widget_ai_message(request):
 
     if raw_room_id is not None and (not room or not user_can_access_room(request.user, room)):
         return JsonResponse({"status": "error", "code": "access_revoked"}, status=404)
-    # Lazy: faqat shu nuqtada (haqiqiy xabar bilan) yangi xona yaratiladi.
-    created_room = False
-    if room is None:
-        room = create_user_ai_room(request.user)
-        created_room = True
-
-    from .signals import suppress_ai_signal
+    from django.contrib.auth import get_user_model
     from .tasks import generate_ai_response
 
-    with suppress_ai_signal():
-        user_message = Message.objects.create(room=room, sender=request.user, text=message_text)
-    maybe_name_ai_room_from_first_prompt(room, message_text)
+    created_room = False
+    try:
+        with transaction.atomic():
+            if room is None:
+                get_user_model().objects.select_for_update().get(pk=request.user.pk)
+                prior = Message.objects.filter(sender=request.user, client_message_id=nonce,
+                                               room__room_type="ai").select_related("room").first()
+                if prior:
+                    room = prior.room
+                else:
+                    room = create_user_ai_room(request.user)
+                    created_room = True
+            saved = send_message(user_id=request.user.pk, room_id=room.pk, nonce=nonce, text=message_text)
+    except CommandError as exc:
+        return failure(exc)
+    user_message = saved.message
     room.refresh_from_db(fields=["name"])
-
-    ai_message_id = generate_ai_response.run(
-        room_id=room.id,
-        student_id=request.user.id,
-        user_question=message_text,
-        user_message_id=user_message.id,
-    )
-    ai_message = Message.objects.filter(id=ai_message_id).first() if ai_message_id else None
+    if saved.replay:
+        ai_message_id = AIResponseRun.objects.filter(user_message=user_message).order_by("-pk").values_list(
+            "ai_message_id", flat=True,
+        ).first()
+    else:
+        ai_message_id = generate_ai_response.run(
+            room_id=room.id, student_id=request.user.id,
+            user_question=message_text, user_message_id=user_message.id,
+        )
+    if not user_can_access_room(request.user, room):
+        return failure(Rejected("access_revoked"))
+    ai_message = visible_messages(room, request.user).filter(
+        pk=ai_message_id, is_deleted=False, is_ai_response=True,
+    ).first() if ai_message_id else None
 
     return JsonResponse(
         {
@@ -717,7 +771,10 @@ def delete_message(request, message_id):
 @login_required
 @require_POST
 def upload_message_attachment(request):
-    room_id = request.POST.get("room_id")
+    try:
+        room_id = positive_id(request.POST.get("room_id"))
+    except CommandError as exc:
+        return failure(exc)
     room = ChatRoom.objects.filter(id=room_id).first()
     if not room or not user_can_access_room(request.user, room):
         return JsonResponse({"status": "error", "message": "Chat xonasi topilmadi"}, status=404)
@@ -732,20 +789,20 @@ def upload_message_attachment(request):
     except ValidationError as exc:
         return JsonResponse({"status": "error", "message": exc.messages[0]}, status=400)
 
-    text = str(request.POST.get("text", "") or "").strip()[:1000]
-    from .signals import suppress_ai_signal
-
-    with suppress_ai_signal():
-        message = Message.objects.create(
-            room=room,
-            sender=request.user,
-            text=text,
-            attachment=upload,
-            attachment_name=upload.name[:255],
-            attachment_content_type=getattr(upload, "content_type", "")[:120],
-            attachment_size=upload.size,
+    text = str(request.POST.get("text", "") or "").strip()
+    try:
+        saved = send_message(
+            user_id=request.user.pk, room_id=room.pk,
+            nonce=request.POST.get("client_message_id", str(uuid.uuid4())), text=text, upload=upload,
         )
-    _broadcast_message_event(message, event_type="message_uploaded", user=request.user)
+    except CommandError as exc:
+        return failure(exc)
+    message = saved.message
+    if saved.replay:
+        return JsonResponse({"status": "success", "replayed": True, "message": _message_payload(message, request.user)})
+    transaction.on_commit(lambda: _broadcast_message_event(
+        message, event_type="message_uploaded", user=request.user,
+    ), robust=True)
 
     # AI xonasiga PDF/rasm yuklansa (yoki izohli fayl kelsa) — AI o'zi javob boshlaydi.
     upload_name = (upload.name or "").lower()
@@ -770,20 +827,8 @@ def upload_message_attachment(request):
                 user_question=question,
                 user_message_id=message.id,
             )
-        except Exception as exc:  # Celery yo'q bo'lsa lokal thread fallback (signal bilan bir xil)
-            logger.warning("Celery dispatch error on upload, falling back to thread: %s", exc)
-            import threading
-
-            threading.Thread(
-                target=generate_ai_response.run,
-                kwargs={
-                    "room_id": room.id,
-                    "student_id": request.user.id,
-                    "user_question": question,
-                    "user_message_id": message.id,
-                },
-                daemon=True,
-            ).start()
+        except Exception:
+            logger.warning("messenger.attachment_dispatch_failed")
 
     return JsonResponse({"status": "success", "message": _message_payload(message, request.user)})
 

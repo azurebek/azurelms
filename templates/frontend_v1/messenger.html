@@ -80,5 +80,6 @@
   </form>
 </dialog>
 {% block chat_dialogs %}{% endblock %}
+{% include "messenger/send_form.html" %}
 <noscript><p class="c-alert">Jonli suhbat uchun JavaScript kerak. <a href="{% url 'dashboard' %}">Bosh sahifaga qaytish</a></p></noscript>
 {% endblock %}

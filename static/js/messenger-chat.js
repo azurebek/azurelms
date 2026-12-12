@@ -957,6 +957,7 @@
     const form = new FormData();
     form.append('room_id', roomId);
     form.append('file', file);
+    form.append('client_message_id', (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')));
     const caption = input.value.trim();
     if (caption) form.append('text', caption);
 
