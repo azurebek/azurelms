@@ -16,6 +16,13 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.0a2 Messenger buyruqlarini tekshirish
+
+- `codex/msg10a2-commands`, kod `708b6b5`. #257 uchala CI tekshiruvidan so‘ng `25c7423` bilan qo‘shildi.
+- Legacy va V1 matn, ID, kontekst va amal tekshiriladi. Binary, noma’lum maydonlar, 4000 belgidan katta matn rad etiladi. V2 formati tekshiriladi, public room va receipt yozuvchisi ulanmaguncha socketda qabul qilinmaydi.
+- ASGI va Caddy Messenger POST hajmini cheklaydi. Faqat aniq fayl yuklash yo‘li alohida. Tashqi proksi hali ishga tushirilmagan. Migratsiya yo‘q.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 370 tadan 363 o‘tdi, 7 skip. Global HTTP sinovi qo‘shilgach `manage.py test messenger.test_protocol --noinput` 7/7. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+
 ## 2026-12-12 [Codex] — MSG1.0a1 WebSocket kirish nazorati
 
 - `codex/msg10a1-origin`, kod `b65a47f`. Barcha socketlarda cookie tekshiruvidan avval aniq Origin talab qilinadi. Lokal LAN va ngrok uchun mobile QA yo‘riqnomasi yangilandi.

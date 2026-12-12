@@ -1,4 +1,5 @@
 import json
+import logging
 import re
 import asyncio
 import uuid
@@ -11,6 +12,9 @@ from courses.models import Lesson
 from .access import maybe_name_ai_room_from_first_prompt, user_can_access_room, user_can_use_lesson_context
 from .models import AIResponseRun, ChatRoom, ChatRoomUserState, Message
 
+from .protocol import CommandError, parse_command, positive_id
+
+logger = logging.getLogger("messenger.protocol")
 User = get_user_model()
 
 class ChatConsumer(AsyncWebsocketConsumer):
@@ -19,7 +23,11 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     async def connect(self):
         self.user = self.scope.get('user')
-        self.room_id = self.scope['url_route']['kwargs']['room_id']
+        try:
+            self.room_id = positive_id(self.scope['url_route']['kwargs']['room_id'])
+        except CommandError:
+            await self.close(code=4403)
+            return
         self.room_group_name = f'chat_{self.room_id}'
         self.background_tasks = set()
 
@@ -49,21 +57,26 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 self.channel_name
             )
 
-    # Socketdan xabar qabul qilish
-    async def receive(self, text_data):
-        # Ruxsat faqat `connect()` da tekshirilganida ochiq socket obuna
-        # tugagandan yoki hisob bloklangandan keyin ham ishlayverardi (A0b).
-        if not await self.is_authorized():
-            await self.send(text_data=json.dumps({
-                "type": "access_revoked",
-                "message": "Bu suhbatga kirish huquqingiz yakunlandi.",
-            }))
-            await self.close(code=self.ACCESS_REVOKED_CLOSE_CODE)
+    async def command_error(self, code):
+        logger.warning("messenger.command_denied %s", code)
+        await self.send(text_data=json.dumps({"event_type": "error", "code": code}))
+
+    async def receive(self, text_data=None, bytes_data=None):
+        try:
+            if bytes_data is not None:
+                raise CommandError()
+            data = parse_command(text_data)
+            # Enable v2 dispatch with the public room UUID + durable receipt writer.
+            if data.get("v") == 2:
+                raise CommandError("unsupported_version")
+        except CommandError as exc:
+            await self.command_error(exc.code)
             return
 
-        try:
-            data = json.loads(text_data)
-        except json.JSONDecodeError:
+        if not await self.authorize_delivery():
+            return
+        if data["action"] == "ping":
+            await self.send(text_data=json.dumps({"event_type": "pong"}))
             return
         action = data.get("action")
         message = data.get('message')
@@ -98,26 +111,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     requested_skill_slug=retry_payload["requested_skill_slug"],
                 )
             )
-            return
-
-        try:
-            context_lesson_id = int(context_lesson_id) if context_lesson_id is not None else None
-        except (TypeError, ValueError):
-            context_lesson_id = None
-
-        if not isinstance(client_message_id, str):
-            client_message_id = None
-        elif client_message_id:
-            client_message_id = client_message_id.strip()[:80] or None
-
-        if not isinstance(requested_skill_slug, str):
-            requested_skill_slug = None
-        else:
-            requested_skill_slug = requested_skill_slug.strip()[:80] or None
-            if requested_skill_slug == "auto":
-                requested_skill_slug = None
-
-        if not isinstance(message, str) or not message.strip():
             return
 
         # Bazaga saqlash
@@ -294,8 +287,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
             )
             maybe_name_ai_room_from_first_prompt(room, text)
             return msg
-        except Exception as e:
-            print(f"WebSocket saqlashda xatolik: {e}")
+        except Exception:
+            logger.error("messenger.write_failed")
             return None
 
     @database_sync_to_async

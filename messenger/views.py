@@ -21,6 +21,7 @@ from ai.skills.registry import SkillRegistry
 from cohorts.models import Enrollment, enrollment_active_access_q
 from core.upload_validation import validate_upload
 from courses.models import Lesson
+from .protocol import CommandError, decode_object, message_text as validate_text
 from .access import (
     create_user_ai_room,
     get_or_create_ai_draft_room,
@@ -442,13 +443,10 @@ def widget_ai_message(request):
     keyingi xabarlar o'sha `room_id` bilan kelib bitta suhbatda davom etadi.
     """
     try:
-        data = json.loads(request.body)
-    except (json.JSONDecodeError, TypeError):
-        return JsonResponse({"status": "error", "message": "Invalid JSON"}, status=400)
-
-    message_text = str(data.get("message", "") or "").strip()
-    if not message_text:
-        return JsonResponse({"status": "error", "message": "Bo'sh xabar yuborib bo'lmaydi."}, status=400)
+        data = decode_object(request.body)
+        message_text = validate_text(data.get("message"))
+    except CommandError as exc:
+        return JsonResponse({"status": "error", "code": exc.code, "message": "Xabarni tekshiring."}, status=400)
 
     room = None
     raw_room_id = data.get("room_id")
@@ -697,18 +695,13 @@ def edit_message(request, message_id):
         return JsonResponse({"status": "error", "message": "Bu xabarni tahrirlab bo'lmaydi"}, status=403)
 
     try:
-        data = json.loads(request.body or "{}")
-    except json.JSONDecodeError:
-        data = {}
-    if not isinstance(data, dict):
-        return JsonResponse({"status": "error", "message": "Noto‘g‘ri xabar"}, status=400)
+        data = decode_object(request.body)
+        text = validate_text(data.get("text"))
+    except CommandError as exc:
+        return JsonResponse({"status": "error", "code": exc.code, "message": "Xabarni tekshiring."}, status=400)
     if _stale_message(data, message):
         return JsonResponse({"status": "error", "message": "Xabar o‘zgargan. Tarixni yangilab qayta oching."}, status=409)
-    text = str(data.get("text", "") or "").strip()
-    if not text:
-        return JsonResponse({"status": "error", "message": "Xabar matni bo'sh bo'lmasin"}, status=400)
-
-    message.text = text[:4000]
+    message.text = text
     message.edited_at = timezone.now()
     message.save(update_fields=["text", "edited_at"])
     transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_edited", user=request.user))
@@ -726,8 +719,8 @@ def delete_message(request, message_id):
         return JsonResponse({"status": "error", "message": "Bu xabarni o'chirib bo'lmaydi"}, status=403)
 
     try:
-        data = json.loads(request.body or "{}") if request.content_type == "application/json" else {}
-    except json.JSONDecodeError:
+        data = decode_object(request.body or "{}") if request.content_type == "application/json" else {}
+    except CommandError:
         data = None
     if not isinstance(data, dict):
         return JsonResponse({"status": "error", "message": "Noto‘g‘ri xabar"}, status=400)
@@ -826,7 +819,7 @@ def submit_ai_feedback(request, message_id):
         if not user_can_access_room(request.user, msg.room):
             return JsonResponse({'status': 'error', 'message': 'Forbidden'}, status=403)
 
-        data = json.loads(request.body)
+        data = decode_object(request.body)
         rating = data.get('rating')
         comment = str(data.get('comment', '') or '').strip()
 
@@ -860,7 +853,8 @@ def submit_ai_feedback(request, message_id):
         )
     except Message.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'Message not found'}, status=404)
-    except json.JSONDecodeError:
+    except CommandError:
         return JsonResponse({'status': 'error', 'message': 'Invalid JSON'}, status=400)
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+    except Exception:
+        logger.error("messenger.feedback_failed")
+        return JsonResponse({'status': 'error', 'message': 'Amal bajarilmadi.'}, status=500)

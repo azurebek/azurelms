@@ -56,7 +56,7 @@ class SocketAccessRecheckTests(TransactionTestCase):
 
     async def _send(self, communicator, text="salom"):
         await communicator.send_to(text_data=json.dumps({
-            "action": "message", "message": text,
+            "action": "message", "message": text, "client_message_id": "test-1",
         }))
 
     # --- testlar -----------------------------------------------------------
