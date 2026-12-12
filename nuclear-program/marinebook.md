@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-12 [Codex] — MSG1.2b Xabarni bir marta yozish va tasdiqni tiklash
+
+- `f5ad232` WebSocket, HTTP, oddiy forma, fayl, Telegram, AI javobi va onboarding xabarlarini `messenger/writer.py` orqali yozadi. Xabar, xona tartibi, amal tasdig‘i va yetkazish yozuvi bitta tranzaksiyada. Qayta yuborish asl natijani qaytaradi. Band identifikatorni boshqa mazmunga ishlatib bo‘lmaydi.
+- `manage.py check --fail-level WARNING`, `manage.py makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198 ta). `manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests core.test_worker_heartbeat core.test_seed_demo courses.test_public_offer --noinput` (596 ta, 10 tasi o‘tkazildi). `AZURELMS_TEST_FILE_DB=1 manage.py test messenger.test_writer.ConcurrentWriterTests --noinput` (2 ta). Tartib va vidjetning yakuniy tuzatishidan so‘ng `manage.py test messenger.test_writer messenger.test_message_transport messenger.tests.WidgetAiMessageTests bot.tests.WorkspaceServiceTests --noinput` (25 ta, 2 tasi o‘tkazildi).
+- Mahalliy SQLite xotira nusxasida 31 xabarning oldingi maydonlari saqlandi. Sakkiz xona va 30 xabar tartiblandi. Uch xona egasi va kursi uchun tasdiq talab etiladi. Ikki marta bajarilgan sinovda bir xil natija olindi.
+
 ## 2026-12-12 [Codex] — MSG1.2a Kursga tegishli suhbatlar va maxfiylik
 
 - `80f76eb` PostgreSQL qayta tekshiruvida qolgan ikki demo sinovi uchun qulfni faqat xona qatoriga chekladi. Mahalliy `manage.py test core.test_seed_demo --noinput` (9/9).
