@@ -22,6 +22,7 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 - Dastlab runserver 1 MiB oldi. O‘zgarishdan keyin lokal Daphne runserver sinovida alohida ASGI hisoblagichi 65 536 baytni qabul qildi. 65 537 baytli bitta va ikki qismli xabar unga yetmadi, klientda 1006 kuzatildi. Staging va platforma jarayoni tekshirilmagan, deploy yo‘riqnomasida ochiq.
 - Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 364 tadan 357 o‘tdi, 7 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198.
 - Migratsiya yo‘q. Xatoda faqat aniq origin ro‘yxati tiklanadi.
+- PR #257 tekshiruvining birinchi urinishida Django 6.0.8 uchun 9 ta yangi advisory chiqdi. CI hisobotidagi 6.0.11 patchiga o‘tildi. Istisno qo‘shilmadi. Shu versiyada pip check va yuqoridagi tekshiruvlar qayta o‘tdi.
 
 ## 2026-12-11 [Codex] — B3.1 AI limitlari, tarif va bonus auditi
 
