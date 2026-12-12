@@ -464,7 +464,8 @@ def _active_course_ids_for_user(user):
     if not user:
         return []
     if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
-        return None
+        from core.access import teacher_course_queryset
+        return list(teacher_course_queryset(user).values_list("pk", flat=True))
     return list(
         Enrollment.objects.filter(enrollment_active_access_q(), student=user)
         .values_list("cohort__course_id", flat=True)

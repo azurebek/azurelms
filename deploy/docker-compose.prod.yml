@@ -20,6 +20,8 @@ x-app: &app
   build:
     context: ..
     dockerfile: Dockerfile
+    args:
+      SOURCE_VERSION: ${SOURCE_VERSION:-}
   image: azurelms:latest
   # `.env` ataylab shu nom bilan: docker compose faqat shu fayldan
   # `${...}` interpolyatsiyasini o'qiydi. `env_file:` esa uni konteyner

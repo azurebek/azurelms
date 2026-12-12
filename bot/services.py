@@ -1263,26 +1263,8 @@ def student_payment_overview(user):
 
 
 def get_or_create_telegram_ai_room(user):
-    """Har userga bitta doimiy 'Telegram AI suhbati' xonasi.
-
-    Nomi qat'iy — saytdagi AI suhbatlaridan ajralib turadi va lookup barqaror.
-    """
-    from messenger.models import ChatRoom
-
-    room = (
-        ChatRoom.objects.filter(
-            room_type="ai", participants=user, name=TELEGRAM_AI_ROOM_NAME
-        )
-        .order_by("id")
-        .first()
-    )
-    if room is None:
-        from messenger.access import create_user_ai_room
-
-        room = create_user_ai_room(user)
-        room.name = TELEGRAM_AI_ROOM_NAME
-        room.save(update_fields=["name"])
-    return room
+    from messenger.policy import private_topic
+    return private_topic(user, TELEGRAM_AI_ROOM_NAME, source="telegram")
 
 
 def telegram_ai_reply(user, text):

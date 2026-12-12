@@ -482,3 +482,24 @@ qoladi (`05-launch-ops.md` §9 "Production GO qo'shimcha checklist"):
 
 Ularning holati `nuclear-program/launch-plan/03-mahsulot-backlog.md` da
 yuritiladi — hujjatdagi status kod holatidan oldinga chiqmasin.
+
+## Messenger a’zoligi va xizmat versiyasi
+
+Docker image yig‘ishda va ishga tushirishda `SOURCE_VERSION` bir xil to‘liq
+Git SHA bo‘lishi kerak. Image ichidagi `AZURELMS_IMAGE_REVISION` qiymatini
+muhitdan almashtirmang. Yangi konteynerlar `messenger.runtime` orqali bazani
+va `deploy/messenger-runtime-epochs.json`ni tekshiradi. Har nusxa alohida 90
+soniyalik yozuv oladi va uni 25 soniyada yangilaydi. Migratsiya va statik
+fayllarni yig‘ish eski sxemada ham ishga tushadi. Migratsiyadan keyin
+`python manage.py check_messenger_epoch` bilan moslikni tekshiring.
+
+Eski yozuvchilarni to‘xtatib, zaxira nusxasida
+`nuclear-program/frontend-v1/MESSENGER-01-INTEGRITY.md` tartibini bajaring.
+Xonalar va farqlar tekshirilgach `python manage.py sync_messenger_access`
+bilan o‘quvchilar sonini solishtiring. `--apply` kurs va guruh bo‘yicha
+joriy a’zolikni tiklaydi, har kursga alohida ustoz chatini tayyorlaydi.
+Keyin shu buyruqni `--courses --apply` bilan bajarib, o‘quvchisi yo‘q
+guruhlardagi ustozlarni ham yangilang.
+`more` rost bo‘lsa hisobotdagi `after` bilan keyingi bo‘lakni oling.
+Tasdiqlanmagan eski suhbatlar yangi ustozga bog‘lanmaydi. Eski xonani
+qo‘lda aniqlashga to‘g‘ri kelsa xabarlarini saqlang.

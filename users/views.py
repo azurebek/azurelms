@@ -210,8 +210,8 @@ class StartSmartOnboardingView(LoginRequiredMixin, View):
         if existing:
             return redirect('messenger:ai_room', room_id=existing.chat_room_id)
 
-        room = ChatRoom.objects.create(room_type='ai', name='Azure AI Onboarding')
-        room.participants.add(request.user)
+        from messenger.policy import private_topic
+        room = private_topic(request.user, 'Azure AI Onboarding')
 
         SmartFormSession.objects.create(
             chat_room=room,

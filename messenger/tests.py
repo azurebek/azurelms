@@ -997,7 +997,7 @@ class GenerateAiResponseTaskTests(TestCase):
         self.assertEqual(run.skill_slug, "grammar_corrector")
         self.assertEqual(run.metadata["requested_skill"], "grammar_corrector")
 
-    @patch("messenger.tasks.logger.exception")
+    @patch("messenger.tasks.logger.error")
     @patch("messenger.tasks.Message.objects.create", side_effect=RuntimeError("db write failed"))
     @patch("messenger.tasks.AIEngine.generate_reply")
     def test_generate_ai_response_records_failed_run_when_message_create_fails(
@@ -1020,7 +1020,7 @@ class GenerateAiResponseTaskTests(TestCase):
         self.assertIsNone(result)
         run = AIResponseRun.objects.get(room=room, student=self.student)
         self.assertEqual(run.status, AIResponseRun.STATUS_FAILED)
-        self.assertIn("db write failed", run.error_message)
+        self.assertEqual(run.error_message, "ai_processing_failed")
         self.assertGreaterEqual(run.duration_ms, 0)
         mocked_logger_exception.assert_called()
 
@@ -1766,7 +1766,7 @@ class AIFeedbackApiTests(TestCase):
         Enrollment.objects.create(student=self.peer, cohort=self.cohort, status="active")
 
         self.room = ChatRoom.objects.create(room_type="ai", name=f"Azure AI - {self.student.username}")
-        self.room.participants.add(self.student, self.peer)
+        self.room.participants.add(self.student)
         self.ai_message = Message.objects.create(
             room=self.room,
             text="Bu AI javobi.",
@@ -1792,7 +1792,20 @@ class AIFeedbackApiTests(TestCase):
         feedback = AIFeedback.objects.get(message=self.ai_message, student=self.student)
         self.assertEqual(feedback.comment, "Grammar xatosi bor")
 
+    def test_shared_ai_room_rejects_history_and_feedback(self):
+        self.room.participants.add(self.peer)
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(reverse("messenger:get_room_messages", args=[self.room.pk])).status_code, 403)
+        result = self.client.post(reverse("messenger:submit_ai_feedback", args=[self.ai_message.pk]),
+                                  {"rating": 1}, content_type="application/json")
+        self.assertEqual(result.status_code, 403)
+        self.assertFalse(AIFeedback.objects.filter(message=self.ai_message).exists())
+
     def test_submit_ai_feedback_keeps_rows_separate_per_student(self):
+        # A historical group response has two legitimate readers.
+        self.ai_message = Message.objects.create(
+            room=ChatRoom.objects.get(cohort=self.cohort), text="Old group answer", is_ai_response=True,
+        )
         self.client.force_login(self.student)
         self.client.post(
             reverse("messenger:submit_ai_feedback", args=[self.ai_message.id]),
@@ -2184,7 +2197,7 @@ class WidgetAiMessageTests(TestCase):
 
     @patch("ai.rag.context.retrieve_relevant_chunks", return_value=[])
     @patch("ai.providers.gemini.genai.Client")
-    def test_foreign_room_id_falls_back_to_new_room(self, mocked_client, _chunks):
+    def test_foreign_room_id_never_retargets_message(self, mocked_client, _chunks):
         mocked_client.return_value.models.generate_content.return_value = SimpleNamespace(
             text="Javob", candidates=[]
         )
@@ -2200,9 +2213,9 @@ class WidgetAiMessageTests(TestCase):
             content_type="application/json",
         ).json()
 
-        # Begona xonaga yozib bo'lmaydi → yangi xona yaratiladi
-        self.assertNotEqual(response["room_id"], foreign_room.id)
-        self.assertTrue(response["created_room"])
+        self.assertEqual(response["code"], "access_revoked")
+        self.assertEqual(self._ai_room_count(), 0)
+        mocked_client.assert_not_called()
         self.assertEqual(foreign_room.messages.count(), 0)
 
     def test_widget_requires_login(self):
