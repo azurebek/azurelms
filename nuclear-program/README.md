@@ -12,6 +12,12 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 
 ## Hozir qayerdamiz?
 
+**2026-12-13 — DESIGN-02 integratsiyasi.** Owner barcha ishlarni bitta `main`ga yig‘ishni so‘radi.
+[PR #254](https://github.com/azurebek/azurelms/pull/254) S1–S9 va K1–K22 ishlarini messenger, imtihon
+muharriri, aloqa va to‘lov sozlamalari, bosh sahifa matni va media muharrirlari bilan birlashtiradi.
+Lokal bazada `platform_calm_v1` va sahifalarning V1 flaglari yoqilgan. Boshqa muhitlar uchun uni yoqish
+alohida qaror. Haqiqiy Telegram qurilmasidagi ko‘rik ochiq.
+
 | Qism | Tasdiqlangan holat | Tafsilot |
 |---|---|---|
 | Asosiy platforma | Django LMS: kurs/dars, topshiriq/test/imtihon, o‘qituvchi tekshiruvi, guruh/to‘lov, kutubxona, Classbook, messenger, Telegram va AI qatlamlari kodda mavjud. Har birining ishlashi ruxsat, sozlama va muhitga bog‘liq. | [Arxitektura va kod xaritasi](project-context.md) |

@@ -16,6 +16,19 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — DESIGN-02 va joriy funksiyalar
+
+- Owner so‘roviga ko‘ra `9499460` dizaynning `15dc457` holatini `main`dagi `82b3244` bilan birlashtirdi.
+  Messengerda yuborish va o‘qilganlik, imtihonda savol navigatsiyasi va nashr, bosh sahifada matn va
+  media, AI limitlarida tasdiqlash hamda xizmatlar holatida yo‘riqnoma yangi interfeysga ulandi.
+- `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`
+  va `git diff --check origin/main` toza. `node --test --test-reporter=dot tests/frontend_v1/*.test.mjs`
+  247 ta testdan o‘tdi. [PR #254](https://github.com/azurebek/azurelms/pull/254) dagi Django kesimida
+  311 sinovdan 303 tasi o‘tdi, 8 tasi o‘tkazib yuborildi.
+- Edge’da 15 sahifa 1280, 390 va 320 px kenglikda tekshirildi. Jami 45 holatda CALM yuklandi va
+  gorizontal toshish kuzatilmadi. Lokal baza nusxasi tekshirildi, so‘ng `courses.0028–0030` qo‘llandi.
+  Telegram ichida haqiqiy qurilma ko‘rigi va production uchun yoqish alohida qoladi.
+
 ## 2026-12-13 [Codex] — Forma maydonlari va tugmalar
 
 - `5cb9073` aloqa va to‘lov formasini bo‘limlarga ajratdi, bosh sahifa matni va media muharrirlarini mavjud forma komponentlariga uladi. Maxsus uslubi bor elementlar o‘z dizaynini saqlaydi. Boshqa maydonlar, tanlovlar va oddiy tugmalarga umumiy uslub beriladi.

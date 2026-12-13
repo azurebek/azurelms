@@ -1,5 +1,10 @@
 # DESIGN-02 — "sokin" dizayn tizimini production'ga ko'chirish rejasi
 
+**2026-12-13 — owner qarori.** Yangi dizayn va keyingi funksiyalar [PR #254](https://github.com/azurebek/azurelms/pull/254)
+orqali birga `main`ga kiritiladi. Bu qaror §6 dagi merge muddatini yangilaydi.
+S9 haqiqiy qurilma ko‘rigi va S10 production uchun yoqish alohida qoladi.
+Lokal ko‘rikda `platform_calm_v1` va tegishli V1 flaglari yoqilgan.
+
 **Holat — 2026-11-12: S1–S7 owner qabulida; S8 Ochiq sayt va kirish kod/test/brauzerda tayyor, owner ko‘rigi kutilmoqda.**
 Owner qarori 2026-11-07: owner bilan qurilgan eskizdagi dizayn tizimi AzureLMS'ning **yangi dizayn tizimi**
 bo'ladi — tokenlar, shrift, o'lchamlar, chegaralar, komponentlar, sahifa turlari va ochiq sayt ham. Bu
