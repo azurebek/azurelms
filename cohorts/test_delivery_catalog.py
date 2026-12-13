@@ -22,7 +22,7 @@ from cohorts.test_single_pending_receipt import build_receipt_file
 from cohorts.transition_service import EnrollmentTransitionError, transfer_enrollment_to_cohort
 from core.entitlements import BASELINE, plan_entitlements
 from core.qa_support import skip_unless_file_backed_db
-from courses.models import Course
+from courses.models import CohortLessonRelease, Course, Lesson, Module
 from subscriptions.models import Plan
 from subscriptions.promo_service import create_checkout_receipt_with_promo
 from users.models import CustomUser, Notification
@@ -157,6 +157,47 @@ class DeliveryTests(DeliveryFixture, TestCase):
         self.assertIsNone(second.enrollment.plan_id)
         self.assertEqual(occupied_seats(self.cohort), 1)
         self.assertEqual(Notification.objects.filter(title="To'lov tasdiqlandi ✅").count(), 1)
+
+    def test_approval_rechecks_admission_then_opens_course_once(self):
+        receipt = self.receipt()
+        module = Module.objects.create(course=self.course, title="Birinchi modul", order=1)
+        lesson = Lesson.objects.create(module=module, title="Birinchi dars", order=1)
+        CohortLessonRelease.objects.create(cohort=self.cohort, lesson=lesson)
+        study_url = reverse("course_study", args=[self.course.pk])
+        lesson_url = reverse("lesson_detail", args=[self.course.pk, lesson.pk])
+        self.client.force_login(self.student)
+        self.assertRedirects(self.client.get(study_url), reverse("course_detail", args=[self.course.pk]),
+                             fetch_redirect_response=False)
+
+        self.cohort.is_active = False
+        self.cohort.save(update_fields=["is_active"])
+        self.assertEqual(verify_receipt(receipt.pk, self.owner).code, "cohort_closed")
+        receipt.refresh_from_db()
+        self.assertFalse(receipt.is_verified)
+        self.assertFalse(receipt.enrollment.has_active_access())
+        self.assertFalse(Notification.objects.filter(recipient=self.student).exists())
+
+        self.cohort.is_active = True
+        self.cohort.save(update_fields=["is_active"])
+        self.assertEqual(verify_receipt(receipt.pk, self.owner).code, "verified")
+        self.assertEqual(verify_receipt(receipt.pk, self.owner).code, "already")
+        receipt.refresh_from_db()
+        self.assertTrue(receipt.enrollment.has_active_access())
+        self.assertRedirects(self.client.get(study_url), f"{lesson_url}?cohort={self.cohort.pk}",
+                             fetch_redirect_response=False)
+        self.assertEqual(self.client.get(lesson_url, {"cohort": self.cohort.pk}).status_code, 200)
+        self.assertEqual(Notification.objects.filter(recipient=self.student, title="To'lov tasdiqlandi ✅").count(), 1)
+
+    def test_pending_receipt_does_not_reactivate_a_frozen_membership(self):
+        receipt = self.receipt()
+        enrollment = receipt.enrollment
+        enrollment.status = Enrollment.STATUS_FROZEN
+        enrollment.save(update_fields=["status"])
+        self.assertEqual(verify_receipt(receipt.pk, self.owner).code, "enrollment_frozen")
+        receipt.refresh_from_db()
+        self.assertFalse(receipt.is_verified)
+        self.assertEqual(receipt.enrollment.status, Enrollment.STATUS_FROZEN)
+        self.assertEqual(occupied_seats(self.cohort), 0)
         self.assertTrue(SystemAuditEvent.objects.filter(action="receipt.verify", outcome="denied").exists())
 
     def test_full_cohort_rejects_new_web_bot_and_model_admissions_but_allows_renewal(self):

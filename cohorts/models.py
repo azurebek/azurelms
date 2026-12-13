@@ -593,7 +593,7 @@ class PaymentReceipt(models.Model):
         with transaction.atomic():
             # Barcha checkout/decision yozuvlarida bir xil lock tartibi:
             # course -> cohort -> enrollment -> receipt. SQLite IMMEDIATE / PG row lock.
-            from .delivery_service import lock_enrollment, validate_plan_cohort, validate_seat
+            from .delivery_service import lock_enrollment, validate_admission, validate_plan_cohort, validate_seat
             enrollment = lock_enrollment(self.enrollment_id)
             old = None
             if not self._state.adding:
@@ -627,6 +627,7 @@ class PaymentReceipt(models.Model):
             writes_verification = kwargs.get("update_fields") is None or "is_verified" in kwargs["update_fields"]
             newly_verified = writes_verification and self.is_verified and (old is None or not old.is_verified)
             if newly_verified and self.kind == self.KIND_PERIOD:
+                validate_admission(enrollment)
                 validate_plan_cohort(plan=self.plan, cohort=enrollment.cohort)
                 validate_seat(cohort=enrollment.cohort, enrollment=enrollment)
             super().save(*args, **kwargs)
