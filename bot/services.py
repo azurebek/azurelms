@@ -608,9 +608,13 @@ def get_session_checkin_count(session_id):
     return TelegramLessonCheckIn.objects.filter(session_id=session_id).count()
 
 
+@transaction.atomic
 def register_checkin(*, session_id, telegram_user_id, telegram_username=""):
+    cohort_id = TelegramLessonSession.objects.filter(pk=session_id).values_list("cohort_id", flat=True).first()
+    if cohort_id is not None:
+        Cohort.objects.select_for_update().filter(pk=cohort_id).exists()
     session = (
-        TelegramLessonSession.objects.select_related("cohort", "lesson")
+        TelegramLessonSession.objects.select_for_update(of=("self",)).select_related("cohort", "lesson")
         .filter(id=session_id)
         .first()
     )
@@ -719,7 +723,7 @@ def close_lesson_session(*, chat_id, actor_telegram_id):
     # outboxga qo'yadi va qolgan domen amallarini bajaradi.
     from classbook.models import LessonPlaybook
 
-    if session.classbook_activities.exists() or LessonPlaybook.objects.filter(
+    if session.classbook_start is not None or session.classbook_activities.exists() or LessonPlaybook.objects.filter(
         cohort=session.cohort,
         lesson=session.lesson,
         status=LessonPlaybook.STATUS_READY,

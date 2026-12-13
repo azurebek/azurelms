@@ -1,4 +1,5 @@
 from django.contrib import admin
+from core.admin_policy import ReadOnlyAdminMixin
 
 from .models import (
     ActivityRun,
@@ -33,14 +34,14 @@ class LessonPlaybookAdmin(admin.ModelAdmin):
 
 
 @admin.register(ActivityRun)
-class ActivityRunAdmin(admin.ModelAdmin):
+class ActivityRunAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("session", "order", "exercise", "status", "opened_at", "closed_at")
     list_filter = ("status",)
     raw_id_fields = ("session", "exercise", "playbook_step", "opened_by")
 
 
 @admin.register(StudentResponse)
-class StudentResponseAdmin(admin.ModelAdmin):
+class StudentResponseAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("activity", "enrollment", "score", "max_score", "is_correct", "response_ms", "submitted_at")
     list_filter = ("is_correct", "submitted_at")
     raw_id_fields = ("activity", "enrollment")
@@ -48,7 +49,7 @@ class StudentResponseAdmin(admin.ModelAdmin):
 
 
 @admin.register(TelegramGroupDelivery)
-class TelegramGroupDeliveryAdmin(admin.ModelAdmin):
+class TelegramGroupDeliveryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("external_key", "chat_id", "kind", "status", "attempts", "created_at", "sent_at")
     list_filter = ("kind", "status")
     search_fields = ("external_key", "text")

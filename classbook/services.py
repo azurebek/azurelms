@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from bot.models import TelegramLessonCheckIn, TelegramLessonSession
@@ -153,13 +153,31 @@ def _attendance_open_text(session):
     )
 
 
-def _material_text(session, playbook):
+def _material_text(session, settings):
     lines = [f"📚 <b>{_escape_for_telegram(session.lesson.title, 500)}</b>"]
-    if playbook.opening_message:
-        lines.extend(["", _escape_for_telegram(playbook.opening_message, 1400)])
-    if playbook.materials_message:
-        lines.extend(["", "<b>Bugungi materiallar</b>", _escape_for_telegram(playbook.materials_message, 1400)])
+    if settings["opening_message"]:
+        lines.extend(["", _escape_for_telegram(settings["opening_message"], 1400)])
+    if settings["materials_message"]:
+        lines.extend(["", "<b>Bugungi materiallar</b>", _escape_for_telegram(settings["materials_message"], 1400)])
     return "\n".join(lines)
+
+
+PLAYBOOK_SESSION_FIELDS = (
+    "opening_message", "materials_message", "homework_message", "auto_release_lesson", "announce_names",
+)
+
+
+def _playbook_settings(playbook):
+    return {field: getattr(playbook, field) for field in PLAYBOOK_SESSION_FIELDS} if playbook else {}
+
+
+def _queue_materials(session, settings):
+    if settings.get("opening_message") or settings.get("materials_message"):
+        queue_group_delivery(
+            session=session,
+            external_key=f"classbook-session-{session.id}-materials",
+            text=_material_text(session, settings),
+        )
 
 
 def _ensure_activity_runs(session, playbook):
@@ -182,7 +200,7 @@ def _ensure_activity_runs(session, playbook):
 
 @transaction.atomic
 def start_class_session(*, actor, cohort, lesson, require_telegram=True, queue_attendance=True):
-    cohort = type(cohort).objects.select_for_update().select_related("course").get(pk=cohort.pk)
+    cohort = type(cohort).objects.select_for_update(of=("self",)).select_related("course").get(pk=cohort.pk)
     if not can_manage_cohort(actor, cohort):
         return ServiceResult(False, "permission_denied", "Bu guruh darsini boshlash huquqi sizda yo'q.")
     if lesson.module.course_id != cohort.course_id:
@@ -190,26 +208,31 @@ def start_class_session(*, actor, cohort, lesson, require_telegram=True, queue_a
     if require_telegram and not cohort.telegram_chat_id:
         return ServiceResult(False, "telegram_missing", "Avval cohortni Telegram guruhiga bog'lang.")
 
-    playbook = LessonPlaybook.objects.filter(cohort=cohort, lesson=lesson).first()
-    if not playbook:
-        return ServiceResult(False, "playbook_missing", "Bu dars uchun Classbook playbook tayyorlanmagan.")
-    if playbook.status != LessonPlaybook.STATUS_READY:
-        return ServiceResult(False, "playbook_not_ready", "Playbook hali `Darsga tayyor` holatida emas.")
-
     existing = (
         TelegramLessonSession.objects.select_related("cohort", "lesson")
         .filter(cohort=cohort, status=TelegramLessonSession.STATUS_OPEN)
         .first()
     )
+    if existing and existing.lesson_id != lesson.id:
+        return ServiceResult(
+            False, "another_lesson_open", f"Avval ochiq {existing.lesson.title} darsini yakunlang.",
+            session=existing,
+        )
+
+    if existing and existing.classbook_start is not None:
+        settings = existing.classbook_start["settings"]
+    else:
+        playbook = LessonPlaybook.objects.select_for_update().filter(cohort=cohort, lesson=lesson).first()
+        if not playbook:
+            return ServiceResult(False, "playbook_missing", "Bu dars uchun Classbook playbook tayyorlanmagan.")
+        if playbook.status != LessonPlaybook.STATUS_READY:
+            return ServiceResult(False, "playbook_not_ready", "Playbook hali `Darsga tayyor` holatida emas.")
+        settings = _playbook_settings(playbook)
+        if existing:
+            # Keep the pre-snapshot contract for sessions already open during migration.
+            _ensure_activity_runs(existing, playbook)
+
     if existing:
-        if existing.lesson_id != lesson.id:
-            return ServiceResult(
-                False,
-                "another_lesson_open",
-                f"Avval ochiq {existing.lesson.title} darsini yakunlang.",
-                session=existing,
-            )
-        _ensure_activity_runs(existing, playbook)
         if queue_attendance and not existing.attendance_message_id:
             queue_group_delivery(
                 session=existing,
@@ -217,12 +240,7 @@ def start_class_session(*, actor, cohort, lesson, require_telegram=True, queue_a
                 text=_attendance_open_text(existing),
                 kind=TelegramGroupDelivery.KIND_ATTENDANCE,
             )
-        if playbook.opening_message or playbook.materials_message:
-            queue_group_delivery(
-                session=existing,
-                external_key=f"classbook-session-{existing.id}-materials",
-                text=_material_text(existing, playbook),
-            )
+        _queue_materials(existing, settings)
         return ServiceResult(True, "already_open", "Ochiq dars Classbook'da davom ettirildi.", session=existing)
 
     try:
@@ -237,12 +255,21 @@ def start_class_session(*, actor, cohort, lesson, require_telegram=True, queue_a
                 attendance_date=timezone.localdate(),
                 late_after_minutes=playbook.late_after_minutes,
                 started_by=actor,
+                classbook_start={
+                    "version": 1,
+                    "settings": settings,
+                    "roster": list(Enrollment.objects.filter(
+                        enrollment_active_access_q(), cohort=cohort,
+                    ).order_by("pk").values_list("pk", flat=True)),
+                },
             )
     except IntegrityError:
         existing = TelegramLessonSession.objects.filter(
             chat_id=cohort.telegram_chat_id, status=TelegramLessonSession.STATUS_OPEN
         ).first()
-        return ServiceResult(True, "already_open", "Ochiq dars davom ettirildi.", session=existing)
+        if existing and existing.cohort_id == cohort.id and existing.lesson_id == lesson.id:
+            return ServiceResult(True, "already_open", "Ochiq dars davom ettirildi.", session=existing)
+        raise
 
     run_count = _ensure_activity_runs(session, playbook)
 
@@ -253,12 +280,7 @@ def start_class_session(*, actor, cohort, lesson, require_telegram=True, queue_a
             text=_attendance_open_text(session),
             kind=TelegramGroupDelivery.KIND_ATTENDANCE,
         )
-    if playbook.opening_message or playbook.materials_message:
-        queue_group_delivery(
-            session=session,
-            external_key=f"classbook-session-{session.id}-materials",
-            text=_material_text(session, playbook),
-        )
+    _queue_materials(session, settings)
 
     from core.audit import record_audit_event
     record_audit_event(
@@ -605,12 +627,16 @@ def finish_class_session(*, actor, session, queue_attendance_summary=True):
     if open_activity:
         close_activity(actor=actor, activity=open_activity, publish=True)
 
-    enrollments = list(
-        Enrollment.objects.select_related("student")
-        .filter(enrollment_active_access_q(), cohort=session.cohort)
-        .order_by("student__first_name", "student__last_name", "student__username")
-    )
     checkins = {row.enrollment_id: row for row in session.checkins.all()}
+    eligible = enrollment_active_access_q()
+    if session.classbook_start is not None:
+        # Keep accepted participation after access ends. Mark absence only for
+        # learners who were expected at start and still have access at finish.
+        eligible = (eligible & Q(pk__in=session.classbook_start["roster"])) | Q(pk__in=checkins)
+    enrollments = list(
+        Enrollment.objects.select_related("student").filter(eligible, cohort=session.cohort)
+        .order_by("student_id", "pk")
+    )
     late_cutoff = session.started_at + datetime.timedelta(minutes=session.late_after_minutes)
     summary, details = _attendance_details(enrollments, checkins, late_cutoff)
 
@@ -627,10 +653,23 @@ def finish_class_session(*, actor, session, queue_attendance_summary=True):
     session.status = TelegramLessonSession.STATUS_CLOSED
     session.closed_by = actor
     session.closed_at = timezone.now()
-    session.save(update_fields=["status", "closed_by", "closed_at"])
+    marks = {
+        str(item["enrollment"].pk): status
+        for status, items in details.items()
+        for item in items
+    }
+    session.classbook_attendance = {
+        "marks": marks,
+        "checkins": {str(pk): row.checked_in_at.isoformat() for pk, row in checkins.items()},
+    }
+    session.save(update_fields=["status", "closed_by", "closed_at", "classbook_attendance"])
 
-    playbook = LessonPlaybook.objects.filter(cohort=session.cohort, lesson=session.lesson).first()
-    if playbook and playbook.auto_release_lesson:
+    if session.classbook_start is None:
+        playbook = LessonPlaybook.objects.filter(cohort=session.cohort, lesson=session.lesson).first()
+        settings = _playbook_settings(playbook)
+    else:
+        settings = session.classbook_start["settings"]
+    if settings.get("auto_release_lesson"):
         set_lesson_release(
             cohort=session.cohort,
             lesson=session.lesson,
@@ -644,15 +683,15 @@ def finish_class_session(*, actor, session, queue_attendance_summary=True):
             session=session,
             external_key=f"classbook-session-{session.id}-attendance-close",
             text=_attendance_close_text(
-                session, summary, details, announce_names=bool(playbook and playbook.announce_names)
+                session, summary, details, announce_names=bool(settings.get("announce_names"))
             ),
         )
-    if playbook and playbook.homework_message:
+    if settings.get("homework_message"):
         queue_group_delivery(
             session=session,
             external_key=f"classbook-session-{session.id}-homework",
             kind=TelegramGroupDelivery.KIND_LINK,
-            text=f"📝 <b>Uyga vazifa</b>\n{_escape_for_telegram(playbook.homework_message, 3200)}",
+            text=f"📝 <b>Uyga vazifa</b>\n{_escape_for_telegram(settings['homework_message'], 3200)}",
             button_text="📚 Dars va vazifani ochish",
             button_path=f"/courses/{session.cohort.course_id}/lesson/{session.lesson_id}/",
         )
@@ -682,7 +721,7 @@ def finish_class_session(*, actor, session, queue_attendance_summary=True):
         before={"status": TelegramLessonSession.STATUS_OPEN},
         after={"status": session.status, "attendance": summary},
     )
-    announce_names = bool(playbook and playbook.announce_names)
+    announce_names = bool(settings.get("announce_names"))
     if not announce_names:
         public_details = {key: [] for key in details}
     else:

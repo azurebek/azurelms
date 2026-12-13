@@ -44,8 +44,10 @@ def session_revision(user, session):
     # Response counts do not invalidate a teacher's action. Lifecycle changes do.
     activities = list(session.classbook_activities.order_by('pk').values(
         'id', 'status', 'snapshot', 'opened_at', 'closed_at', 'revealed_at', 'closes_at'))
-    settings = LessonPlaybook.objects.filter(cohort_id=session.cohort_id, lesson_id=session.lesson_id).values(
-        'edit_revision', 'auto_release_lesson', 'announce_names', 'homework_message').first()
+    settings = session.classbook_start
+    if settings is None:
+        settings = LessonPlaybook.objects.filter(cohort_id=session.cohort_id, lesson_id=session.lesson_id).values(
+            'edit_revision', 'auto_release_lesson', 'announce_names', 'homework_message').first()
     return digest([user.pk, session.pk, session.status, session.started_at, session.closed_at, activities, settings])
 
 

@@ -41,6 +41,8 @@ class TelegramLessonSession(models.Model):
     )
     started_at = models.DateTimeField(auto_now_add=True, verbose_name="Boshlangan vaqt")
     closed_at = models.DateTimeField(blank=True, null=True, verbose_name="Yopilgan vaqt")
+    classbook_start = models.JSONField(null=True, blank=True, editable=False)
+    classbook_attendance = models.JSONField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ["-started_at"]
