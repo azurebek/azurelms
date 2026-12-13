@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator
 from django.db import models
 from django.urls import NoReverseMatch, reverse
 from django_ckeditor_5.fields import CKEditor5Field
@@ -70,6 +70,9 @@ class LandingPage(SingletonModel):
         validators=[FileExtensionValidator(allowed_extensions=['mp4', 'webm', 'ogv', 'mov'])],
     )
 
+    hero_background_transparency = models.PositiveSmallIntegerField(
+        default=60, validators=[MaxValueValidator(100)], verbose_name="Hero foni shaffofligi (%)",
+    )
     hero_image = models.ImageField(upload_to='landing/', blank=True, null=True, verbose_name="Asosiy rasm (Hero Image)")
     hero_video = models.FileField(
         upload_to='landing/videos/',
@@ -463,7 +466,10 @@ class LandingPortalListItem(models.Model):
 class LandingRevision(models.Model):
     """Owner-only evidence and reversible snapshots of the landing editor."""
 
-    kind = models.CharField(max_length=12, default="content", choices=(("content", "Content"), ("media", "Media")))
+    kind = models.CharField(
+        max_length=12, default="content",
+        choices=(("content", "Content"), ("media", "Media"), ("background", "Hero background")),
+    )
 
     before = models.JSONField()
     after = models.JSONField()

@@ -16,6 +16,18 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — Faqat hero uchun fon
+
+- `084fad1` bosh sahifaning to‘rtta ko‘rinishida fon rasmi yoki ovozsiz videoni birinchi bo‘lim ichida
+  ko‘rsatadi. `core/landing_media_service.py` namuna, tasdiq, tarix, parallel tahrir va qaytarishni
+  fon hamda yon media uchun alohida yuritadi. `frontend.0028` lokal zaxira tekshirilgach qo‘llandi.
+- `python manage.py test core.test_landing_media core.test_landing_editor core.test_backoffice_navigation frontend.test_public_editorial frontend.test_public_budgets frontend.test_public_a11y frontend.test_public_route_registry core.test_backoffice_capabilities core.test_calm_admin_pages --noinput` 123/123.
+  `node --test --test-reporter=dot tests/frontend_v1/*.test.mjs` 247/247. `manage.py check --fail-level WARNING`
+  va `manage.py makemigrations --check --dry-run --noinput` toza.
+- Edge’da lokal nusxada PNG va WebM, 1280/390/320px, yorug‘ va qorong‘i mavzu, shaffoflikni qayta
+  yuklamay sozlash, video pauzasi va kamaytirilgan harakat rejimi tekshirildi.
+- DESIGN-02 [PR #254](https://github.com/azurebek/azurelms/pull/254) orqali `e5887a4` bilan main’ga qo‘shildi.
+
 ## 2026-12-13 [Codex] — DESIGN-02 va joriy funksiyalar
 
 - Owner so‘roviga ko‘ra `9499460` dizaynning `15dc457` holatini `main`dagi `82b3244` bilan birlashtirdi.

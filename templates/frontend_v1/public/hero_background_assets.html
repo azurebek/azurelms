@@ -1,0 +1,5 @@
+{% load static %}
+{% if page.hero_background_image or page.hero_background_video %}
+  <link rel="stylesheet" href="{% static 'css/hero-background.css' %}">
+  {% if page.hero_background_video %}<script defer src="{% static 'js/hero-background.js' %}"></script>{% endif %}
+{% endif %}

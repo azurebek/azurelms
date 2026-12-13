@@ -2,9 +2,11 @@
 {% load static public_content %}
 {% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-landing.css' %}">{% endblock %}
 {% block body_class %}{{ block.super }} d2-landing-body{% endblock %}
+{% block public_head %}{{ block.super }}{% include "frontend_v1/public/hero_background_assets.html" %}{% endblock %}
 {% block content %}
 <div data-calm-page="landing">
-  <section class="p-public-feature d2-landing-hero{% if not page.hero_video and not page.hero_image %} d2-landing-hero--single{% endif %}" aria-labelledby="hero-title">
+  <section class="p-public-feature d2-landing-hero{% if page.hero_background_image or page.hero_background_video %} hero-stage{% endif %}{% if not page.hero_video and not page.hero_image %} d2-landing-hero--single{% endif %}" aria-labelledby="hero-title">
+    {% include "frontend_v1/public/hero_background.html" %}
     <div class="p-public-feature__panel">
       <h1 class="p-public-feature__title" id="hero-title">{{ page.hero_title_start }} {{ page.hero_title_highlight }} {{ page.hero_title_end }}</h1>
       <div class="c-lead p-public-rich">{{ page.hero_subtitle|public_rich }}</div>
