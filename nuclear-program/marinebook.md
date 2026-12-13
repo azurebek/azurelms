@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — Forma maydonlari va tugmalar
+
+- `5cb9073` aloqa va to‘lov formasini bo‘limlarga ajratdi, bosh sahifa matni va media muharrirlarini mavjud forma komponentlariga uladi. Maxsus uslubi bor elementlar o‘z dizaynini saqlaydi. Boshqa maydonlar, tanlovlar va oddiy tugmalarga umumiy uslub beriladi.
+- `python manage.py check --fail-level WARNING` va `python manage.py test core.test_site_settings core.test_landing_editor core.test_landing_media core.test_backoffice_navigation core.test_backoffice_acceptance frontend.test_public_budgets frontend.test_public_v1 frontend.test_public_route_registry --noinput` (63 ta o‘tdi).
+- Edge’da eski va yangi backoffice qobig‘ida uchta muharrir 320, 390 va 1280 pikselda tekshirildi. 18 holatda yon tomonga chiqish kuzatilmadi. Kirish sahifasining uchta va checkout’ning ikkita ko‘rinishi umumiy uslubni yukladi. Yangi CSS siqilgan holda 754 bayt. V1 sahifalarining CSS chegarasiga 760 bayt qo‘shildi.
+
 ## 2026-12-13 [Codex] — B3.5 Bosh sahifa va PUB1.8b2 sozlamalari
 
 - `5fe16d0` matn, tugma matni va qadam uchun yozuvsiz namuna, sabab, tasdiq, audit, parallel tahrirni tekshirish va qaytarishni qo‘shdi. Legacy, V1 va Editorial manzillari saqlandi.
