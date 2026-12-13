@@ -27,7 +27,7 @@ from frontend.public_policy import (
     OPS, PRIVATE, PUBLIC, CacheClass, PublicSurfacePolicy, classify, registry_errors, route_inventory,
 )
 from frontend.public_route_audit import MISSING_ID, final_hop, observe
-from sit.models import KnowledgeArticle, University
+from sit.models import KnowledgeArticle, SITInquiry, University
 from subscriptions.models import Plan
 
 
@@ -54,6 +54,10 @@ def fixture_world(cls):
         name="Sinov universiteti", short_name="SU", city="Istanbul", is_published=True,
         source_url="https://example.edu.tr/", last_verified_on=datetime.date(2026, 9, 25), admission_status="open",
     )
+    cls.inquiry = SITInquiry.objects.create(
+        university=cls.university, user=cls.member, university_snapshot={"name": cls.university.name},
+        goal="SIT route fixture", channel=SITInquiry.Channel.ACCOUNT, privacy_notice_version="inquiry-v1",
+    )
     cls.article = KnowledgeArticle.objects.create(
         title="Hujjatlar", category="Qabul", body="<p>Qo‘llanma</p>", is_published=True,
         source_url="https://example.edu.tr/docs", last_verified_on=datetime.date(2026, 9, 25),
@@ -74,12 +78,15 @@ def kwargs_for(test):
             return test.course.pk
         if param == "lesson_id":
             return test.lesson.pk
+        if param == "public_id":
+            return test.inquiry.public_id
         if param == "certificate_id":
             return test.certificate.certificate_id
         if param == "slug":
             if name.startswith("blog:"):
                 return test.post.slug
             return {"sit:university_detail": test.university.slug,
+                    "sit:inquiry_create": test.university.slug,
                     "sit:knowledge_detail": test.article.slug}.get(name, "yoq-slug")
         if param == "uidb64":
             return urlsafe_base64_encode(force_bytes(MISSING_ID))

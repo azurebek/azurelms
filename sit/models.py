@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
@@ -544,3 +545,77 @@ class KnowledgeArticle(models.Model):
 
     def get_absolute_url(self):
         return reverse("sit:knowledge_detail", kwargs={"slug": self.slug})
+
+
+class SITInquiry(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "Yuborildi"
+        CONTACTED = "contacted", "Aloqa qilindi"
+        QUALIFIED = "qualified", "Ko‘rib chiqildi"
+        IN_PROGRESS = "in_progress", "Ishlanmoqda"
+        COMPLETED = "completed", "Yakunlandi"
+        CANCELLED = "cancelled", "Bekor qilindi"
+        SPAM = "spam", "Yopildi"
+
+    class Channel(models.TextChoices):
+        ACCOUNT = "account", "AzureLMS bildirishnomasi"
+        TELEGRAM = "telegram", "Bog‘langan Telegram hisobi"
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="sit_inquiries")
+    university = models.ForeignKey(University, null=True, on_delete=models.SET_NULL)
+    program = models.ForeignKey(UniversityProgram, null=True, blank=True, on_delete=models.SET_NULL)
+    university_snapshot = models.JSONField(editable=False)
+    goal = models.CharField(max_length=800)
+    channel = models.CharField(max_length=12, choices=Channel)
+    status = models.CharField(max_length=12, choices=Status, default=Status.NEW)
+    state_revision = models.PositiveIntegerField(default=0)
+    privacy_notice_version = models.CharField(max_length=24)
+    created_at = models.DateTimeField(auto_now_add=True)
+    first_contacted_at = models.DateTimeField(null=True)
+    qualified_at = models.DateTimeField(null=True)
+    closed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["user", "university", "-created_at"], name="sit_inquiry_requester_idx"),
+            models.Index(fields=["status", "created_at"], name="sit_inquiry_queue_idx"),
+        ]
+
+    def get_absolute_url(self):
+        return reverse("sit:inquiry_detail", args=[self.public_id])
+
+
+class SITInquiryRequest(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    inquiry = models.ForeignKey(SITInquiry, on_delete=models.CASCADE)
+    key = models.UUIDField()
+    fingerprint = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "key"], name="sit_inquiry_unique_request"),
+        ]
+
+
+class SITInquiryEvent(models.Model):
+    inquiry = models.ForeignKey(SITInquiry, on_delete=models.CASCADE, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    actor_role = models.CharField(max_length=12)
+    previous_status = models.CharField(max_length=12, blank=True)
+    status = models.CharField(max_length=12, choices=SITInquiry.Status)
+    state_revision = models.PositiveIntegerField()
+    reason_code = models.CharField(max_length=24)
+    occurred_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["state_revision"]
+        constraints = [
+            models.UniqueConstraint(fields=["inquiry", "state_revision"], name="sit_inquiry_unique_event"),
+        ]
+
+
+class SITInquiryReply(models.Model):
+    event = models.OneToOneField(SITInquiryEvent, on_delete=models.CASCADE, related_name="reply")
+    body = models.CharField(max_length=800)

@@ -1,0 +1,20 @@
+{% extends "sit/base.html" %}
+{% block title %}SIT murojaati{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <a class="btn btn-ghost" href="{{ university.get_absolute_url }}">Universitetga qaytish</a>
+    <div class="panel">
+      <h1>Hujjat topshirish bo‘yicha savol</h1>
+      <p>{{ university.name }}</p>
+      <p>SIT jamoasi savolingiz va tanlangan aloqa usulini ko‘radi. Murojaatni hisobingizdan kuzatishingiz yoki bekor qilishingiz mumkin.</p>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Murojaat yuborish</button>
+      </form>
+      <a class="btn btn-ghost" href="{% url 'sit:inquiry_list' %}">Murojaatlarim</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

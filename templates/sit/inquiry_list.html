@@ -1,0 +1,17 @@
+{% extends "sit/base.html" %}
+{% block title %}SIT murojaatlarim{% endblock %}
+{% block content %}
+<section class="section"><div class="wrap">
+  <h1>Murojaatlarim</h1>
+  <ul class="panel">
+    {% for inquiry in page %}
+      <li><a href="{{ inquiry.get_absolute_url }}">{{ inquiry.university_snapshot.name }}</a> · {{ inquiry.get_status_display }} · {{ inquiry.created_at|date:"d.m.Y" }}</li>
+    {% empty %}
+      <li>Hali murojaat yubormagansiz.</li>
+    {% endfor %}
+  </ul>
+  {% if page.has_previous %}<a class="btn btn-ghost" href="?page={{ page.previous_page_number }}">Oldingi</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-ghost" href="?page={{ page.next_page_number }}">Keyingi</a>{% endif %}
+  <a class="btn btn-primary" href="{% url 'sit:university_list' %}">Universitetlar</a>
+</div></section>
+{% endblock %}
