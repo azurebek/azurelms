@@ -37,6 +37,10 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 - Edge’da 390 px va 1280 px da SIT murojaati, javob, bekor qilish va blog qoralamasini
   saqlash tekshirildi. Lokal SQLite nusxasi tekshirildi, so‘ng `blog.0003`, `bot.0011`
   va `sit.0003–0004` qo‘llandi.
+- Classbook bosh sahifasidan yakunlangan dars hisobotiga qaytish uchta shablonda tekshirildi.
+  `python manage.py test classbook.test_session_history classbook.test_frontend_v1 frontend.test_public_route_registry --noinput`
+  38 ta sinovdan 36 tasi o‘tdi, 2 tasi SQLite’da o‘tkazib yuborildi. Edge’da 390 px va
+  1280 px da hisobot va CSV havolasi ochildi.
 
 ## 2026-12-13 [Codex] — Faqat hero uchun fon
 

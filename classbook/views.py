@@ -7,6 +7,7 @@ import uuid
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.db.models.fields.files import FieldFile
@@ -81,8 +82,9 @@ def _teacher_activity(user, activity_id):
 @user_passes_test(_is_teacher)
 def teacher_home(request):
     context = _teacher_context(request.user)
+    scoped_cohorts = teacher_cohort_queryset(request.user)
     cohorts = list(
-        teacher_cohort_queryset(request.user)
+        scoped_cohorts
         .filter(is_active=True)
         .select_related("course")
         .annotate(
@@ -103,11 +105,18 @@ def teacher_home(request):
         }
         for lesson in cohort.classbook_lessons:
             lesson.classbook_playbook = playbooks.get(lesson.id)
+    closed_sessions = TelegramLessonSession.objects.filter(
+        cohort__in=scoped_cohorts, status=TelegramLessonSession.STATUS_CLOSED,
+    ).select_related("cohort", "lesson").only(
+        "cohort__name", "lesson__title", "started_at", "closed_at",
+    ).order_by("-started_at", "-pk")
     context.update({
         "cohorts": cohorts,
         "open_sessions": TelegramLessonSession.objects.filter(
-            cohort__in=teacher_cohort_queryset(request.user), status=TelegramLessonSession.STATUS_OPEN
+            cohort__in=scoped_cohorts, status=TelegramLessonSession.STATUS_OPEN
         ).select_related("cohort", "lesson"),
+        "closed_sessions": Paginator(closed_sessions, 8).get_page(request.GET.get("history")),
+        "history_requested": "history" in request.GET,
         "exercise_count": Exercise.objects.filter(course__in=context["teacher_courses"], is_active=True).count(),
     })
     return v1.render_page(request, "teacher_home", context)

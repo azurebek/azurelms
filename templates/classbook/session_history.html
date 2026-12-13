@@ -1,0 +1,18 @@
+{% if closed_sessions %}
+  <details id="dars-tarixi" class="{{ history_panel }}"{% if history_requested %} open{% endif %}>
+    <summary{% if history_summary %} class="{{ history_summary }}"{% endif %}>Yakunlangan darslar <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+    <ul class="{{ history_list }}">
+      {% for row in closed_sessions %}
+        <li{% if history_row %} class="{{ history_row }}"{% endif %}>
+          <div>
+            <strong>{{ row.lesson.title }}</strong>
+            <p>{{ row.cohort.name }} · {{ row.closed_at|default:row.started_at|date:"d.m.Y H:i" }}</p>
+          </div>
+          <a class="{{ history_link }}" href="{% url 'classbook:teacher_session' row.pk %}">Dars hisobotini ochish</a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if closed_sessions.has_previous %}<a class="{{ history_link }}" href="?history={{ closed_sessions.previous_page_number }}#dars-tarixi">Yangiroq darslar</a>{% endif %}
+    {% if closed_sessions.has_next %}<a class="{{ history_link }}" href="?history={{ closed_sessions.next_page_number }}#dars-tarixi">Oldingi darslar</a>{% endif %}
+  </details>
+{% endif %}

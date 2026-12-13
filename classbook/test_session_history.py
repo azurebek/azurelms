@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from bot.services import close_lesson_session, register_checkin
 from cohorts.models import Attendance, Enrollment
+from core.flags import set_flag
 from courses.models import CohortLessonRelease
 
 from .frontend_v1_live import session_revision
@@ -15,6 +16,20 @@ from .tests import ClassbookFixtureMixin
 
 
 class SessionHistoryTests(ClassbookFixtureMixin, TestCase):
+    def test_history_is_reachable_from_teacher_home_in_each_layout(self):
+        session = self.start()
+        self.assertTrue(finish_class_session(actor=self.teacher, session=session).ok)
+        report = reverse("classbook:teacher_session", args=[session.pk])
+        home = reverse("classbook:teacher_home")
+        for preparation, calm in ((False, False), (True, False), (True, True)):
+            set_flag("frontend_v1_classbook_preparation", enabled=preparation, reason="History layout regression")
+            set_flag("platform_calm_v1", enabled=calm, reason="History layout regression")
+            self.client.force_login(self.teacher)
+            self.assertContains(self.client.get(home), f'href="{report}">Dars hisobotini ochish')
+            self.client.force_login(self.other_teacher)
+            self.assertNotContains(self.client.get(home), report)
+            self.assertEqual(self.client.get(report).status_code, 404)
+
     def test_resume_and_finish_use_the_started_plan_even_after_reordering_and_unpublishing(self):
         session = self.start()
         revision = session_revision(self.teacher, session)

@@ -29,6 +29,8 @@
   </section>
   {% endif %}
 
+  {% include 'classbook/session_history.html' with history_panel='cb-panel' history_summary='cb-panel-head' history_list='cb-lesson-list' history_row='cb-lesson-row' history_link='cb-btn cb-btn-secondary' %}
+
   {% for cohort in cohorts %}
   <section class="cb-panel cb-cohort">
     <div class="cb-panel-head">

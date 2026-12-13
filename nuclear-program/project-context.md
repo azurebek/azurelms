@@ -337,6 +337,7 @@ qayta tekshiriladi. Qatnashgan o‘quvchining dalili qoladi. Kutilgan ro‘yxatd
 yakunda faol bo‘lgan o‘quvchiga qatnashmaganlik belgisi qo‘yiladi. CSV boshlang‘ich
 ro‘yxat, check-in va yakuniy belgini ko‘rsatadi. Eski sessiyalarning boshlang‘ich
 ro‘yxati mavjud bo‘lmasa, ekranda shu holat ko‘rsatiladi.
+Yakunlangan darslarning hisoboti Classbook bosh sahifasidan ochiladi.
 
 Frontend V1 preparation (2026-09-26): default-OFF `frontend_v1_classbook_preparation`
 teacher home, mashq banki/create/edit va playbook rendererlarini tanlaydi.
