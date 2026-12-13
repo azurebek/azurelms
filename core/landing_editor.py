@@ -72,7 +72,7 @@ def landing(request):
     if restoring:
         restore = RestoreLandingForm(post, applying=action == "rollback")
         if restore.is_valid():
-            revision = get_object_or_404(LandingRevision, pk=restore.cleaned_data["revision"])
+            revision = get_object_or_404(LandingRevision, pk=restore.cleaned_data["revision"], kind="content")
             rollback_id = revision.pk
             renderer = restore.cleaned_data["renderer"]
             candidate = revision.before
@@ -122,5 +122,5 @@ def landing(request):
         "form": form, "steps": steps, "preview": preview, "restore": restore,
         "rollback_id": rollback_id, "base": base, "renderer": renderer,
         "recent_landing_changes": audit_trail_for(page),
-        "revisions": LandingRevision.objects.order_by("-pk")[:12],
+        "revisions": LandingRevision.objects.filter(kind="content").order_by("-pk")[:12],
     }, status=status)

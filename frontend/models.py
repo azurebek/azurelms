@@ -463,6 +463,8 @@ class LandingPortalListItem(models.Model):
 class LandingRevision(models.Model):
     """Owner-only evidence and reversible snapshots of the landing editor."""
 
+    kind = models.CharField(max_length=12, default="content", choices=(("content", "Content"), ("media", "Media")))
+
     before = models.JSONField()
     after = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)

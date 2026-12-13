@@ -1,0 +1,43 @@
+{% extends "backoffice/base.html" %}{% load static %}
+{% block bo_title %}Bosh sahifa mediasi{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/landing-control.css' %}">{% endblock %}
+{% block page_js %}<script defer src="{% static 'js/landing-media.js' %}"></script>{% endblock %}
+{% block bo_content %}
+<section class="lc-panel">
+  <a href="{% url 'backoffice_landing' %}">Bosh sahifa matni va qadamlari</a>
+  <h1>Birinchi ekran rasmi yoki videosi</h1>
+  <p>Media yangi va Editorial ko‘rinishlarda chiqadi. Rasm 5 MB gacha. MP4 va WebM video {{ max_video_mb }} MB gacha.</p>
+  <h2>Amaldagi media</h2>
+  {% with image=page.hero_image video=page.hero_video css_class="lc-hero-file" %}
+    {% if image or video %}{% include "frontend_v1/public/hero_media.html" %}{% else %}<p>Rasm yoki video qo‘yilmagan.</p>{% endif %}
+  {% endwith %}
+</section>
+<section class="lc-panel">
+  <form method="post" enctype="multipart/form-data" data-landing-media>
+    {% csrf_token %}
+    {{ form.base }}
+    <input type="hidden" name="preview_key" value="{{ preview.key|default:'' }}">
+    {{ form.non_field_errors }}
+    <p>{{ form.operation.label_tag }} {{ form.operation }} {{ form.operation.errors }}</p>
+    <p>{{ form.upload.label_tag }} {{ form.upload }} {{ form.upload.errors }}</p>
+    <p>{{ form.previous.label_tag }} {{ form.previous }} {{ form.previous.errors }}</p>
+    <button class="lc-save" type="submit" name="action" value="preview">Saqlashdan oldin ko‘rish</button>
+    <div role="status" data-media-status>
+      {% if preview %}
+        {% if preview.name %}
+        <p>Tekshirilgan fayl {{ preview.name }}. Namuna yuborilgach brauzer fayl tanlovini tozalagan bo‘lsa, saqlash uchun shu faylni yana tanlang.</p>
+        {% elif not preview.url %}<p>Birinchi ekran mediasiz ko‘rinadi.</p>{% endif %}
+      {% endif %}
+    </div>
+    <div data-media-preview>
+      {% if preview.url %}
+        {% if preview.is_video %}<video class="lc-hero-file" src="{{ preview.url }}" controls preload="metadata"></video>
+        {% else %}<img class="lc-hero-file" src="{{ preview.url }}" alt="Oldingi bosh sahifa rasmi">{% endif %}
+      {% endif %}
+    </div>
+    <p>{{ form.change_reason.label_tag }} {{ form.change_reason }} {{ form.change_reason.errors }}</p>
+    <p>{{ form.confirm_change }} {{ form.confirm_change.label_tag }} {{ form.confirm_change.errors }}</p>
+    <button class="lc-save" type="submit" name="action" value="publish" data-media-publish{% if not preview %} hidden{% endif %}>Mediani saqlash</button>
+  </form>
+</section>
+{% endblock %}

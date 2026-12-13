@@ -388,6 +388,15 @@
   "post": "302>login"
  },
  {
+  "name": "backoffice_landing_media",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "302>login",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "backoffice_legal_documents",
   "class": "private",
   "anonymous": "302>login",
