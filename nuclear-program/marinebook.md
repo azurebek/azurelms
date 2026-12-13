@@ -16,6 +16,12 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — PUB1.8b2 Aloqa va to‘lov sozlamalari
+
+- `0fdce62` owner telefon, email va karta ma’lumotlarini tasdiq bilan saqlaydigan sahifa qo‘shdi. Checkout, bot va reliz tekshiruvi bir xil rekvizitni oladi. Eski namuna va to‘liq bo‘lmagan rekvizitlar xaridorga ko‘rinmaydi.
+- `python manage.py test frontend.test_public_route_registry core.test_site_settings cohorts.test_checkout_shows_where_to_pay frontend.test_release_readiness bot.test_checkout_parity bot.test_receipt_target bot.tests.EnrollmentFlowTests core.test_brand_control --noinput` (80 ta muvaffaqiyatli), `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`.
+- `frontend.0025` bo‘sh defaultga o‘tadi va mavjud qiymatni saqlaydi. Sinovda faqat sun’iy rekvizitlar ishlatildi.
+
 ## 2026-12-13 [Codex] — Messenger ulanish, yetkazish va o‘qilganlik yakuniy tekshiruvi
 
 - [PR #268](https://github.com/azurebek/azurelms/pull/268) `44dac72` bilan main’ga qo‘shildi. SQLite, PostgreSQL + Valkey va Docker hamda bog‘liqlik tekshiruvlari o‘tdi. [Tekshiruvlar](https://github.com/azurebek/azurelms/actions/runs/49028432202)

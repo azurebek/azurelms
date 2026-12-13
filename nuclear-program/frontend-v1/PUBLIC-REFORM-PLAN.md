@@ -2365,10 +2365,15 @@ yiqilsa u qizil majburiy band bo‘ladi, qolganlari baribir hisoblanadi. **Owner
 majburiylar yashil bo‘lganda; server qayta tekshiradi, sabab va tasdiq belgisi majburiy, sahifa
 ochilgandagi holat izi (kalit+holat xeshi) mos kelmasa rad etiladi; natija `public.release.signoff` audit
 yozuvi (iz va har band holati) — qaror kvitansiyasi. Begonaga `/healthz`/`/readyz` tafsilot bermaydi.
-**Topilgan bo‘shliq:** aloqa, to‘lov rekvizitlari, FAQ va “Biz haqimizda” faqat legacy `/admin/`
-(`ENABLE_LEGACY_ADMIN`, default o‘chiq) orqali tahrirlanadi; checkout va bot qator saqlanmagan bo‘lsa
-model namunasidagi karta raqamini ko‘rsatadi. Keyingi kichik kesim — **PUB1.8b2**: aloqa va to‘lov
-rekvizitlari uchun owner muharriri (audit bilan) va namuna kartani checkout/botda ko‘rsatmaslik.
+**PUB1.8b2.** `/backoffice/site-settings/` bo‘limida telefon, email va to‘lov
+rekvizitlari owner tomonidan sabab va tasdiq bilan tahrirlanadi. Eskirgan
+forma rad etiladi. Eski admin bu maydonlarni ko‘rish uchun ochadi.
+Legacy va V1 checkout, Telegram bot va reliz tayyorligi
+`frontend/payment_details.py`dagi bir xil tekshiruvdan foydalanadi. Bo‘sh,
+noto‘g‘ri yoki eski namuna karta bo‘lsa rekvizit chiqmaydi. Telegram yangi
+to‘lovni boshlashdan oldin sababni aytadi. Amaldagi cheklarni ko‘rib chiqish
+davom etadi. Mavjud sozlamalar migratsiyada saqlanadi. FAQ va “Biz haqimizda”
+muharriri alohida ish bo‘lib qoladi.
 
 #### PUB1.8c — staged rollout, rollback va final evidence
 
