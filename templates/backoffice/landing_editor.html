@@ -62,7 +62,11 @@
       {{ steps.management_form }}{{ steps.non_form_errors }}
       {% for step in steps %}
       <fieldset class="lc-step"><legend>{% if step.instance.pk %}{{ step.instance.title }}{% else %}Yangi qadam{% endif %}</legend>
-        {{ step.as_p }}
+        {{ step.non_field_errors }}
+        {% for field in step.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+        <div class="bo-form bo-editor-fields">
+          {% for field in step.visible_fields %}{% include "backoffice/editor_field.html" with field=field %}{% endfor %}
+        </div>
       </fieldset>
       {% endfor %}
       {% endif %}
@@ -74,7 +78,7 @@
         <span class="lc-num">✓</span>
         <div class="lc-panel-title"><h2>O‘zgarishlarni saqlash</h2><p>Barcha bo‘limlar birga saqlanadi va sayt darhol yangilanadi. Kim, qachon va nima sababdan o‘zgartirgani tarixda qoladi.</p></div>
       </div>
-      <label class="lc-field">{{ form.renderer.label }} {{ form.renderer }} {{ form.renderer.errors }}</label>
+      <div class="bo-form">{% include "backoffice/editor_field.html" with field=form.renderer %}</div>
       <button class="lc-save" name="action" value="preview" type="submit">Saqlashdan oldin ko‘rish</button>
       {% if not restore %}{% include "backoffice/landing_preview_frame.html" %}{% endif %}
       <label class="lc-field">
@@ -93,15 +97,15 @@
 
     {% if restore %}
     {% include "backoffice/landing_preview_frame.html" %}
-    <form class="lc-panel" method="post">
+    <form class="lc-panel bo-form" method="post">
       {% csrf_token %}
       <input type="hidden" name="base" value="{{ base }}">
       <input type="hidden" name="revision" value="{{ rollback_id }}">
       <input type="hidden" name="renderer" value="{{ renderer }}">
       <input type="hidden" name="preview_key" value="{{ preview.key }}">
       {{ restore.non_field_errors }}
-      <p>{{ restore.change_reason.label_tag }} {{ restore.change_reason }} {{ restore.change_reason.errors }}</p>
-      <p>{{ restore.confirm_change }} {{ restore.confirm_change.label_tag }} {{ restore.confirm_change.errors }}</p>
+      {% include "backoffice/editor_field.html" with field=restore.change_reason %}
+      {% include "backoffice/editor_field.html" with field=restore.confirm_change %}
       {% if preview.key %}<button class="lc-save" name="action" value="rollback" type="submit">Oldingi holatga qaytarish</button>{% endif %}
     </form>
     {% endif %}
@@ -113,7 +117,7 @@
         <input type="hidden" name="base" value="{{ base }}">
         <input type="hidden" name="renderer" value="{{ renderer }}">
         <input type="hidden" name="revision" value="{{ revision.pk }}">
-        <button name="action" value="preview_rollback" type="submit">{{ revision.created_at|date:"d.m.Y H:i" }} dan oldingi sahifani ko‘rish</button>
+        <button class="lc-back" name="action" value="preview_rollback" type="submit">{{ revision.created_at|date:"d.m.Y H:i" }} dan oldingi sahifani ko‘rish</button>
       </form>
       {% endfor %}
       {% for entry in recent_landing_changes %}

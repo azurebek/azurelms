@@ -1,0 +1,42 @@
+/* Defaults for native product controls. A page's component classes take precedence. */
+:where(input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=image],[type=submit],[type=button],[type=reset]), select, textarea, button:not([class]), input:is([type=submit],[type=button],[type=reset])) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .55rem .75rem;
+  border: 1px solid var(--az-border, var(--line, #c5cfdf));
+  border-radius: var(--az-radius-sm, .625rem);
+  background-color: var(--az-surface, var(--panel, Canvas));
+  color: var(--az-text, var(--ink, CanvasText));
+  font: inherit;
+  line-height: 1.4;
+}
+:where(select, button:not([class]), input:is([type=submit],[type=button],[type=reset])) { cursor: pointer; }
+:where(button:not([class]), input:is([type=submit],[type=button],[type=reset])) {
+  background-color: var(--az-soft, var(--paper-2, ButtonFace));
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+:where(button:not([class]), input:is([type=submit],[type=button],[type=reset])):where(:hover:not(:disabled)) {
+  border-color: var(--az-action, var(--azure, Highlight));
+}
+:where(input[type=file]) { inline-size: min(100%, 30rem); }
+:where(input[type=file])::file-selector-button {
+  margin-inline-end: .65rem;
+  padding: .35rem .6rem;
+  border: 0;
+  border-radius: .4rem;
+  background: var(--az-action-soft, var(--azure-soft, ButtonFace));
+  color: var(--az-text, var(--ink, ButtonText));
+  font: inherit;
+  cursor: pointer;
+}
+:where(textarea) { resize: vertical; }
+:where(input:is([type=checkbox],[type=radio],[type=range])) { accent-color: var(--az-action, var(--azure, AccentColor)); }
+:where(input:is([type=checkbox],[type=radio])) { inline-size: 1.125rem; block-size: 1.125rem; vertical-align: middle; }
+:where(button, input, select, textarea):where(:focus-visible) {
+  outline: 2px solid var(--az-focus, var(--azure, Highlight));
+  outline-offset: 2px;
+}
+:where(input, select, textarea):where([aria-invalid="true"]) { border-color: var(--az-danger, var(--red, #b43b44)); }
+:where(button, input, select, textarea):where(:disabled) { cursor: not-allowed; opacity: .65; }
