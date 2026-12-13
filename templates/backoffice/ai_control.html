@@ -1,105 +1,119 @@
 {% extends "backoffice/base.html" %}
-{% comment %} AI boshqaruv markazi — global limitlar, tarif siyosatlari, usage, reset/bonus. {% endcomment %}
+{% load static %}
 
-{% block bo_title %}AI boshqaruvi{% endblock %}
+{% block bo_title %}AI foydalanish chegaralari{% endblock %}
 {% block bo_icon %}bi-cpu{% endblock %}
-{% block bo_topbar %}AI boshqaruvi{% endblock %}
+{% block bo_topbar %}AI foydalanish chegaralari{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'backoffice/ai-control.css' %}">
+{% if platform_calm_v1 %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endif %}
+{% endblock %}
 
 {% block bo_content %}
-<div style="max-width:1100px;">
-
-  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px;">
-    <div>
-      <div style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px;">{% if backoffice_unified_enabled %}SOZLAMALAR · AI YORDAMCHI{% else %}Token iqtisodiyoti · boshqaruv markazi{% endif %}</div>
-      <h1 style="font-size:clamp(24px,2.6vw,32px);font-weight:600;letter-spacing:-.03em;color:var(--ink);margin:0;">{% if backoffice_unified_enabled %}AI foydalanish chegaralari{% else %}AI limitlari va nazorat{% endif %}</h1>
-    </div>
-    <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:8px 14px;border-radius:10px;{% if ai_settings.enforcement_enabled %}color:var(--green);background:var(--green-soft);border:1px solid var(--green);{% else %}color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber);{% endif %}"><i class="bi {% if ai_settings.enforcement_enabled %}bi-shield-check{% else %}bi-shield-slash{% endif %}"></i> Limitlar {% if ai_settings.enforcement_enabled %}YOQILGAN{% else %}O'CHIRILGAN{% endif %}</span>
-  </div>
-
-  {% if backoffice_unified_enabled %}<p>AI suhbat uchun sarflanadigan matn hajmi tokenlarda hisoblanadi. Quyida umumiy yoki tarif bo‘yicha chegarani tanlang.</p>{% endif %}
-
-  <!-- Usage overview -->
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px;">
-    <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ usage.tokens_5h|floatformat:0 }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Token · so'nggi 5 soat</div></div>
-    <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ usage.tokens_week|floatformat:0 }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Token · so'nggi hafta</div></div>
-    <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ usage.active_users }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Faol AI foydalanuvchi</div></div>
-    <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:{% if usage.blocked %}var(--red){% else %}var(--ink){% endif %};">{{ usage.blocked }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Bloklangan</div></div>
-  </div>
-
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;" class="aic-cols">
-
-{% if backoffice_unified_enabled %}<details class="bo-settings-detail"><summary>Umumiy limitni o‘zgartirish</summary>{% endif %}
-    <!-- Global sozlamalar -->
-    <section style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
-      <div style="padding:14px 18px;border-bottom:1px solid var(--line);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">{% if backoffice_unified_enabled %}Umumiy foydalanish chegaralari{% else %}Global default limitlar{% endif %}</div>
-      {% include 'backoffice/ai_control_forms/defaults.html' %}    </section>
-{% if backoffice_unified_enabled %}</details>{% endif %}
-
-{% if backoffice_unified_enabled %}<details class="bo-settings-detail"><summary>Hisobni yangilash yoki bonus berish</summary>{% endif %}
-    <!-- Reset / bonus -->
-    <section style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
-      <div style="padding:14px 18px;border-bottom:1px solid var(--line);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">{% if backoffice_unified_enabled %}Foydalanish hisobini yangilash yoki bonus berish{% else %}Reset / bonus (bayram · event){% endif %}</div>
-      {% include 'backoffice/ai_control_forms/event.html' %}    </section>
-{% if backoffice_unified_enabled %}</details>{% endif %}
-  </div>
-
-{% if backoffice_unified_enabled %}<details class="bo-settings-detail"><summary>Tariflar uchun alohida limitlar</summary>{% endif %}
-  <!-- Tarif siyosatlari -->
-  <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:24px 0 10px;">Tarif bo'yicha limitlar</div>
-  <section style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin-bottom:22px;">
-    <div class="aic-policy-head" style="display:grid;grid-template-columns:1.4fr 1fr 1fr 90px 90px;padding:11px 18px;background:var(--paper-2);border-bottom:1px solid var(--line);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);"><span>Tarif</span><span>5 soatlik</span><span>Haftalik</span><span>Faol</span><span></span></div>
-    {% for row in plan_rows %}
-    <form method="post" class="aic-policy-row" style="display:grid;grid-template-columns:1.4fr 1fr 1fr 90px 90px;align-items:center;gap:8px;padding:10px 18px;{% if not forloop.last %}border-bottom:1px solid var(--line-2);{% endif %}">
+<div class="aic{% if platform_calm_v1 %} d2-admin-editor{% endif %}"{% if platform_calm_v1 %} data-calm-page="admin-ai"{% endif %}>
+  {% if preview %}
+  <section class="aic-panel" aria-labelledby="ai-confirm-heading">
+    <h1 id="ai-confirm-heading">{{ preview.title }}</h1>
+    <dl class="aic-changes">
+      {% for label, before, after in preview.changes %}
+        <div><dt>{{ label }}</dt><dd>{% if before != '—' %}{{ before }} <span aria-hidden="true">→</span> {% endif %}<strong>{{ after }}</strong></dd></div>
+      {% endfor %}
+    </dl>
+    <p><strong>Sabab</strong> {{ preview.reason }}</p>
+    <form method="post" class="aic-form">
       {% csrf_token %}
-      <input type="hidden" name="action" value="save_policy">
-      <input type="hidden" name="plan_id" value="{{ row.plan.id }}">
-      <span style="font-size:13.5px;font-weight:600;color:var(--ink);">{{ row.plan.name }}</span>
-      {% if backoffice_unified_enabled %}<label class="aic-policy-field"><span>5 soatlik token chegarasi</span>{% endif %}<input type="number" name="token_limit_5h" aria-label="{{ row.plan.name }}: 5 soatlik token chegarasi" value="{{ row.policy.token_limit_5h|default:'' }}" placeholder="default" min="0" style="height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--paper-2);color:var(--ink);font-family:'Space Mono',monospace;font-size:12.5px;">{% if backoffice_unified_enabled %}</label>{% endif %}
-      {% if backoffice_unified_enabled %}<label class="aic-policy-field"><span>Haftalik token chegarasi</span>{% endif %}<input type="number" name="token_limit_weekly" aria-label="{{ row.plan.name }}: haftalik token chegarasi" value="{{ row.policy.token_limit_weekly|default:'' }}" placeholder="default" min="0" style="height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--paper-2);color:var(--ink);font-family:'Space Mono',monospace;font-size:12.5px;">{% if backoffice_unified_enabled %}</label>{% endif %}
-      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);"><input type="checkbox" name="is_active"{% if row.policy.is_active or not row.policy %} checked{% endif %}> faol</label>
-      <button type="submit" style="height:34px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--azure);font-size:12px;font-weight:600;cursor:pointer;">Saqlash</button>
+      <input type="hidden" name="action" value="confirm_change">
+      {% include 'backoffice/workspace/field.html' with field=confirmation.approval only %}
+      {% include 'backoffice/workspace/field.html' with field=confirmation.confirmed only %}
+      <div class="aic-actions">
+        <button type="submit" class="aic-submit">Tasdiqlash va qo‘llash</button>
+        <a href="{% url 'backoffice_ai_control' %}">Bekor qilish</a>
+      </div>
     </form>
-    {% empty %}
-    <div style="padding:20px;text-align:center;color:var(--ink-3);font-size:13px;">Tariflar yo'q. Avval subscriptions bo'limida tarif qo'shing.</div>
-    {% endfor %}
   </section>
-{% if backoffice_unified_enabled %}</details>{% endif %}
+  {% else %}
+  <header class="d2-editor-head">
+    <h1>AI foydalanish chegaralari</h1>
+    {% if platform_calm_v1 %}<a class="ws-button" href="{% url 'backoffice_ai_cost' %}">AI sarfi va narxlari</a>{% endif %}
+  </header>
+  <p>Limitlar {% if ai_settings.enforcement_enabled %}yoqilgan{% else %}o‘chirilgan{% endif %}. AI suhbatda sarflangan matn hajmi tokenlarda hisoblanadi.</p>
+  {% if error %}<p class="aic-error" role="alert">{{ error }} <a href="{% url 'backoffice_ai_control' %}">Sahifani yangilash</a></p>{% endif %}
+  <dl class="aic-metrics">
+    <div><dt>So‘nggi 5 soat</dt><dd>{{ usage.tokens_5h }} token</dd></div>
+    <div><dt>So‘nggi 7 kun</dt><dd>{{ usage.tokens_week }} token</dd></div>
+    <div><dt>7 kunda foydalanganlar</dt><dd>{{ usage.active_users }}</dd></div>
+    <div><dt>Bloklanganlar</dt><dd>{{ usage.blocked }}</dd></div>
+  </dl>
 
-  <div style="display:grid;grid-template-columns:1.3fr 0.7fr;gap:16px;align-items:start;" class="aic-cols">
-{% if backoffice_unified_enabled %}<details class="bo-settings-detail"><summary>Kim ko‘proq foydalanyapti?</summary>{% endif %}
-    <!-- Top foydalanuvchilar -->
-    <section style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
-      <div style="padding:14px 18px;border-bottom:1px solid var(--line);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">Eng ko'p token ishlatganlar · hafta</div>
-      {% for u in top_users %}
-      <div style="display:flex;align-items:center;gap:11px;padding:11px 18px;{% if not forloop.last %}border-bottom:1px solid var(--line-2);{% endif %}">
-        <span style="font-family:'Space Mono',monospace;font-size:12px;color:var(--ink-4);width:20px;">{{ forloop.counter }}</span>
-        <span style="flex:1;min-width:0;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ u.student__first_name|default:u.student__username }} {{ u.student__last_name }}</span>
-        <span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{{ u.runs }} so'rov</span>
-        <span style="font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--ink);">{{ u.tokens|floatformat:0 }}</span>
-      </div>
-      {% empty %}
-      <div style="padding:20px;text-align:center;color:var(--ink-3);font-size:13px;">Hafta ichida AI ishlatilmagan.</div>
-      {% endfor %}
-    </section>
-{% if backoffice_unified_enabled %}</details>{% endif %}
+  <details class="aic-panel" id="ai-global"{% if active_section == 'save_settings' %} open{% endif %}>
+    <summary>Umumiy limitlarni o‘zgartirish</summary>
+    <p>Bu qiymatlar alohida tarifi yoki shaxsiy limiti bo‘lmagan foydalanuvchilarga qo‘llanadi.</p>
+    {% include 'backoffice/ai_change_fields.html' with form=save_settings action='save_settings' csrf_token=csrf_token only %}
+  </details>
 
-{% if backoffice_unified_enabled %}<details class="bo-settings-detail"><summary>So‘nggi hisob yangilash va bonuslar</summary>{% endif %}
-    <!-- So'nggi amallar -->
-    <section style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
-      <div style="padding:14px 18px;border-bottom:1px solid var(--line);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">{% if backoffice_unified_enabled %}So‘nggi hisob yangilash va bonuslar{% else %}So'nggi reset/bonus{% endif %}</div>
-      {% for e in recent_events %}
-      <div style="padding:11px 18px;{% if not forloop.last %}border-bottom:1px solid var(--line-2);{% endif %}">
-        <div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12.5px;font-weight:600;color:{% if e.kind == 'reset' %}var(--azure){% else %}var(--green){% endif %};">{{ e.get_kind_display|truncatechars:12 }}</span><span style="font-family:'Space Mono',monospace;font-size:10.5px;color:var(--ink-4);">{{ e.get_scope_display }}</span><span style="margin-left:auto;font-family:'Space Mono',monospace;font-size:10.5px;color:var(--ink-3);">{{ e.affected_count }} ta</span></div>
-        {% if e.reason %}<div style="font-size:12px;color:var(--ink-2);margin-top:2px;">{{ e.reason }}</div>{% endif %}
-        <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--ink-4);margin-top:2px;">{{ e.created_at|date:"d.m H:i" }}{% if e.created_by %} · {{ e.created_by.username }}{% endif %}</div>
-      </div>
+  <details class="aic-panel" id="ai-usage-event"{% if active_section == 'apply_event' %} open{% endif %}>
+    <summary>Hisobni yangilash yoki bonus berish</summary>
+    <p>Amal so‘nggi haftada AI ishlatgan yoki AI kvota yozuvi bor foydalanuvchilarga ta’sir qiladi. Guruh yoki tarif tanlasangiz, unga tegishli ro‘yxatdan o‘tganlar olinadi.</p>
+    <p>Qamrovga mos guruh yoki tarifni tanlang. Hisobni yangilashda bonus miqdorini bo‘sh qoldiring.</p>
+    {% include 'backoffice/ai_change_fields.html' with form=apply_event action='apply_event' csrf_token=csrf_token only %}
+  </details>
+
+  <details class="aic-panel" id="ai-plans"{% if active_section == 'save_policy' %} open{% endif %}>
+    <summary>Tariflar uchun alohida limitlar</summary>
+    {% for row in plan_rows %}
+      <details class="aic-plan"{% if row.form.is_bound %} open{% endif %}>
+        <summary>{{ row.plan.name }} · {% if row.has_policy %}Tarif limiti amal qiladi{% else %}Umumiy limit amal qiladi{% endif %}</summary>
+        {% include 'backoffice/ai_change_fields.html' with form=row.form action='save_policy' plan=row.plan csrf_token=csrf_token only %}
+      </details>
+    {% empty %}
+      <p>Tariflar hali sozlanmagan.</p>
+    {% endfor %}
+  </details>
+
+  <details class="aic-panel" id="ai-advanced"{% if active_section == 'save_advanced' %} open{% endif %}>
+    <summary>Provayder va texnik sozlamalar</summary>
+    <p>Bu yerda provayder budjeti va ilgari Django admin orqali saqlangan model va qidiruv darajasi qiymatlari ko‘rinadi.</p>
+    {% include 'backoffice/ai_change_fields.html' with form=save_advanced action='save_advanced' csrf_token=csrf_token only %}
+  </details>
+
+  <details class="aic-panel" id="ai-top-usage">
+    <summary>Kim ko‘proq foydalanyapti?</summary>
+    <ol class="aic-history">
+      {% for user in usage.top_users %}
+        <li>{{ user.student__first_name|default:user.student__username }} {{ user.student__last_name }} · {{ user.runs }} so‘rov · {{ user.tokens }} token</li>
       {% empty %}
-      <div style="padding:20px;text-align:center;color:var(--ink-3);font-size:13px;">{% if backoffice_unified_enabled %}Hali hisob yangilanmagan yoki bonus berilmagan.{% else %}Hali reset/bonus berilmagan.{% endif %}</div>
+        <li>So‘nggi haftada AI ishlatilmagan.</li>
       {% endfor %}
-    </section>
-{% if backoffice_unified_enabled %}</details>{% endif %}
-  </div>
+    </ol>
+  </details>
+
+  <details class="aic-panel" id="ai-history">
+    <summary>So‘nggi o‘zgarishlar</summary>
+    <ul class="aic-history">
+      {% for entry in audit_events %}
+        <li><strong>{{ entry.target_label }}</strong> · {{ entry.actor_label }} · {{ entry.created_at|date:"d.m.Y H:i" }}<br>{{ entry.reason }}</li>
+      {% empty %}
+        <li>Bu sahifa orqali o‘zgartirishlar hali qilinmagan.</li>
+      {% endfor %}
+    </ul>
+    {% if recent_events %}
+    <h2>Hisobni yangilash va bonuslar</h2>
+    <ul class="aic-history">
+      {% for event in recent_events %}
+        <li>{{ event.get_kind_display }} · {{ event.get_scope_display }}{% if event.cohort %} — {{ event.cohort.name }}{% elif event.plan %} — {{ event.plan.name }}{% endif %} · {{ event.get_window_display }} · {{ event.affected_count }} kishi · {{ event.created_at|date:"d.m.Y H:i" }}<br>{{ event.reason }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </details>
+  {% if platform_calm_v1 %}
+  <section class="d2-editor-part" aria-labelledby="ai-emergency">
+    <h2 id="ai-emergency">Favqulodda to‘xtatish</h2>
+    <div class="c-actions">
+      <a class="c-button c-button--secondary" href="{% url 'backoffice_ai_kill_switch' %}">AI holatini boshqarish</a>
+      <a class="c-text-link" href="{% url 'backoffice_ai_circuit_reset' %}">AI cooldown holati</a>
+    </div>
+  </section>
+  {% endif %}
+  {% endif %}
 </div>
-
-<style>@media (max-width:860px){ .aic-cols{ grid-template-columns:1fr !important; } }</style>
-{% include 'backoffice/ai_control_forms/event_script.html' %}{% endblock %}
+{% endblock %}

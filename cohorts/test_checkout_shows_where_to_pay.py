@@ -109,3 +109,36 @@ class CheckoutShowsThePaymentDetailsTests(TestCase):
         response = self.client.get(self.url)
 
         self.assertNotContains(response, "Shu hisobga o&#x27;tkazing")
+
+    def test_missing_and_old_sample_are_never_shown_in_either_renderer(self):
+        from aicontrol.models import FeatureFlag
+        from bot.services import begin_course_enrollment
+        from cohorts.models import Enrollment
+
+        self.client.force_login(self.student)
+        plan = Plan.objects.get(code="tolov-starter")
+        for raw in ("8600-1234-5678-9012", "", "8600 1111 2222"):
+            SiteSettings.objects.filter(pk=1).update(payment_card_number=raw)
+            before = Enrollment.objects.count()
+            bot = begin_course_enrollment(self.student, self.course.pk, plan.pk)
+            self.assertEqual(bot.code, "payment_unavailable")
+            self.assertEqual(Enrollment.objects.count(), before)
+            for flag in (False, True):
+                FeatureFlag.objects.update_or_create(slug="frontend_v1_checkout", defaults={"enabled": flag})
+                response = self.client.get(self.url)
+                self.assertContains(response, "To‘lov rekvizitlari sozlanmagan")
+                self.assertNotContains(response, "8600")
+                self.assertNotContains(response, "Uzcard / Humo")
+
+    def test_v1_uses_same_configured_destination_and_instruction(self):
+        from aicontrol.models import FeatureFlag
+        from bot.services import begin_course_enrollment
+        from django.utils.html import escape
+
+        FeatureFlag.objects.update_or_create(slug="frontend_v1_checkout", defaults={"enabled": True})
+        self.client.force_login(self.student)
+        response = self.client.get(self.url)
+        bot = begin_course_enrollment(self.student, self.course.pk, Plan.objects.get(code="tolov-starter").pk)
+        self.assertTrue(bot.ok)
+        for value in (bot.card_number, bot.card_holder, bot.payment_provider, bot.payment_instruction):
+            self.assertContains(response, escape(value))

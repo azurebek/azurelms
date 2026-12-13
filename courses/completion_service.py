@@ -38,7 +38,7 @@ class CourseCompletionSnapshot:
 def build_course_completion_snapshot(*, student, course):
     snapshot = CourseCompletionSnapshot()
     passing_attempts = (
-        ExamAttempt.objects.filter(
+        ExamAttempt.objects.published_exam().filter(
             student=student,
             exam__course=course,
             passed=True,

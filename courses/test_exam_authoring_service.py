@@ -13,9 +13,9 @@ from django.utils import timezone
 from aicontrol.models import SystemAuditEvent
 from cohorts.models import Cohort, Enrollment
 from courses.authoring_service import AuthoringConflict
-from courses.exam_authoring_service import ExamInUse, exam_revision, save_exam
+from courses.exam_authoring_service import ExamInUse, exam_revision, publish_exam, save_exam
 from courses.exam_service import ExamAttemptStartBlocked, start_exam_attempt
-from courses.models import Course, Exam, ExamAttempt, ExamSection
+from courses.models import Course, Exam, ExamAttempt, ExamSection, Question
 
 
 class AuthoringFixture:
@@ -25,7 +25,7 @@ class AuthoringFixture:
         self.other = user.objects.create_user(username="exam-other", email="other@example.test", is_staff=True)
         self.student = user.objects.create_user(username="exam-learner", email="learner@example.test")
         self.course = Course.objects.create(title="Course", instructor=self.teacher)
-        self.exam = Exam.objects.create(course=self.course, title="Exam", exam_type="final", weight_percentage=100)
+        self.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title="Exam", exam_type="final", weight_percentage=100)
         self.section = ExamSection.objects.create(exam=self.exam, title="Section", section_type="writing", instructions="Write", max_score=20)
         cohort = Cohort.objects.create(course=self.course, name="Cohort", start_date=timezone.localdate())
         Enrollment.objects.create(student=self.student, cohort=cohort, status="active")
@@ -80,7 +80,7 @@ class ExamAuthoringServiceTests(AuthoringFixture, TestCase):
         self.assertEqual(ExamAttempt.objects.get(pk=attempt.pk).score, 0)
 
     def test_first_start_rechecks_policy_on_fresh_locked_exam(self):
-        prerequisite = Exam.objects.create(course=self.course, title="First", exam_type="visa", weight_percentage=0)
+        prerequisite = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title="First", exam_type="visa", weight_percentage=0)
         # The stale object still says there is no prerequisite.
         self.save(prerequisite_exam=prerequisite.pk)
         with self.assertRaises(ExamAttemptStartBlocked) as error:
@@ -92,6 +92,37 @@ class ExamAuthoringServiceTests(AuthoringFixture, TestCase):
 @override_settings(GEMINI_API_KEY="", TELEGRAM_BOT_TOKEN="")
 @skipUnlessDBFeature("has_select_for_update")
 class ExamAuthoringConcurrencyTests(AuthoringFixture, TransactionTestCase):
+    def test_same_revision_cannot_publish_twice(self):
+        self.exam.publication_status = Exam.Publication.DRAFT
+        self.exam.save(update_fields=["publication_status"])
+        Question.objects.create(exam_section=self.section, text="Write", points=self.section.max_score)
+        token = exam_revision(self.teacher, self.course, self.exam)
+        barrier = Event()
+
+        def publish():
+            close_old_connections()
+            try:
+                if not barrier.wait(10):
+                    raise RuntimeError("Publish barrier timed out")
+                try:
+                    result = publish_exam(
+                        actor=self.teacher, course_id=self.course.pk, exam_id=self.exam.pk,
+                        expected_revision=token, confirmed=True,
+                    )
+                    return "published" if result[1] else "unchanged"
+                except AuthoringConflict:
+                    return "stale"
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = pool.submit(publish), pool.submit(publish)
+            barrier.set()
+            self.assertCountEqual([first.result(timeout=15), second.result(timeout=15)], ["published", "stale"])
+        self.exam.refresh_from_db()
+        self.assertTrue(self.exam.is_published)
+        self.assertEqual(SystemAuditEvent.objects.filter(action="exam.publish").count(), 1)
+
     def test_authoring_waits_for_first_attempt_then_refuses_to_write(self):
         from courses.policy_service import check_exam_entry_policy
         locked, release, writer_entered = Event(), Event(), Event()
@@ -147,7 +178,7 @@ class ExamAuthoringConcurrencyTests(AuthoringFixture, TransactionTestCase):
     def test_first_attempt_waits_for_authoring_then_reads_new_policy(self):
         from core.audit import record_audit_event
         locked, release, reader_entered = Event(), Event(), Event()
-        prerequisite = Exam.objects.create(course=self.course, title="First", exam_type="visa", weight_percentage=0)
+        prerequisite = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title="First", exam_type="visa", weight_percentage=0)
 
         def audit(**kwargs):
             locked.set()

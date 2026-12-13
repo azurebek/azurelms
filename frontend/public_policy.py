@@ -151,7 +151,8 @@ PRIVATE_ROUTES = frozenset({
     "attendance_calendar", "attendance_manage", "subscriptions", "certificates", "help_center",
     # O'qish, imtihon va private media.
     "exam_center", "course_study", "lesson_detail", "lesson_completion", "assignment_submit", "api_quiz_submit",
-    "exam_detail", "exam_result", "api_exam_v1", "api_exam_start", "api_exam_section_state", "api_exam_save",
+    "exam_detail", "exam_result", "exam_listening_audio", "exam_diagram_image",
+    "api_exam_v1", "api_exam_start", "api_exam_section_state", "api_exam_save",
     "api_exam_audio_upload", "api_exam_audio_play", "api_exam_review_flag", "api_exam_blur", "api_exam_submit",
     "submission_file", "exam_answer_audio",
     # Blog studiyasi va interaktivlik (kirish kerak).
@@ -162,7 +163,7 @@ PRIVATE_ROUTES = frozenset({
     # Backoffice.
     "backoffice_ai_kill_switch", "backoffice_ai_circuit_reset", "backoffice_feature_flags",
     "backoffice_runtime_settings", "backoffice_ai_cost", "backoffice_dead_letter", "backoffice_brand",
-    "backoffice_design", "backoffice_design_state", "backoffice_design_command", "backoffice_landing",
+    "backoffice_design", "backoffice_design_state", "backoffice_design_command", "backoffice_landing", "backoffice_landing_media",
     "backoffice_receipts", "backoffice_catalog", "backoffice_plan_edit", "backoffice_cohort_create",
     "backoffice_cohort_edit", "backoffice_cohort_members", "backoffice_control", "backoffice_dashboard",
     "backoffice_workspace_home", "backoffice_workspace_search", "backoffice_workspace_payments",
@@ -175,7 +176,7 @@ PRIVATE_ROUTES = frozenset({
     "backoffice_lesson_edit", "backoffice_exams", "backoffice_exam_edit", "backoffice_ai_control",
     # Ballar ilovasi — faqat egasi va xodimlar (PUB1.5d).
     "certificate_appendix",
-    "backoffice_claim_evidence", "backoffice_legal_documents", "backoffice_release_readiness", "backoffice_legal_new", "backoffice_legal_edit",
+    "backoffice_site_settings", "backoffice_claim_evidence", "backoffice_legal_documents", "backoffice_release_readiness", "backoffice_legal_new", "backoffice_legal_edit",
     "backoffice_legal_preview",
     # O'qituvchi paneli.
     "teacher_dashboard", "teacher_cohorts", "teacher_students", "teacher_courses", "teacher_grading",

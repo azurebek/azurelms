@@ -1,0 +1,15 @@
+{% if preview %}
+<section class="lc-panel" aria-labelledby="landing-preview-title" id="landing-preview">
+  <h2 id="landing-preview-title">Namuna · {{ preview.renderer }}</h2>
+  <p>Saqlashdan oldin ko‘rinishni va o‘zgargan qiymatlarni tekshiring.</p>
+  {% if preview.changes %}
+  <dl>{% for label, old, new in preview.changes %}
+    <dt>{{ label }}</dt><dd>Avval {{ old }}<br>Keyin {{ new }}</dd>
+  {% endfor %}</dl>
+  {% else %}<p>Qiymatlar bir xil.</p>{% endif %}
+  <div class="lc-preview-window">
+    <iframe title="Bosh sahifaning yozuvsiz namunasi" sandbox="" inert
+            referrerpolicy="no-referrer" srcdoc="{{ preview.document }}"></iframe>
+  </div>
+</section>
+{% endif %}

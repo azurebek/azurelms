@@ -15,10 +15,13 @@
     <h1>Bosh sahifa matnlari</h1>
     <p>Bo‘limni tanlang va uning matnlarini o‘zgartiring. Saqlaganingizda barcha bo‘limlardagi o‘zgarishlar bosh sahifada darhol ko‘rinadi.</p>
   </div>
-  <a class="lc-back" href="/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Saytni ko'rish</a>
+  <a class="lc-back" href="{% url 'backoffice_landing_media' %}">Birinchi ekran rasmi yoki videosi</a>
 </section>
 
 <div class="lc-layout">
-{% include 'backoffice/landing_parts/navigation.html' %}{% include 'backoffice/landing_parts/form.html' %}{% include 'backoffice/landing_parts/audit.html' %}</div>
+  {% include 'backoffice/landing_parts/navigation.html' %}
+  {% include 'backoffice/landing_parts/form.html' %}
+  {% include 'backoffice/landing_parts/audit.html' %}
+</div>
 </div>
 {% endblock %}

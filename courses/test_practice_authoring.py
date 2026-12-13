@@ -267,7 +267,7 @@ class PracticeAuthoringTests(PracticeFixture, TestCase):
         self.assertTrue(QuizAnswer.objects.filter(pk=answer.pk).exists())
 
     def test_exam_answer_reference_also_protects_legacy_child(self):
-        exam = Exam.objects.create(course=self.course, title="Exam", exam_type="final", weight_percentage=100)
+        exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title="Exam", exam_type="final", weight_percentage=100)
         attempt = ExamAttempt.objects.create(student=self.student, exam=exam)
         answer = StudentAnswer.objects.create(attempt=attempt, question=self.question, selected_choice=self.correct)
         with self.assertRaises(PracticeInUse):
@@ -275,7 +275,7 @@ class PracticeAuthoringTests(PracticeFixture, TestCase):
         self.assertTrue(StudentAnswer.objects.filter(pk=answer.pk).exists())
 
     def test_unsupported_existing_question_shapes_remain_untouched(self):
-        exam = Exam.objects.create(course=self.course, title="Exam", exam_type="final", weight_percentage=100)
+        exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=self.course, title="Exam", exam_type="final", weight_percentage=100)
         section = ExamSection.objects.create(exam=exam, title="Writing", section_type="writing", max_score=20)
         for changes in ({"points": 2}, {"min_word_count": 1}, {"max_word_count": 5}, {"exam_section": section}):
             Question.objects.filter(pk=self.question.pk).update(**changes)

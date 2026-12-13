@@ -32,7 +32,8 @@ class SettingsHTML(HTMLParser):
             self.form = {'action': attrs.get('action', ''), 'controls': []}
             self.forms.append(self.form)
         if tag in {'input', 'textarea', 'select'} and attrs.get('name') != 'csrfmiddlewaretoken':
-            control = (tag, attrs.get('name'), attrs.get('type'), attrs.get('value'),
+            value = None if attrs.get('name') == 'revision' else attrs.get('value')
+            control = (tag, attrs.get('name'), attrs.get('type'), value,
                        'required' in attrs, attrs.get('min'), attrs.get('max'))
             if self.form is not None:
                 self.form['controls'].append(control)

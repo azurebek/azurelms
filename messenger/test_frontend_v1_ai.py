@@ -64,6 +64,7 @@ class AIMessengerV1Tests(TestCase):
         call.assert_not_called()
         self.assertTemplateUsed(response, 'frontend_v1/calm/ai_messenger.html')
         self.assertContains(response, 'd2-messenger')
+        self.assertContains(response, f'data-unread-for="{self.room.pk}"')
         self.assertContains(response, 'data-ai-url=')
 
     def test_foreign_room_and_history_denied_and_login_required(self):

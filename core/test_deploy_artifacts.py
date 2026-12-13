@@ -365,3 +365,23 @@ class EnvExampleTests(SimpleTestCase):
     def test_the_webhook_mode_matches_the_runbook(self):
         """Runbook `setwebhook` ni yugurtiradi, ya'ni rejim webhook bo'lishi kerak."""
         self.assertIn("TELEGRAM_MODE=webhook", ENV_EXAMPLE.read_text(encoding="utf-8"))
+
+
+class WebsocketLaunchTests(SimpleTestCase):
+    def test_exact_daphne_arguments_and_runbooks(self):
+        root = DEPLOY.parent
+        docker = (root / "Dockerfile").read_text(encoding="utf8").split("CMD ")[-1]
+        compose = re.search(r"command: (\[.*\])", service_blocks()["web"])[1]
+        proc = (root / "Procfile").read_text(encoding="utf8")
+        web = next(line for line in proc.splitlines() if line.startswith("web:"))
+        for argv in (json.loads(docker), json.loads(compose), web.split()[1:]):
+            self.assertEqual(argv[0], "daphne")
+            for flag in ("--websocket-max-message-size", "--websocket-max-frame-size"):
+                self.assertEqual(sum(arg.startswith(flag) for arg in argv), 1)
+                self.assertEqual(argv[argv.index(flag) + 1], "65536")
+        for path in (README, root / "README.md", root / "nuclear-program/mobile-qa-runbook.md",
+                     root / "nuclear-program/project-context.md"):
+            text = path.read_text(encoding="utf8")
+            self.assertIn("--websocket-max-message-size 65536 --websocket-max-frame-size 65536", text)
+            self.assertIn("WEBSOCKET_ALLOWED_ORIGINS", text)
+        self.assertIn("WEBSOCKET_ALLOWED_ORIGINS", ENV_EXAMPLE.read_text(encoding="utf8"))

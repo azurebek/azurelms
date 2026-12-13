@@ -42,7 +42,7 @@ class StudentSupportReturnTests(TestCase):
         cls.assignment = Assignment.objects.create(lesson=cls.lesson, title='Support assignment', description='A task')
         cls.submission = AssignmentSubmission.objects.create(
             assignment=cls.assignment, student=cls.student, answer_text='A submitted answer')
-        cls.exam = Exam.objects.create(course=cls.course, title='Support exam', exam_type='final', weight_percentage=100)
+        cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='Support exam', exam_type='final', weight_percentage=100)
         cls.section = ExamSection.objects.create(exam=cls.exam, title='Writing', section_type='writing', max_score=10)
         cls.attempt = ExamAttempt.objects.create(exam=cls.exam, student=cls.student,
                                                is_completed=True, completed_time=timezone.now())

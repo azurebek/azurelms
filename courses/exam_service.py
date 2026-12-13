@@ -24,7 +24,7 @@ def get_accessible_exam_attempt(*, student, course_id, exam_id):
     is not a lasting entitlement after membership is frozen or expires.
     This lookup deliberately does not expire or otherwise mutate a denied attempt.
     """
-    exam = Exam.objects.filter(pk=exam_id, course_id=course_id).select_related('course').first()
+    exam = Exam.objects.published().filter(pk=exam_id, course_id=course_id).select_related('course').first()
     if exam is None:
         raise ExamAttemptAccessBlocked('Imtihon topilmadi.', code='not_found')
     access = check_exam_access_policy(student=student, exam=exam)
@@ -52,7 +52,7 @@ def get_latest_exam_attempt(*, student, exam):
 
 def get_latest_exam_attempt_for_exam_id(*, student, exam_id):
     return (
-        ExamAttempt.objects.filter(student=student, exam_id=exam_id)
+        ExamAttempt.objects.filter(student=student, exam_id=exam_id, exam__publication_status=Exam.Publication.PUBLISHED)
         .order_by("-attempt_number", "-id")
         .first()
     )

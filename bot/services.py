@@ -1263,29 +1263,11 @@ def student_payment_overview(user):
 
 
 def get_or_create_telegram_ai_room(user):
-    """Har userga bitta doimiy 'Telegram AI suhbati' xonasi.
-
-    Nomi qat'iy — saytdagi AI suhbatlaridan ajralib turadi va lookup barqaror.
-    """
-    from messenger.models import ChatRoom
-
-    room = (
-        ChatRoom.objects.filter(
-            room_type="ai", participants=user, name=TELEGRAM_AI_ROOM_NAME
-        )
-        .order_by("id")
-        .first()
-    )
-    if room is None:
-        from messenger.access import create_user_ai_room
-
-        room = create_user_ai_room(user)
-        room.name = TELEGRAM_AI_ROOM_NAME
-        room.save(update_fields=["name"])
-    return room
+    from messenger.policy import private_topic
+    return private_topic(user, TELEGRAM_AI_ROOM_NAME, source="telegram")
 
 
-def telegram_ai_reply(user, text):
+def telegram_ai_reply(user, text, *, message_key=None):
     """Bog'langan user matni → messenger AI engine (skills, xotira, kvota — hammasi).
 
     Sayt bilan bitta engine: generate_ai_response o'zi kvota tekshiradi
@@ -1297,20 +1279,29 @@ def telegram_ai_reply(user, text):
         return TelegramAiResult(ok=False, code="empty", message="Xabar bo'sh.")
 
     from messenger.models import Message
-    from messenger.signals import suppress_ai_signal
+    import uuid
     from messenger.tasks import generate_ai_response
+    from messenger.writer import send_message, Rejected
 
     room = get_or_create_telegram_ai_room(user)
-    with suppress_ai_signal():
-        user_message = Message.objects.create(room=room, sender=user, text=text)
+    try:
+        saved = send_message(
+            user_id=user.pk, room_id=room.pk, nonce=str(uuid.uuid5(uuid.NAMESPACE_URL, f"azurelms:telegram:{message_key or uuid.uuid4()}")), text=text,
+        )
+    except Rejected as exc:
+        return TelegramAiResult(ok=False, code=exc.code, message="Xabar saqlanmadi. Keyinroq urinib ko‘ring.")
+    user_message = saved.message
 
     try:
-        ai_message_id = generate_ai_response.run(
-            room_id=room.id,
-            student_id=user.id,
-            user_question=text,
-            user_message_id=user_message.id,
-        )
+        if saved.replay:
+            from messenger.models import AIResponseRun
+            ai_message_id = AIResponseRun.objects.filter(
+                room=room, student=user, user_message=user_message,
+            ).order_by("-pk").values_list("ai_message_id", flat=True).first()
+        else:
+            ai_message_id = generate_ai_response.run(
+                room_id=room.id, student_id=user.id, user_question=text, user_message_id=user_message.id,
+            )
     except Exception:
         return TelegramAiResult(
             ok=False,
@@ -1318,7 +1309,10 @@ def telegram_ai_reply(user, text):
             message="Hozir javob bera olmadim — birozdan so'ng qayta urinib ko'ring.",
         )
 
-    ai_message = Message.objects.filter(id=ai_message_id).first() if ai_message_id else None
+    from messenger.policy import visible_messages
+    ai_message = visible_messages(room, user).filter(
+        id=ai_message_id, is_deleted=False, is_ai_response=True,
+    ).first() if ai_message_id else None
     if not ai_message or not (ai_message.text or "").strip():
         return TelegramAiResult(
             ok=False,
@@ -1337,6 +1331,8 @@ class EnrollBeginResult(ActionResult):
     amount: int = 0
     card_number: str = ""
     card_holder: str = ""
+    payment_provider: str = ""
+    payment_instruction: str = ""
     period_start: str = ""
     period_end: str = ""
 
@@ -1367,8 +1363,7 @@ def begin_course_enrollment(user, course_id, plan_id):
         resolve_checkout_enrollment,
     )
     from cohorts.models import PaymentReceipt, PendingReceiptExists
-    from frontend.models import SiteSettings
-    from subscriptions.models import Plan
+    from frontend.payment_details import configured_payment, UNAVAILABLE_MESSAGE
     from subscriptions.catalog import purchase_plans
     from django.core.exceptions import ValidationError
 
@@ -1378,6 +1373,10 @@ def begin_course_enrollment(user, course_id, plan_id):
     plan = purchase_plans(student=user, course=course).filter(id=plan_id).first()
     if not plan:
         return EnrollBeginResult(ok=False, code="plan_missing", message="Tarif topilmadi.")
+
+    details = configured_payment()
+    if not details:
+        return EnrollBeginResult(ok=False, code="payment_unavailable", message=UNAVAILABLE_MESSAGE)
 
     try:
         enrollment, _created, _cohort = resolve_checkout_enrollment(student=user, course=course, plan=plan)
@@ -1404,7 +1403,6 @@ def begin_course_enrollment(user, course_id, plan_id):
         return EnrollBeginResult(ok=False, code="unavailable", message=" ".join(exc.messages))
 
     start, end = _checkout_period(enrollment)
-    site = SiteSettings.current()
     return EnrollBeginResult(
         ok=True,
         code="begun",
@@ -1412,8 +1410,10 @@ def begin_course_enrollment(user, course_id, plan_id):
         course_title=course.title,
         plan_name=plan.name,
         amount=int(plan.price),
-        card_number=site.payment_card_number or "",
-        card_holder=site.payment_card_holder or "",
+        card_number=details.number,
+        card_holder=details.holder,
+        payment_provider=details.provider,
+        payment_instruction=details.instruction,
         period_start=start.strftime("%d.%m.%Y"),
         period_end=end.strftime("%d.%m.%Y"),
     )
@@ -2059,13 +2059,6 @@ def _require_capability(actor, *capabilities):
     return bool(actor) and all(has_capability(actor, capability) for capability in capabilities)
 
 
-def _require_platform_owner(actor):
-    """AI nazorati: veb Control Center bilan bir xil — faqat faol superuser."""
-    from core.access import is_control_center_owner
-
-    return bool(actor) and is_control_center_owner(actor)
-
-
 def admin_search_users(query, limit=5):
     """Ism/username/email/telefon/telegram bo'yicha qidiruv."""
     from django.db.models import Q
@@ -2259,14 +2252,11 @@ def execute_broadcast(draft_id, target, actor):
 
 # ================================================================ F7: AI nazorat (admin)
 
-AI_WINDOW_LABELS = {"5h": "5 soatlik", "weekly": "Haftalik", "both": "Ikkala oyna"}
-
-
 def ai_control_overview():
     """Global AI sozlamalari + tarif siyosatlari + so'nggi amallar."""
     from aicontrol.models import AIPlanPolicy, AISettings, AIUsageResetEvent
 
-    s = AISettings.load()
+    s = AISettings.current()
     policies = [
         {
             "plan": p.plan.name,
@@ -2297,46 +2287,8 @@ def ai_control_overview():
     }
 
 
-def ai_toggle_enforcement(actor):
-    from aicontrol.models import AISettings
-
-    if not _require_platform_owner(actor):
-        return ActionResult(ok=False, code="forbidden", message="Ruxsat yo'q.")
-    s = AISettings.load()
-    s.enforcement_enabled = not s.enforcement_enabled
-    s.updated_by = actor
-    s.save(update_fields=["enforcement_enabled", "updated_by", "updated_at"])
-    label = "yoqildi 🟢" if s.enforcement_enabled else "o'chirildi 🔴 (hech kim bloklanmaydi)"
-    return ActionResult(ok=True, code="toggled", message=f"AI limitlari {label}")
-
-
-def ai_set_global_limits(actor, limit_5h, limit_weekly):
-    from aicontrol.models import AISettings
-
-    if not _require_platform_owner(actor):
-        return ActionResult(ok=False, code="forbidden", message="Ruxsat yo'q.")
-    try:
-        limit_5h, limit_weekly = int(limit_5h), int(limit_weekly)
-    except (TypeError, ValueError):
-        return ActionResult(ok=False, code="bad_value", message="Foydalanish: /ai_limit 100000 1000000")
-    if limit_5h <= 0 or limit_weekly <= 0 or limit_weekly < limit_5h:
-        return ActionResult(
-            ok=False, code="bad_value",
-            message="Limitlar musbat bo'lishi va haftalik ≥ 5 soatlikdan bo'lishi kerak.",
-        )
-    s = AISettings.load()
-    s.default_5h_token_limit = limit_5h
-    s.default_weekly_token_limit = limit_weekly
-    s.updated_by = actor
-    s.save(update_fields=["default_5h_token_limit", "default_weekly_token_limit", "updated_by", "updated_at"])
-    return ActionResult(
-        ok=True, code="updated",
-        message=f"Global limitlar: 5 soatlik {_fmt_sum(limit_5h)} · haftalik {_fmt_sum(limit_weekly)} token",
-    )
-
-
 def ai_plan_policies():
-    """Barcha tariflar + AI siyosati holati (tahrirlash ro'yxati uchun)."""
+    """Barcha tariflar va AI siyosati holati."""
     from aicontrol.models import AIPlanPolicy
     from subscriptions.models import Plan
 
@@ -2363,156 +2315,18 @@ def ai_plan_policies():
     return items
 
 
-def ai_set_plan_policy(actor, plan_id, limit_5h, limit_weekly):
-    """Tarif siyosatini o'rnatish/yangilash (is_active=True bilan)."""
-    from aicontrol.models import AIPlanPolicy
-    from subscriptions.models import Plan
-
-    if not _require_platform_owner(actor):
-        return ActionResult(ok=False, code="forbidden", message="Ruxsat yo'q.")
-    plan = Plan.objects.filter(id=plan_id).first()
-    if not plan:
-        return ActionResult(ok=False, code="plan_missing", message="Tarif topilmadi — /ai_tarif bilan ID'larni ko'ring.")
-    try:
-        limit_5h, limit_weekly = int(limit_5h), int(limit_weekly)
-    except (TypeError, ValueError):
-        return ActionResult(ok=False, code="bad_value", message="Limitlar butun son bo'lishi kerak.")
-    if limit_5h <= 0 or limit_weekly <= 0 or limit_weekly < limit_5h:
-        return ActionResult(
-            ok=False, code="bad_value",
-            message="Limitlar musbat bo'lishi va haftalik ≥ 5 soatlikdan bo'lishi kerak.",
-        )
-    AIPlanPolicy.objects.update_or_create(
-        plan=plan,
-        defaults={
-            "token_limit_5h": limit_5h,
-            "token_limit_weekly": limit_weekly,
-            "is_active": True,
-        },
-    )
-    return ActionResult(
-        ok=True, code="updated",
-        message=(
-            f"✅ {plan.name}: 5 soatlik {_fmt_sum(limit_5h)} · "
-            f"haftalik {_fmt_sum(limit_weekly)} token"
-        ),
-    )
-
-
-def ai_disable_plan_policy(actor, plan_id):
-    """Tarif siyosatini o'chirish — tarif global defaultga qaytadi."""
-    from aicontrol.models import AIPlanPolicy
-
-    if not _require_platform_owner(actor):
-        return ActionResult(ok=False, code="forbidden", message="Ruxsat yo'q.")
-    policy = AIPlanPolicy.objects.filter(plan_id=plan_id).select_related("plan").first()
-    if not policy:
-        return ActionResult(ok=False, code="missing", message="Bu tarifda alohida siyosat yo'q.")
-    policy.is_active = False
-    policy.save(update_fields=["is_active", "updated_at"])
-    return ActionResult(
-        ok=True, code="disabled",
-        message=f"🔕 {policy.plan.name} siyosati o'chirildi — global default amal qiladi.",
-    )
-
-
-def ai_action_scopes():
-    """Reset/bonus nishonlari: hammaga + faol kohortlar + tariflar."""
-    from subscriptions.models import Plan
-
-    cohorts = [
-        {"id": c.id, "name": c.name}
-        for c in Cohort.objects.filter(is_active=True).order_by("name")[:6]
-    ]
-    plans = [{"id": p.id, "name": p.name} for p in Plan.objects.order_by("order")[:6]]
-    return {"cohorts": cohorts, "plans": plans}
-
-
-def _build_ai_event(kind, amount, scope_type, scope_id):
-    from aicontrol.models import AIUsageResetEvent
-
-    scope_map = {
-        "a": AIUsageResetEvent.SCOPE_ALL,
-        "c": AIUsageResetEvent.SCOPE_COHORT,
-        "p": AIUsageResetEvent.SCOPE_PLAN,
-    }
-    scope = scope_map.get(scope_type)
-    if scope is None:
-        return None
-    event = AIUsageResetEvent(
-        scope=scope,
-        kind=AIUsageResetEvent.KIND_BONUS if kind == "b" else AIUsageResetEvent.KIND_RESET,
-        bonus_tokens=int(amount or 0),
-    )
-    if scope == AIUsageResetEvent.SCOPE_COHORT:
-        event.cohort_id = int(scope_id)
-    elif scope == AIUsageResetEvent.SCOPE_PLAN:
-        event.plan_id = int(scope_id)
-    return event
-
-
-def ai_action_preview(kind, amount, scope_type, scope_id, window):
-    """Amal qamraydigan foydalanuvchilar soni (saqlamasdan)."""
-    from aicontrol.service import WINDOW_WEEK, _scope_users
-
-    event = _build_ai_event(kind, amount, scope_type, scope_id)
-    if event is None:
-        return None
-    event.window = window
-    return _scope_users(event, active_since=timezone.now() - WINDOW_WEEK).count()
-
-
-def ai_execute_action(actor, kind, amount, scope_type, scope_id, window):
-    """Reset/bonus'ni qo'llash — mavjud apply_reset_event servisi orqali (audit bilan)."""
-    from aicontrol.service import apply_reset_event
-
-    if not _require_platform_owner(actor):
-        return ActionResult(ok=False, code="forbidden", message="Ruxsat yo'q.")
-    if kind == "b" and int(amount or 0) <= 0:
-        return ActionResult(ok=False, code="bad_amount", message="Bonus miqdori noto'g'ri.")
-    event = _build_ai_event(kind, amount, scope_type, scope_id)
-    if event is None or window not in AI_WINDOW_LABELS:
-        return ActionResult(ok=False, code="bad_target", message="Nishon yoki oyna noto'g'ri.")
-    event.window = window
-    event.reason = "Telegram bot orqali"
-    event.created_by = actor
-    event.save()
-    count = apply_reset_event(event)
-    kind_label = f"Bonus +{_fmt_sum(int(amount))} token" if kind == "b" else "Reset"
-    return ActionResult(
-        ok=True,
-        code="applied",
-        message=f"✅ {kind_label} · {AI_WINDOW_LABELS[window]} — {count} foydalanuvchiga qo'llandi.",
-    )
-
-
 def ai_user_status(user):
     """Qidiruv kartasi uchun user AI holati."""
-    from aicontrol.service import build_usage_panel, get_allowance
+    from aicontrol.service import build_usage_panel, current_allowance
 
-    panel = build_usage_panel(user)
-    allowance = get_allowance(user)
+    allowance = current_allowance(user)
+    panel = build_usage_panel(user, read_only=True, allowance=allowance)
     return {
         "blocked": allowance.is_blocked,
         "unlimited": panel["unlimited"],
         "pct_5h": panel["session"]["percent"],
         "pct_weekly": panel["weekly"]["percent"],
     }
-
-
-def ai_toggle_user_block(user_id, actor):
-    from aicontrol.service import get_allowance
-
-    if not _require_platform_owner(actor):
-        return ActionResult(ok=False, code="forbidden", message="Ruxsat yo'q.")
-    user = CustomUser.objects.filter(id=user_id).first()
-    if not user:
-        return ActionResult(ok=False, code="missing", message="Foydalanuvchi topilmadi.")
-    allowance = get_allowance(user)
-    allowance.is_blocked = not allowance.is_blocked
-    allowance.save(update_fields=["is_blocked", "updated_at"])
-    label = "AI bloklandi 🚫" if allowance.is_blocked else "AI ochildi ✅"
-    return ActionResult(ok=True, code="toggled", message=f"{student_display_name(user)}: {label}")
 
 
 def admin_ai_usage():

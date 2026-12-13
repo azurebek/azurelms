@@ -476,8 +476,8 @@ def execute_reserved_provider_call(
 def supply_snapshot() -> dict:
     """Read-only daily budget/circuit summary for Control Center and tests."""
     try:
-        policy = AISettings.load()
-        state = AISupplyState.load()
+        policy = AISettings.current()
+        state = AISupplyState.objects.filter(singleton=True).first() or AISupplyState()
         bucket = timezone.localdate()
         rows = AISupplyEvent.objects.filter(bucket_date=bucket)
         totals = rows.aggregate(

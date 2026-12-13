@@ -12,6 +12,23 @@ ichida bajariladi (boshqacha aytilmagan bo'lsa).
 
 ---
 
+### WebSocket tekshiruvi
+
+`WEBSOCKET_ALLOWED_ORIGINS` odatda `https://<APP_DOMAIN>`. Zaruratda vergul
+bilan aniq HTTPS manzillar yoziladi. Xatoda tasdiqlangan ro‘yxatni tiklang.
+Har bir ishga tushirishda `--websocket-max-message-size 65536 --websocket-max-frame-size 65536`
+bo‘lishi shart. Compose va stagingdagi jarayon argumentlarini solishtiring.
+
+```bash
+docker compose -f docker-compose.prod.yml config --format json | python -c 'import sys,json; print(json.load(sys.stdin)["services"]["web"]["command"])'
+docker compose -f docker-compose.prod.yml exec web python -c 'print(open("/proc/1/cmdline","rb").read().split(bytes(1)))'
+```
+
+Procfile platformasida ham web process argumentlarini platforma panelidan
+tekshiring. Stagingda proksi orqali test hisobida ulaning. 65 537 baytli
+frame va bo‘lingan message consumerga yetmasdan rad etilishini tekshiring.
+Chegarani o‘chirmang. Logga cookie va xabar matnini yozmang.
+
 ## 0. Nega shunday — qisqa asos
 
 **Nega managed xizmatlar (RDS + ElastiCache + ECS) emas.** Joriy maqsad —
@@ -465,3 +482,53 @@ qoladi (`05-launch-ops.md` §9 "Production GO qo'shimcha checklist"):
 
 Ularning holati `nuclear-program/launch-plan/03-mahsulot-backlog.md` da
 yuritiladi — hujjatdagi status kod holatidan oldinga chiqmasin.
+
+## Messenger a’zoligi va xizmat versiyasi
+
+Docker image yig‘ishda va ishga tushirishda `SOURCE_VERSION` bir xil to‘liq
+Git SHA bo‘lishi kerak. Image ichidagi `AZURELMS_IMAGE_REVISION` qiymatini
+muhitdan almashtirmang. Yangi konteynerlar `messenger.runtime` orqali bazani
+va `deploy/messenger-runtime-epochs.json`ni tekshiradi. Har nusxa alohida 90
+soniyalik yozuv oladi va uni 25 soniyada yangilaydi. Migratsiya va statik
+fayllarni yig‘ish eski sxemada ham ishga tushadi. Migratsiyadan keyin
+`python manage.py check_messenger_epoch` bilan moslikni tekshiring.
+
+Eski yozuvchilarni to‘xtatib, zaxira nusxasida
+`nuclear-program/frontend-v1/MESSENGER-01-INTEGRITY.md` tartibini bajaring.
+Xonalar va farqlar tekshirilgach `python manage.py sync_messenger_access`
+bilan o‘quvchilar sonini solishtiring. `--apply` kurs va guruh bo‘yicha
+joriy a’zolikni tiklaydi, har kursga alohida ustoz chatini tayyorlaydi.
+Keyin shu buyruqni `--courses --apply` bilan bajarib, o‘quvchisi yo‘q
+guruhlardagi ustozlarni ham yangilang.
+`more` rost bo‘lsa hisobotdagi `after` bilan keyingi bo‘lakni oling.
+Tasdiqlanmagan eski suhbatlar yangi ustozga bog‘lanmaydi. Eski xonani
+qo‘lda aniqlashga to‘g‘ri kelsa xabarlarini saqlang.
+
+## Messenger xabarlarini yetkazish
+
+`0019_writer_guard` migratsiyasi yangi tartibga o‘tish uchun kerak. Avval
+`compatibility` rejimida ishga tushiring. Brauzer yo‘qolgan xabarlarni
+HTTP orqali ham tekshiradi. `python manage.py messenger_event_outbox --loop`
+alohida jarayonda ishlaydi. U joriy versiyasini va ishlayotganini qayd
+etadi. V2 yoqilmaguncha yetkazish vazifasini olmaydi.
+
+1. Zaxira nusxasida a’zolar va tarix tekshiruvini tugating. Tasdiqlanmagan
+   suhbatlarni alohida hal qiling. Tarixni tozalab tekshiruvdan o‘tmang.
+2. Yangi so‘rovlarni tashqi kirishda to‘xtating, eski jarayonlarni tugating.
+   `python manage.py messenger_transport pause` bajaring. Yozayotgan xizmatlar,
+   kechikkan vazifalar va eski ulanishlar tugashini kuting. Yangi versiyadagi
+   web, worker, beat, telegram va events xizmatlari tirik bo‘lishi kerak.
+3. `python manage.py messenger_transport v2` bilan bir tranzaksiyada yangi
+   avlodni yoqing. Tekshiruv rad etsa, sababni bartaraf eting yoki avvalgi
+   rejimda `python manage.py messenger_transport resume` qiling.
+4. `python manage.py messenger_transport resume` dan keyin tashqi kirishni
+   ochishdan oldin ikki sinov hisobida jo‘natish, uzilishdan qaytish, tahrir,
+   o‘chirish va o‘qilganlikni tekshiring. Eski xabarlar tarqatilmaydi.
+   `dead` vazifalar soni va eng eski `pending` vaqtini kuzating. Yetkazish
+   uzilsa brauzer tarixdan tiklanadi. Xabarni qaytadan yaratmang.
+
+Orqaga qaytishda ham yangi so‘rovlarni to‘xtating, `pause` qiling, faol
+yetkazishlar tugashini kuting, `python manage.py messenger_transport compatibility`
+va `resume` bajaring. Eski avlodning qolgan vazifalari saqlanadi va qayta
+tarqatilmaydi. Birinchi o‘tishdan so‘ng baza tasdiqsiz yangi xabarni qabul
+qilmaydi. Eski dastur versiyasi yoki eski sxemaga qaytmang.

@@ -3,12 +3,13 @@
 {% block body_class %}s-mw-body{% endblock %}
 {% block frame_class %}s-mw-frame{% endblock %}
 {% block extra_head %}
+<script defer src="{% static 'js/messenger-recovery.js' %}"></script><script defer src="{% static 'js/messenger-read.js' %}"></script>
 <link rel="stylesheet" href="{% static 'frontend_v1/css/messenger.css' %}">
 <script type="module" src="{% static 'frontend_v1/js/messenger.mjs' %}"></script>
 {% endblock %}
 {% block main %}
 <main id="main" class="s-mw-workspace" tabindex="-1" data-view="{% block initial_view %}chat{% endblock %}" data-chat-root data-state-url="{% static 'frontend_v1/js/messenger-state.mjs' %}" data-room-id="{{ active_chat_room.pk|default:'' }}" data-user-id="{{ request.user.pk }}" data-scope="{{ chat_scope }}"
-  {% if active_chat_room %}data-history-url="{% url 'messenger:get_room_messages' active_chat_room.pk %}" data-pin-url="{% url 'messenger:toggle_room_pin' active_chat_room.pk %}"{% endif %}
+  {% if active_chat_room %}data-event-cursor="{{ active_chat_room.next_event_cursor|add:'-1' }}" data-send-url="{% url 'messenger:send_room_message' active_chat_room.pk %}" data-read-url="{% url 'messenger:mark_room_read' active_chat_room.pk %}" data-history-url="{% url 'messenger:get_room_messages' active_chat_room.pk %}" data-pin-url="{% url 'messenger:toggle_room_pin' active_chat_room.pk %}"{% endif %}
   data-upload-url="{% url 'messenger:upload_message_attachment' %}" data-edit-url="{% url 'messenger:edit_message' 0 %}" data-delete-url="{% url 'messenger:delete_message' 0 %}" {% block chat_attributes %}{% endblock %}>
   <section class="s-mw-rooms" aria-labelledby="rooms-title">
     {% block room_heading %}
@@ -20,7 +21,7 @@
       {% for room in human_rooms %}<a class="s-mw-room" href="{{ room.v1_url }}" data-room-link{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
         <span class="c-avatar c-avatar--small">{% include "frontend_v1/icon.html" with name="message" %}</span>
         <span class="s-mw-room-copy"><strong>{{ room.name|default:"Suhbat" }}</strong><small>{% if room.room_type == 'group' %}Guruh{% else %}Shaxsiy suhbat{% endif %}{% if room.is_pinned %} · Mahkamlangan{% endif %}</small><span class="s-mw-preview">{{ room.last_message_text|default:"Hali xabar yo‘q" }}</span></span>
-        {% if room.unread_count %}<span class="c-badge" aria-label="{{ room.unread_count }} ta o‘qilmagan">{{ room.unread_count }}</span>{% endif %}
+        {% include "frontend_v1/messenger_unread.html" %}
       </a>{% empty %}<p class="s-mw-no-results">Hozircha ruxsatli suhbat yo‘q. Guruhga kirish uchun faol a’zolik kerak.</p>{% endfor %}
       {% endblock %}
       <p class="s-mw-no-results" data-no-results hidden>Bu nomdagi suhbat topilmadi.</p>
@@ -38,11 +39,25 @@
     <div class="s-mw-history-wrap">
       <div class="s-mw-history" role="region" aria-label="Suhbat tarixi" tabindex="0" data-history>
         <button class="c-button c-button--secondary" type="button" data-older hidden>Avvalgi xabarlar</button>
-        <ol class="s-mw-messages" data-messages><li class="s-mw-empty">{% if active_chat_room %}Xabarlar yuklanmoqda…{% else %}Ruxsatli suhbat paydo bo‘lganda shu yerda ko‘rinadi.{% endif %}</li></ol>
+        <ol class="s-mw-messages" data-messages>
+          {% for message in chat_messages %}
+            <li class="s-mw-message" data-message-id="{{ message.pk }}"{% if message.sender_id == request.user.pk %} data-own{% endif %}>
+              <div class="s-mw-bubble">
+                {% if message.sender_id %}<strong>{{ message.sender.get_full_name|default:message.sender.username }}</strong>
+                {% elif message.is_ai_response %}<strong>Azure AI</strong>{% endif %}
+                <p>{{ message.display_text }}</p>
+                {% if message.attachment_url %}<a class="c-text-link" href="{{ message.attachment_url }}">{{ message.attachment_name|default:"Fayl" }}</a>{% endif %}
+                <small class="s-mw-message-meta">{{ message.created_at|date:"H:i" }}</small>
+              </div>
+            </li>
+          {% empty %}
+            <li class="s-mw-empty">{% if active_chat_room %}Hali xabar yo‘q.{% else %}Ruxsatli suhbat shu yerda ko‘rinadi.{% endif %}</li>
+          {% endfor %}
+        </ol>
       </div>
       <button class="c-button c-button--secondary s-mw-latest" type="button" data-latest hidden>↓ Oxirgi xabarlar</button>
     </div>
-    {% if active_chat_room %}<form class="s-mw-composer" data-composer>
+    {% if active_chat_room %}<form class="s-mw-composer" data-composer hidden>
       {% csrf_token %}
       {% block composer_context %}{% endblock %}
       <label class="c-field__label" for="chat-message">Xabar yozing</label>
@@ -50,7 +65,9 @@
       <input type="file" data-file hidden{% if platform_calm_v1 %} aria-label="Biriktiriladigan fayl"{% endif %}>
       <div class="s-mw-file" data-file-row hidden><span data-file-name></span><button type="button" class="c-icon-button" data-file-clear aria-label="Tanlangan faylni olib tashlash">×</button></div>
       <div class="s-mw-composer-foot"><span id="composer-hint" data-draft-status>Enter — yangi qator</span><span class="s-mw-key-hint">Ctrl + Enter — yuborish</span></div>
-    </form>{% endif %}
+    </form>
+    {% include "messenger/send_form.html" with send_form_class="s-mw-composer" %}
+    {% endif %}
   </section>
 </main>
 <dialog class="c-dialog" data-info-dialog aria-labelledby="info-title">
@@ -79,5 +96,4 @@
   </form>
 </dialog>
 {% block chat_dialogs %}{% endblock %}
-<noscript><p class="c-alert">Jonli suhbat uchun JavaScript kerak. <a href="{% url 'dashboard' %}">Bosh sahifaga qaytish</a></p></noscript>
 {% endblock %}

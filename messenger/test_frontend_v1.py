@@ -1,6 +1,6 @@
 import datetime
 import tempfile
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from asgiref.sync import sync_to_async
 from channels.layers import get_channel_layer
@@ -13,6 +13,7 @@ from aicontrol.models import FeatureFlag
 from cohorts.models import Cohort, Enrollment
 from courses.models import Course
 from messenger.consumers import ChatConsumer
+from core.socket_testing import session_for
 from messenger.models import ChatRoom, ChatRoomUserState, Message
 from messenger.views import _message_payload
 
@@ -25,13 +26,13 @@ class HumanMessengerV1Tests(TestCase):
         self.other = User.objects.create_user('chat-other', email='other@example.test')
         self.groups = []
         for name in ['First group', 'Second group']:
-            course = Course.objects.create(title=name, level='beginner')
+            course = Course.objects.create(title=name, level='beginner', instructor=self.teacher)
             cohort = Cohort.objects.create(name=name, course=course, start_date=datetime.date(2026, 9, 1))
             Enrollment.objects.create(student=self.user, cohort=cohort, status='active')
             self.groups.append(ChatRoom.objects.get(room_type='group', cohort=cohort))
         self.room = self.groups[0]
         self.room.participants.add(self.teacher)
-        self.private = ChatRoom.objects.get(room_type='private', participants=self.user)
+        self.private = ChatRoom.objects.get(room_type='private', participants=self.user, course=self.room.course)
         self.private.participants.add(self.teacher)
         FeatureFlag.objects.create(slug='frontend_v1_messenger', enabled=True)
         self.client.force_login(self.user)
@@ -56,13 +57,18 @@ class HumanMessengerV1Tests(TestCase):
         response = self.client.get(reverse('messenger:group'))
         self.assertTemplateUsed(response, 'frontend_v1/calm/messenger.html')
         self.assertContains(response, 'd2-messenger')
+        self.assertContains(response, 'data-send-url=')
+        self.assertContains(response, 'data-read-url=')
+        self.assertContains(response, f'data-unread-for="{self.room.pk}"')
         self.assertContains(response, 'data-chat-root')
         self.assertContains(response, 'data-history-url=')
 
     def test_all_allowed_rooms_and_exact_selection(self):
         response = self.client.get(reverse('messenger:group'), {'room': self.room.pk})
         self.assertEqual(response.context['active_chat_room'].pk, self.room.pk)
-        self.assertEqual({r.pk for r in response.context['human_rooms']}, {r.pk for r in self.groups} | {self.private.pk})
+        self.assertEqual({r.pk for r in response.context['human_rooms']}, {r.pk for r in self.groups} | {
+            ChatRoom.objects.get(learner=self.user, course=r.course, kind="academic_direct").pk for r in self.groups
+        })
         for room in self.groups:
             self.assertContains(response, f'?room={room.pk}')
 
@@ -83,10 +89,16 @@ class HumanMessengerV1Tests(TestCase):
         self.assertEqual(self.client.get(reverse('messenger:group') + f'?room={self.room.pk}&room={self.groups[1].pk}').status_code, 404)
         self.assertFalse(ChatRoomUserState.objects.filter(user=self.user, last_read_at__isnull=False).exists())
 
-    def test_only_selected_room_marked_read(self):
-        self.client.get(reverse('messenger:group'), {'room': self.room.pk})
-        self.assertIsNotNone(ChatRoomUserState.objects.get(room=self.room, user=self.user).last_read_at)
-        self.assertIsNone(ChatRoomUserState.objects.get(room=self.groups[1], user=self.user).last_read_at)
+    def test_only_explicit_read_changes_selected_room(self):
+        msg = Message.objects.create(room=self.room, sender=self.teacher, text="Yangi")
+        self.client.get(reverse("messenger:group"), {"room": self.room.pk})
+        self.history()
+        self.assertFalse(ChatRoomUserState.objects.filter(user=self.user).exists())
+        response = self.client.post(reverse("messenger:mark_room_read", args=[self.room.pk]),
+                                    {"through_message_id": msg.pk}, content_type="application/json")
+        self.assertEqual(response.json()["unread_count"], 0)
+        self.assertEqual(ChatRoomUserState.objects.get(room=self.room, user=self.user).last_read_at, msg.created_at)
+        self.assertFalse(ChatRoomUserState.objects.filter(room=self.groups[1], user=self.user).exists())
 
     def test_flag_rollback_keeps_explicit_room_identity_and_rejects_foreign_type(self):
         FeatureFlag.objects.filter(slug='frontend_v1_messenger').update(enabled=False)
@@ -204,16 +216,20 @@ class HumanSocketV1Tests(TransactionTestCase):
 
     async def connect(self, user):
         ws = WebsocketCommunicator(ChatConsumer.as_asgi(), f'/ws/chat/{self.room.pk}/')
-        ws.scope.update(user=user, url_route={'kwargs': {'room_id': str(self.room.pk)}})
+        ws.scope.update(user=user, session=await session_for(user), url_route={'kwargs': {'room_id': str(self.room.pk)}})
         self.assertTrue((await ws.connect())[0]); return ws
 
     async def test_echo_and_peer_delivery_use_server_identity(self):
         one, two = await self.connect(self.user), await self.connect(self.peer)
         try:
-            with patch.object(ChatConsumer, 'dispatch_telegram_notification', new_callable=AsyncMock):
+            with patch('messenger.tasks.send_telegram_notification.delay'):
                 await one.send_json_to({'action': 'message', 'message': 'Real human message', 'sender_id': self.peer.pk, 'client_message_id': 'nonce-1'})
                 a, b = await one.receive_json_from(timeout=5), await two.receive_json_from(timeout=5)
-                self.assertEqual(a, b); self.assertEqual(a['sender_id'], self.user.pk)
+                for key in ('id', 'room_id', 'message', 'sender_id', 'sequence', 'version'):
+                    self.assertEqual(a[key], b[key])
+                self.assertIsNone(b['client_message_id'])
+                self.assertNotIn('operation_id', b)
+                self.assertEqual(a['sender_id'], self.user.pk)
                 self.assertEqual(a['client_message_id'], 'nonce-1')
                 self.assertTrue(await sync_to_async(Message.objects.filter(pk=a['message_id'], text='Real human message').exists)())
         finally:

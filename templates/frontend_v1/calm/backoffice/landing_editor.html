@@ -3,7 +3,7 @@
 {% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
 {% block bo_content %}
 <div class="d2-admin-editor d2-landing-editor bo-editor" data-calm-page="admin-site-home">
-  <header class="d2-editor-head"><h1>Sayt bosh sahifasi</h1><a class="ws-button" href="/" target="_blank" rel="noopener">Saytni ko‘rish</a></header>
+  <header class="d2-editor-head"><h1>Sayt bosh sahifasi</h1><a class="ws-button" href="{% url 'backoffice_landing_media' %}">Birinchi ekran rasmi yoki videosi</a></header>
   {% include 'backoffice/landing_parts/navigation.html' %}
   {% include 'backoffice/landing_parts/form.html' with first_section='hero' %}
   {% include 'backoffice/landing_parts/audit.html' %}

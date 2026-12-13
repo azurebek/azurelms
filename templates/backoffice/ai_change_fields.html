@@ -1,0 +1,16 @@
+<form method="post" class="aic-form">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="{{ action }}">
+  {% if plan %}<input type="hidden" name="plan_id" value="{{ plan.pk }}">{% endif %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% if form.non_field_errors or form.revision.errors %}
+    <div class="aic-error" role="alert">
+      {{ form.non_field_errors }}
+      {% for field in form.hidden_fields %}{{ field.errors }}{% endfor %}
+    </div>
+  {% endif %}
+  {% for field in form.visible_fields %}
+    {% include 'backoffice/workspace/field.html' with field=field only %}
+  {% endfor %}
+  <button type="submit" class="aic-submit">O‘zgarishni tekshirish</button>
+</form>

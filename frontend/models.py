@@ -224,6 +224,8 @@ class LandingPage(SingletonModel):
     hero_kicker_left = models.CharField(max_length=140, default="Turk tili · A1—C1 · Onlayn platforma", verbose_name="Hero kicker (chap)")
     hero_kicker_right = models.CharField(max_length=60, default="EST. 2024", verbose_name="Hero kicker (o'ng)")
     hero_primary_label = models.CharField(max_length=60, default="Bepul boshlash", verbose_name="Hero asosiy tugma matni")
+    courses_cta_label = models.CharField(max_length=60, default="Kurslarni ko‘rish", verbose_name="Kurslar tugmasi matni")
+    about_cta_label = models.CharField(max_length=60, default="Platforma bilan tanishish", verbose_name="Platforma tugmasi matni")
     hero_secondary_label = models.CharField(max_length=60, default="Daraja yo'lini ko'rish", verbose_name="Hero ikkinchi tugma matni")
 
     # --- Demo dashboard (hero ostidagi mock brauzer) ---
@@ -456,6 +458,16 @@ class LandingPortalListItem(models.Model):
 
     def __str__(self):
         return self.text
+
+
+class LandingRevision(models.Model):
+    """Owner-only evidence and reversible snapshots of the landing editor."""
+
+    kind = models.CharField(max_length=12, default="content", choices=(("content", "Content"), ("media", "Media")))
+
+    before = models.JSONField()
+    after = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class LandingProcessStep(models.Model):
@@ -706,19 +718,28 @@ class SiteSettings(SingletonModel):
     contact_email = models.EmailField(default="info@azurelms.uz", verbose_name="Email")
     contact_address = models.CharField(max_length=255, blank=True, verbose_name="Manzil")
     support_url = models.URLField(blank=True, verbose_name="Qo'llab-quvvatlash havolasi")
+    @property
+    def checkout_payment(self):
+        from .payment_details import configured_payment
+
+        return configured_payment(self)
+
     payment_card_number = models.CharField(
         max_length=32,
-        default="8600 1234 5678 9012",
+        blank=True,
+        default="",
         verbose_name="To'lov karta raqami",
     )
     payment_card_holder = models.CharField(
         max_length=120,
-        default="Azizbek Sirojiddinov",
+        blank=True,
+        default="",
         verbose_name="Karta egasi",
     )
     payment_provider_label = models.CharField(
         max_length=120,
-        default="Uzcard / Humo",
+        blank=True,
+        default="",
         verbose_name="To'lov turi yoki bank",
     )
     payment_instruction = models.CharField(

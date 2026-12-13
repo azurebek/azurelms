@@ -88,7 +88,7 @@ class CoursePageWorld(TestCase):
         Lesson.objects.create(module=module, title="Salomlashish", content="<p>x</p>")
         Lesson.objects.create(module=module, title="Tanishuv", content="<p>x</p>")
         for exam_type in ("visa", "final"):
-            Exam.objects.create(course=course, title=f"{exam_type} imtihon", exam_type=exam_type, weight_percentage=50)
+            Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=course, title=f"{exam_type} imtihon", exam_type=exam_type, weight_percentage=50)
         Cohort.objects.create(course=course, name="Ochiq guruh", start_date=timezone.localdate() + timedelta(days=5))
         return course
 
@@ -126,7 +126,7 @@ class FactsTests(CoursePageWorld):
 
     def test_certificate_is_promised_only_when_both_exams_exist(self):
         course = Course.objects.create(title="Faqat final", description="<p>d</p>", level="beginner")
-        Exam.objects.create(course=course, title="Final", exam_type="final", weight_percentage=100)
+        Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=course, title="Final", exam_type="final", weight_percentage=100)
         for name in renderers():
             text = visible_text(self.page(course))
             with self.subTest(renderer=name):

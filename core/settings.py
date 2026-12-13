@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 
 from core.cache_config import redis_connection_pool_kwargs
 from core.csp_policy import build_csp_policy
+from core.socket_config import checked_origins
 from core.runtime_gate import enforce_remote_services, resolve_broker_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -150,6 +151,13 @@ if not IS_LOCAL:
 else:
     default_allowed_hosts.append("*")
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", default_allowed_hosts)
+
+WEBSOCKET_ALLOWED_ORIGINS = checked_origins(env_list(
+    "WEBSOCKET_ALLOWED_ORIGINS",
+    ["http://localhost:8000", "http://127.0.0.1:8000"] if IS_LOCAL else [f"https://{APP_DOMAIN}"],
+))
+DAPHNE_WEBSOCKET_MAX_FRAME_SIZE = 65536
+DAPHNE_WEBSOCKET_MAX_MESSAGE_SIZE = 65536
 
 # CSRF xavfsizligi uchun ishonchli domenlar (bu juda muhim!)
 default_csrf_trusted_origins = [

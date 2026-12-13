@@ -563,6 +563,21 @@ provider chaqiruvi yoki yangi runtime testi bajarilmadi.
 
 #### B3.1 — Sozlamalarni xavfsiz va tushunarli qilish
 
+**2026-12-11.** `/backoffice/ai-control/`da umumiy limit, tarif siyosati va hisob/bonus
+uchun sabab → o‘zgarishni ko‘rish → tasdiqlash oqimi ishlaydi. Umumiy limit formasi
+saqlangan model va qidiruv darajasiga tegmaydi. Provayder budjeti va ushbu ikki
+saqlangan qiymat shu sahifadagi alohida bo‘limda tahrirlanadi. Formani ochish,
+oldindan ko‘rish, o‘zgarmagan qiymatlar, eskirgan va takror yuborilgan tasdiqlar
+yozuv yaratmaydi. Tarifni o‘chirsa, shu tarif uchun umumiy limit amal qiladi.
+
+Hisobni yangilash va bonusda qamrov, davr, miqdor va mos foydalanuvchilar soni
+ko‘rsatiladi. Tasdiqlashda ayni ro‘yxat qayta tekshiriladi. O‘zgarish, bildirishnoma
+va `SystemAuditEvent` bitta tranzaksiyada yoziladi. Django adminning AI sozlama,
+tarif, reset/bonus va shaxsiy kvota yozuvlari ko‘rish uchun. Eski bot buyruqlari
+va tasdiq tugmalari bevosita yozuv yaratmaydi, egasini veb sahifaga yo‘naltiradi.
+Xizmatlar sahifasida ta’sir, holat va mumkin bo‘lgan amal ko‘rinadi. Texnik
+ma’lumot va buyruqlar ichki tafsilotlarga joylangan.
+
 Avval bu kesim: oddiy limitni saqlash boshqa yashirin qiymatni o‘zgartirishi
 mumkinligi manbada topildi. Bu yangi AI funksiyasini qurish emas.
 
@@ -588,6 +603,12 @@ mumkinligi manbada topildi. Bu yangi AI funksiyasini qurish emas.
   A9 AI sifat/latency/cost gate’i alohida qoladi.
 
 #### B3.2 — Imtihonni qoralamada xavfsiz tayyorlash
+
+**2026-12-11.** `codex/exam-draft-authoring` branchida yozildi. Backoffice ro‘yxatida qoralama va nashr
+holati ko‘rinadi. Barcha learner o‘qish va urinish yo‘llari qoralamani chetlab o‘tadi. `0028` migratsiyasi
+mavjud imtihonlarni nashr etilgan holatda saqlaydi. Qoralama yozuv bor paytda orqaga migratsiya to‘xtaydi.
+Qoralamani o‘qiy olmaydigan eski kodga qaytish uchun draft-aware tuzatish kerak. Namuna sessiya, javob
+yoki natija yaratmaydi. Nashr tasdiq, tarkib tekshiruvi, reviziya va audit bilan ishlaydi.
 
 Builderdan oldingi majburiy poydevor: **qoralama → tayyorlikni tekshirish →
 o‘quvchi namunasini ko‘rish → e’lon qilish**. Imtihonning qoralamasi boshqa
@@ -633,6 +654,12 @@ kontent turlariga avtomatik tatbiq qilinmaydi.
   saqlanadi. Backfill yangi xabar, qayta baholash yoki sertifikat yozmaydi.
 
 #### B3.3 — To‘liq imtihon muharriri
+
+**2026-12-11.** Imtihon sahifasidagi «Bo‘limlar va savollar» havolasi muharrirni ochadi. Beshta bo‘lim
+turi, oddiy savollar hamda reading/listening’ning sakkizta turi mavjud model va baholash orqali ishlaydi.
+Eshitish audiosi va diagramma rasmi maxfiy omborda saqlanadi. Kurs ustozi ularni namunada, o‘quvchi
+esa faol urinishda ochadi. Nashrdan keyin tarkib muharriri ko‘rish holatida. Eskidan nashr etilgan
+imtihonlarda mavjud metadata muharriri amaldagi urinishlar qoidasi bilan ishlaydi.
 
 **B3.2 dan keyin.** Bitta imtihonda bo‘limlar ro‘yxati, tanlangan bo‘lim
 muharriri va yozuvsiz namuna. Barcha maydon birdan ochilmaydi; tanlangan
@@ -681,6 +708,20 @@ Raw SQL yoki boshqa tashqi yozuvga universal himoya da’vo qilinmaydi.
   Universal undo, tarixdagi natijani ko‘chirish yoki butun kursni nusxalash yo‘q.
 
 #### B3.5 — Bosh sahifaning ko‘rinadigan kontentini boshqarish
+
+**2026-12-13.** Matn, tugmalar va qadamlar `/backoffice/landing/`da boshqariladi.
+Nashrdan oldin o‘zgargan qiymatlar va tanlangan ko‘rinish chiqadi. Saqlash
+uchun shu namuna, sabab va tasdiq kerak. Eskirgan tahrir rad etiladi.
+Qadamlar yashirilsa foto, video va boshqa bo‘limlar o‘zgarmaydi. Oxirgi
+ko‘rinadigan qadam yashirilganda amaldagi namunaviy ro‘yxat qaytadi.
+Avvalgi nashr tarixdan alohida tasdiq bilan qaytariladi.
+
+`/backoffice/landing/media/`da rasm yoki video namunasini ko‘rib, saqlash,
+yashirish yoki avvalgi faylni qaytarish mumkin. PNG, JPEG, WebP va GIF 5 MB
+gacha, MP4 va WebM 20 MB gacha qabul qilinadi. Bosh sahifa rasmi yoki
+videosini yangi va Editorial ko‘rinishlar ishlatadi. Avvalgi fayl saqlanadi.
+Namuna yaratishda omborga fayl yozilmaydi. Yangilanish va qaytarish auditda.
+
 
 **Sayt va dizayn → Sayt bosh sahifasi** ichida mavjud matnlar bilan birga
 V1/legacy rendererlar ishlatadigan **hero rasm/video, CTA yorliqlari va

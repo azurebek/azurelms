@@ -388,6 +388,15 @@
   "post": "302>login"
  },
  {
+  "name": "backoffice_landing_media",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "302>login",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "backoffice_legal_documents",
   "class": "private",
   "anonymous": "302>login",
@@ -470,6 +479,15 @@
  },
  {
   "name": "backoffice_runtime_settings",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "302>login",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "backoffice_site_settings",
   "class": "private",
   "anonymous": "302>login",
   "authenticated": "302>login",
@@ -1188,6 +1206,24 @@
   "post": "302>login"
  },
  {
+  "name": "exam_diagram_image",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "404",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "exam_listening_audio",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "404",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "exam_result",
   "class": "private",
   "anonymous": "302>login",
@@ -1480,10 +1516,28 @@
   "post": "302>login"
  },
  {
+  "name": "messenger:inbox_snapshot",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "200",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "messenger:index",
   "class": "private",
   "anonymous": "302>login",
   "authenticated": "200",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "messenger:mark_room_read",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "405",
   "deactivated": "302>login",
   "head": "302>login",
   "post": "302>login"
@@ -1499,6 +1553,15 @@
  },
  {
   "name": "messenger:new_ai_chat",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "405",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "messenger:send_room_message",
   "class": "private",
   "anonymous": "302>login",
   "authenticated": "405",

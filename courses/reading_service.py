@@ -1,5 +1,10 @@
+import re
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.html import escape
+
+from .exam_media import diagram_image_url, section_audio_source
 from .exam_revision import lock_writable_attempt, bump_answer_revision
 
 from .models import (
@@ -68,11 +73,7 @@ def build_reading_section_payload(*, attempt, section):
         raise ValidationError("Section ushbu attempt imtihoniga tegishli emas.")
 
     state = ensure_exam_section_state(attempt=attempt, section=section)
-    tasks = list(
-        section.reading_tasks.select_related("passage")
-        .prefetch_related("shared_options", "items__options", "items__accepted_answers")
-        .order_by("order", "id")
-    )
+    tasks = reading_section_tasks(section)
     responses = {
         response.item_id: response
         for response in attempt.reading_responses.filter(item__task__section=section).select_related("selected_option")
@@ -86,6 +87,43 @@ def build_reading_section_payload(*, attempt, section):
             state.state["current_item_id"] = current_item_id
             state.save(update_fields=["state", "updated_at"])
 
+    return project_reading_section(
+        section, tasks, responses, current_item_id=current_item_id,
+        plays_used=int(state.state.get("plays_used", 0)),
+    )
+
+
+def reading_section_tasks(section):
+    return list(section.reading_tasks.prefetch_related("shared_options", "items__options").order_by("order", "id"))
+
+
+def _passage_body(passage):
+    body = passage.body or ""
+    labels = passage.paragraph_labels or []
+    if isinstance(labels, str):
+        labels = labels.replace(",", " ").split()
+    if not isinstance(labels, list) or not labels:
+        return body
+    # The rich-text editor stores paragraphs as HTML; old rows also use plain
+    # text with blank lines. Keep their formatting and escape authored labels.
+    entries = iter(labels)
+    labelled, count = re.subn(
+        r"<p\b[^>]*>", lambda match: f"{match.group()}<strong>{escape(next(entries))}.</strong> ",
+        body, count=len(labels), flags=re.IGNORECASE,
+    )
+    if count:
+        return labelled
+    if "<" in body:
+        return body
+    return "".join(
+        f"<p><strong>{escape(labels[index])}.</strong> {escape(part)}</p>"
+        if index < len(labels) else f"<p>{escape(part)}</p>"
+        for index, part in enumerate(re.split(r"\n\s*\n", body))
+    )
+
+
+def project_reading_section(section, tasks, responses, *, current_item_id=None, plays_used=0):
+    """Project content and supplied answers without creating a learner attempt."""
     question_map = []
     serialized_tasks = []
     for task in tasks:
@@ -127,6 +165,8 @@ def build_reading_section_payload(*, attempt, section):
                 "display_variant": task.display_variant,
                 "instructions": task.instructions or "",
                 "body": task.body or "",
+                "diagram_url": diagram_image_url(task),
+                "diagram_alt": task.diagram_alt,
                 "question_from": task.question_from,
                 "question_to": task.question_to,
                 "max_selections_per_item": task.max_selections_per_item,
@@ -144,6 +184,7 @@ def build_reading_section_payload(*, attempt, section):
             "id": passage.id,
             "title": passage.title,
             "body": passage.body or "",
+            "labelled_body": _passage_body(passage),
             "paragraph_labels": passage.paragraph_labels,
         }
         for passage in section.reading_passages.all().order_by("order", "id")
@@ -156,11 +197,11 @@ def build_reading_section_payload(*, attempt, section):
             "section_type": section.section_type,
             "instructions": section.instructions or "",
             "legacy_reading_text": section.reading_text or "",
-            "media_url": section.media_url or "",
+            "media_url": section_audio_source(section),
             "time_limit_minutes": section.time_limit_minutes,
             "audio_play_limit": section.audio_play_limit,
-            "plays_used": int(state.state.get("plays_used", 0)),
-            "plays_left": (max(section.audio_play_limit - int(state.state.get("plays_used", 0)), 0) if section.audio_play_limit else None),
+            "plays_used": plays_used,
+            "plays_left": max(section.audio_play_limit - plays_used, 0) if section.audio_play_limit else None,
         },
         "state": {
             "current_item_id": current_item_id,
@@ -292,6 +333,12 @@ def save_reading_response(*, attempt, item, payload):
         selected_option = ReadingOption.objects.filter(id=int(option_id), task=task).first()
         if not selected_option:
             raise ValidationError("Tanlangan option taskga tegishli emas.")
+        if task.task_type == "matching" and not task.allow_option_reuse and attempt.exam.published_at:
+            already_selected = ReadingResponse.objects.filter(
+                attempt=attempt, item__task=task, selected_option=selected_option,
+            ).exclude(item=item).exists()
+            if already_selected:
+                raise ValidationError("Bu variant shu topshiriqdagi boshqa savolda tanlangan.")
 
     elif task.task_type in READING_TASK_TEXT_TYPES:
         selected_option = None

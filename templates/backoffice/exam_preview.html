@@ -1,0 +1,31 @@
+{% extends "frontend_v1/platform.html" %}
+{% load static bleach_tags %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'frontend_v1/css/exams.css' %}"><link rel="stylesheet" href="{% static 'frontend_v1/css/exam-attempt.css' %}">{% endblock %}
+{% block content %}
+<div class="f-exam-stack">
+  <header class="p-page-heading">
+    <div><p class="c-eyebrow">{{ course.title }} · O‘quvchi ko‘rinishi</p><h1>{{ exam.title }}</h1><p>Bu namuna. Vaqt, urinish va javoblar hisobga olinmaydi.</p></div>
+    <a class="c-text-link" href="{{ workflow_urls.edit }}">Muharrirga qaytish</a>
+  </header>
+  <nav class="c-actions" aria-label="Bo‘limlar">{% for section in sections %}<a class="c-text-link" href="#preview-{{ section.id }}">{{ section.title }}</a>{% endfor %}</nav>
+  {% for section in sections %}
+    <section class="c-card p-panel f-exam-stack" id="preview-{{ section.id }}">
+      <h2>{{ section.title }}</h2>
+      <div class="f-exam-rich">{{ section.instructions|sanitize }}</div>
+      {% for passage in section.passages %}<details id="passage-{{ passage.id }}"><summary>{{ passage.title|default:"O‘qish matni" }}</summary><div class="f-exam-rich" lang="tr">{{ passage.labelled_body|default:passage.body|sanitize }}</div></details>{% endfor %}
+      {% if section.legacy_reading_text %}<div class="f-exam-rich" lang="tr">{{ section.legacy_reading_text|sanitize }}</div>{% endif %}
+      {% if section.media_url %}<audio controls preload="none" src="{{ section.media_url }}"></audio>{% elif section.media_unavailable %}<p>Audio manbasi mavjud emas.</p>{% endif %}
+      {% for question in section.questions %}
+      <section class="f-exam-question">
+        <h3>{{ question.label|default:forloop.counter }}-savol{% if question.title %} · {{ question.title }}{% endif %}</h3>
+        {% if question.passage_id %}<a class="c-text-link" href="#passage-{{ question.passage_id }}">Tegishli matn</a>{% endif %}
+        {% if question.context or question.instructions or question.diagram_url %}<details><summary>Topshiriq shartlari</summary><div class="f-exam-rich" lang="tr">{{ question.instructions|sanitize }}{{ question.context|sanitize }}{% if question.diagram_url %}<img src="{{ question.diagram_url }}" alt="{{ question.diagram_alt }}" loading="lazy">{% endif %}</div></details>{% endif %}
+        <div class="f-exam-prompt f-exam-rich" lang="tr">{{ question.prompt|sanitize }}</div>
+        {% if question.helper_text %}<p class="c-caption">{{ question.helper_text }}</p>{% endif %}
+        {% include "frontend_v1/exams/question_fields.html" with preview=True %}
+      </section>
+      {% empty %}<p>Bu bo‘limga savol qo‘shilmagan.</p>{% endfor %}
+    </section>
+  {% empty %}<p>Imtihonga bo‘lim qo‘shilmagan.</p>{% endfor %}
+</div>
+{% endblock %}

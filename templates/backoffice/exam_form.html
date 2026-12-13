@@ -8,12 +8,15 @@
   <header class="bo-editor-heading">
     <a href="{{ list_url }}">Imtihonlarga qaytish</a> · <a href="{{ back_url }}">Kursga qaytish</a>
     <h1>{% if exam %}{{ exam.title }}{% else %}Yangi imtihon{% endif %}</h1>
+    {% if exam %}<p>{{ exam.get_publication_status_display }}</p>{% endif %}
     <p>{{ course.title }}. Avval imtihon va baholashni belgilang. Kirish shartlarini kerak bo‘lsa oching.</p>
   </header>
+  {% include 'backoffice/exam_workflow.html' %}
   {% if action_error %}<div class="bo-editor-section" role="alert" tabindex="-1"><strong>{{ action_error }}</strong><p>Hech narsa saqlanmadi. Yozgan matningizni olib, <a href="{{ request.get_full_path }}">so‘nggi holatni oching</a>.</p></div>{% endif %}
   {% if in_use %}<div class="bo-editor-section" role="status"><strong>Bu imtihonni o‘quvchilar boshlagan.</strong><p>Ularning ishlarini saqlash uchun bu yerda tahrirlash yopilgan. Imtihonlar ro‘yxatidan shu kursga yangi imtihon tayyorlashingiz mumkin.</p></div>{% endif %}
   {% if sections %}<nav class="bo-editor-section" aria-label="Imtihon bo‘limlari"><h2>Qaysi bo‘limni ko‘ramiz?</h2><ul>{% for item in sections %}<li><a href="{{ item.editor_url }}"{% if section.pk == item.pk %} aria-current="page"{% endif %}>{{ item.title }}</a> · {{ item.max_score }} ball</li>{% endfor %}</ul>{% if not section %}<p>Quyida imtihonning umumiy sozlamalari. Bo‘limni tahrirlash uchun uning nomini tanlang.</p>{% endif %}</nav>{% endif %}
-{% include 'backoffice/exam_editor_fields.html' %}  <details class="bo-editor-details bo-exam-summary">
+  {% include 'backoffice/exam_editor_fields.html' %}
+  <details class="bo-editor-details bo-exam-summary">
     <summary>Imtihon tarkibi va jami ball<span>{{ sections|length }} ta bo‘lim · {{ total_score }} ball · {{ total_time }} daqiqa.</span></summary>
     <ul>{% for s in sections %}<li>{{ s.title|default:s.get_section_type_display }} — {{ s.max_score }} ball</li>{% empty %}<li>Hali bo‘lim qo‘shilmagan.</li>{% endfor %}</ul>
   </details>

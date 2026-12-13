@@ -1,5 +1,28 @@
-    <details class="lc-panel lc-audit bo-editor-details">
+    {% if restore %}
+    {% include "backoffice/landing_preview_frame.html" %}
+    <form class="lc-panel bo-form" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="base" value="{{ base }}">
+      <input type="hidden" name="revision" value="{{ rollback_id }}">
+      <input type="hidden" name="renderer" value="{{ renderer }}">
+      <input type="hidden" name="preview_key" value="{{ preview.key }}">
+      {{ restore.non_field_errors }}
+      {% include "backoffice/editor_field.html" with field=restore.change_reason %}
+      {% include "backoffice/editor_field.html" with field=restore.confirm_change %}
+      {% if preview.key %}<button class="lc-save" name="action" value="rollback" type="submit">Oldingi holatga qaytarish</button>{% endif %}
+    </form>
+    {% endif %}
+    <details class="lc-panel lc-audit bo-editor-details"{% if restore %} open{% endif %}>
       <summary>So‘nggi o‘zgarishlar</summary>
+      {% for revision in revisions %}
+      <form method="post" class="lc-revision">
+        {% csrf_token %}
+        <input type="hidden" name="base" value="{{ base }}">
+        <input type="hidden" name="renderer" value="{{ renderer }}">
+        <input type="hidden" name="revision" value="{{ revision.pk }}">
+        <button class="lc-back" name="action" value="preview_rollback" type="submit">{{ revision.created_at|date:"d.m.Y H:i" }} dan oldingi sahifani ko‘rish</button>
+      </form>
+      {% endfor %}
       {% for entry in recent_landing_changes %}
         <article><strong>{{ entry.actor_label|default:"tizim" }}</strong><time>{{ entry.created_at|date:"d.m.Y H:i" }}</time><p>{{ entry.display_message }}</p></article>
       {% empty %}<p class="lc-empty">Hali bosh sahifa o'zgarishi yozilmagan.</p>{% endfor %}

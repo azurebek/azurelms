@@ -10,10 +10,10 @@
       <div class="c-lead p-public-rich">{{ page.hero_subtitle|public_rich }}</div>
       <div class="c-actions d2-landing-actions">
         <a class="c-button c-button--primary" href="{% url 'subscriptions:pricing' %}">Tariflarni ko‘rish</a>
-        <a class="c-button c-button--secondary" href="#kurslar">Kurslarni ko‘rish</a>
+        <a class="c-button c-button--secondary" href="#kurslar">{{ page.courses_cta_label }}</a>
       </div>
       <div class="c-actions">
-        <a class="c-text-link" href="{% url 'about' %}">Platforma bilan tanishish</a>
+        <a class="c-text-link" href="{% url 'about' %}">{{ page.about_cta_label }}</a>
         {% with telegram_url=site_settings.telegram_url|public_nav %}
           {% if telegram_url %}<a class="c-text-link" href="{{ telegram_url }}">Telegram</a>{% endif %}
         {% endwith %}
@@ -21,11 +21,7 @@
     </div>
     {% if page.hero_video or page.hero_image %}
       <div class="p-public-media p-public-feature__media">
-        {% if page.hero_video %}
-          <video class="p-public-media__image" controls preload="metadata" src="{{ page.hero_video.url }}"></video>
-        {% else %}
-          <img class="p-public-media__image" src="{{ page.hero_image.url }}" alt="">
-        {% endif %}
+        {% include "frontend_v1/public/hero_media.html" with video=page.hero_video image=page.hero_image css_class="p-public-media__image" %}
       </div>
     {% endif %}
   </section>

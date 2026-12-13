@@ -24,6 +24,8 @@ urlpatterns = [
     
     path('<int:course_id>/exam/<int:exam_id>/', views.ExamDetailView.as_view(), name='exam_detail'),
     path('<int:course_id>/exam/<int:exam_id>/result/', views.ExamResultView.as_view(), name='exam_result'),
+    path('<int:course_id>/exam/<int:exam_id>/audio/<int:section_id>/', views.exam_listening_audio, name='exam_listening_audio'),
+    path('<int:course_id>/exam/<int:exam_id>/diagram/<int:task_id>/', views.exam_diagram_image, name='exam_diagram_image'),
     
     # Exam API Endpoints
     path('<int:course_id>/exam/<int:exam_id>/api/v1/', ExamAttemptV1View.as_view(), name='api_exam_v1'),

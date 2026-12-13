@@ -1,6 +1,10 @@
 # MESSENGER-01 — ishonchli, xavfsiz va ultra qulay yordam markazi
 
-**Holat: REJA TAYYOR, IMPLEMENTATSIYA BOSHLANMAGAN.**
+**Holat.** WebSocket sessiyasi, xabarni bir marta yozish, yetkazishni
+tiklash va o‘qilganlik bo‘yicha ishlar MSG1.2d gacha tegishli kesimlarda
+kodga o‘tkazildi.
+Amaldagi versiya va muhit [joriy holat sahifasida](../README.md).
+[Messenger UX ko‘rigi](MESSENGER-UX-REVIEW.md) keyingi UI ishlarini belgilaydi.
 2026-10-15; source audit tayanchi `main`dagi **`84720ca`**.
 
 Owner topshirig‘i: AzureLMS Messenger qismini radikal isloh qilish,

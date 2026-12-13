@@ -20,6 +20,8 @@ x-app: &app
   build:
     context: ..
     dockerfile: Dockerfile
+    args:
+      SOURCE_VERSION: ${SOURCE_VERSION:-}
   image: azurelms:latest
   # `.env` ataylab shu nom bilan: docker compose faqat shu fayldan
   # `${...}` interpolyatsiyasini o'qiydi. `env_file:` esa uni konteyner
@@ -119,7 +121,7 @@ services:
 
   web:
     <<: *app
-    command: ["daphne", "-b", "0.0.0.0", "-p", "8080", "core.asgi:application"]
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8080", "--websocket-max-message-size", "65536", "--websocket-max-frame-size", "65536", "core.asgi:application"]
     depends_on:
       db:
         condition: service_healthy
@@ -171,6 +173,17 @@ services:
   outbox:
     <<: *app
     command: ["python", "manage.py", "telegram_outbox", "--loop"]
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  messenger-events:
+    <<: *app
+    command: ["python", "manage.py", "messenger_event_outbox", "--loop"]
     depends_on:
       db:
         condition: service_healthy

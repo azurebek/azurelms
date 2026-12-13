@@ -13,6 +13,8 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from courses.models import Lesson
+from messenger.writer import send_service_message
+from messenger.policy import may_generate, visible_message
 from messenger.access import user_can_use_lesson_context
 from messenger.models import AIResponseRun, ChatRoom, Message
 from messenger.rag import reindex_lessons
@@ -165,29 +167,11 @@ def _attachment_broadcast_payload(message):
 
 
 def _broadcast_ai_message(ai_message, user_message_id=None, skill_slug="", used_tools=None, rag_sources=None):
-    channel_layer = get_channel_layer()
-    async_to_sync(channel_layer.group_send)(
-        f"chat_{ai_message.room_id}",
-        {
-            "type": "chat_message",
-            "message_id": ai_message.id,
-            "message": ai_message.text,
-            "sender_name": "Azure AI",
-            "sender_id": None,
-            "room_id": ai_message.room_id,
-            "room_name": ai_message.room.name,
-            "created_at": ai_message.created_at.strftime("%H:%M"),
-            "is_ai": True,
-            "feedback": None,
-            "feedback_totals": {"positive": 0, "negative": 0},
-            "regenerate_user_message_id": user_message_id,
-            "ai_skill_slug": skill_slug or "",
-            "ai_skill_label": _skill_label(skill_slug),
-            "ai_used_tools": used_tools or [],
-            "ai_rag_sources": rag_sources or [],
-            "attachment": _attachment_broadcast_payload(ai_message),
-        },
-    )
+    from .models import MessengerEventTransportRoute
+    if not MessengerEventTransportRoute.objects.filter(pk=1, mode="v2").exists():
+        async_to_sync(get_channel_layer().group_send)(
+            f"chat_{ai_message.room_id}", {"type": "message_reference", "message_id": ai_message.pk},
+        )
 
 
 def _broadcast_ai_status(*, room_id, status, run=None, user_message_id=None, message="", error_message=""):
@@ -206,7 +190,7 @@ def _broadcast_ai_status(*, room_id, status, run=None, user_message_id=None, mes
 
 
 def _short_error(error) -> str:
-    return str(error or "").strip()[:500]
+    return "ai_processing_failed"
 
 
 def _ai_run_idempotency_key(*, room_id, student_id, user_message_id, client_message_id):
@@ -258,6 +242,8 @@ def generate_ai_response(
         logger.warning("Skipping AI response because student_id=%s no longer exists", student_id)
         return None
 
+    if not may_generate(room_id, student_id, user_message_id):
+        return None
     context_lesson = None
     if context_lesson_id:
         try:
@@ -289,6 +275,13 @@ def generate_ai_response(
         logger.info("Skipping duplicate AI task idempotency_key=%s", idempotency_key)
         return existing_result
 
+    def output(body, scope, key, lesson=None):
+        return send_service_message(
+            room_id=room.pk, owner_id=student.pk, prompt_id=user_message_id, text=body,
+            ai=True, scope=scope, key=key, lesson=lesson,
+        ).message
+
+    blocked = False
     # --- AI token limiti (5 soatlik + haftalik) ---
     # Fail-open: limiter'da xato bo'lsa foydalanuvchi bloklanmaydi (nazorat, devor emas).
     try:
@@ -296,20 +289,23 @@ def generate_ai_response(
 
         quota = get_quota_status(student)
         if not quota.allowed:
+            blocked = True
             notice = limit_message(quota)
-            blocked_message = Message.objects.create(room=room, text=notice, is_ai_response=True)
-            AIResponseRun.objects.create(
-                room=room,
-                student=student,
-                user_message=user_message,
-                ai_message=blocked_message,
-                idempotency_key=idempotency_key,
-                user_question=user_question or "",
-                status=AIResponseRun.STATUS_FALLBACK,
-                skill_slug="quota_block",
-                started_at=timezone.now(),
-                completed_at=timezone.now(),
-            )
+            import uuid
+            with transaction.atomic():
+                blocked_message = output(notice, "ai.quota", idempotency_key or uuid.uuid4())
+                AIResponseRun.objects.create(
+                    room=room,
+                    student=student,
+                    user_message=user_message,
+                    ai_message=blocked_message,
+                    idempotency_key=idempotency_key,
+                    user_question=user_question or "",
+                    status=AIResponseRun.STATUS_FALLBACK,
+                    skill_slug="quota_block",
+                    started_at=timezone.now(),
+                    completed_at=timezone.now(),
+                )
             try:
                 _broadcast_ai_message(
                     blocked_message,
@@ -325,6 +321,9 @@ def generate_ai_response(
                 logger.exception("Quota-block broadcast failed for room_id=%s", room.id)
             return None
     except Exception:
+        if blocked:
+            logger.warning("messenger.quota_output_unavailable")
+            return None
         logger.exception("AI quota check failed (fail-open) for student_id=%s", student_id)
 
     try:
@@ -365,22 +364,23 @@ def generate_ai_response(
             "AI bepul budjeti vaqtincha mavjud emas. Asosiy LMS funksiyalari ishlashda davom etadi; "
             "birozdan keyin qayta urinib ko'ring."
         )
-        blocked_message = Message.objects.create(room=room, text=notice, is_ai_response=True)
-        run.status = AIResponseRun.STATUS_FALLBACK
-        run.ai_message = blocked_message
-        run.skill_slug = "supply_block"
-        run.error_message = _short_error(exc)
-        run.completed_at = timezone.now()
-        run.save(
-            update_fields=[
-                "status",
-                "ai_message",
-                "skill_slug",
-                "error_message",
-                "completed_at",
-                "updated_at",
-            ]
-        )
+        with transaction.atomic():
+            blocked_message = output(notice, "ai.supply", run.pk)
+            run.status = AIResponseRun.STATUS_FALLBACK
+            run.ai_message = blocked_message
+            run.skill_slug = "supply_block"
+            run.error_message = _short_error(exc)
+            run.completed_at = timezone.now()
+            run.save(
+                update_fields=[
+                    "status",
+                    "ai_message",
+                    "skill_slug",
+                    "error_message",
+                    "completed_at",
+                    "updated_at",
+                ]
+            )
         try:
             _broadcast_ai_message(
                 blocked_message,
@@ -424,6 +424,8 @@ def generate_ai_response(
         except Exception:
             logger.exception("Rasm kontekstini yig'ish xatosi (room_id=%s)", room.id)
 
+        if not may_generate(room_id, student_id, user_message_id):
+            raise PermissionError("access_revoked")
         response = AIEngine().generate_reply(
             AIRequest(
                 room=room,
@@ -466,45 +468,43 @@ def generate_ai_response(
         reply_text, pdf_title, pdf_body = extract_pdf_doc_block(response.text)
         reply_text, svg_title, svg_body = extract_svg_block(reply_text)
 
-        ai_message = Message.objects.create(
-            room=room,
-            text=reply_text,
-            is_ai_response=True,
-            context_lesson=context_lesson,
-        )
-        if pdf_body:
-            _attach_generated_pdf(ai_message, title=pdf_title, body=pdf_body, run_id=run.id)
-        elif svg_body:
-            _attach_generated_svg(ai_message, title=svg_title, svg_text=svg_body, run_id=run.id)
+        if not may_generate(room_id, student_id, user_message_id):
+            raise PermissionError("access_revoked")
+        with transaction.atomic():
+            ai_message = output(reply_text, "ai.reply", run.pk, context_lesson)
+            if pdf_body:
+                _attach_generated_pdf(ai_message, title=pdf_title, body=pdf_body, run_id=run.id)
+            elif svg_body:
+                _attach_generated_svg(ai_message, title=svg_title, svg_text=svg_body, run_id=run.id)
 
-        status = AIResponseRun.STATUS_SUCCEEDED if response.model_name else AIResponseRun.STATUS_FALLBACK
-        run.status = status
-        run.ai_message = ai_message
-        run.model_name = response.model_name or ""
-        run.skill_slug = response.skill_slug or ""
-        run.duration_ms = int((time.perf_counter() - started) * 1000)
-        run.metadata = response.metadata or {}
-        # Token hisobi — AI limit-boshqaruvi shu maydonlar yig'indisiga tayanadi
-        usage = (response.metadata or {}).get("usage") or {}
-        run.prompt_tokens = int(usage.get("prompt_tokens") or 0)
-        run.completion_tokens = int(usage.get("completion_tokens") or 0)
-        run.total_tokens = int(usage.get("total_tokens") or 0)
-        run.completed_at = timezone.now()
-        run.save(
-            update_fields=[
-                "status",
-                "ai_message",
-                "model_name",
-                "skill_slug",
-                "duration_ms",
-                "metadata",
-                "prompt_tokens",
-                "completion_tokens",
-                "total_tokens",
-                "completed_at",
-                "updated_at",
-            ]
-        )
+            status = AIResponseRun.STATUS_SUCCEEDED if response.model_name else AIResponseRun.STATUS_FALLBACK
+            run.status = status
+            run.ai_message = ai_message
+            run.model_name = response.model_name or ""
+            run.skill_slug = response.skill_slug or ""
+            run.duration_ms = int((time.perf_counter() - started) * 1000)
+            run.metadata = response.metadata or {}
+            # Token hisobi — AI limit-boshqaruvi shu maydonlar yig'indisiga tayanadi
+            usage = (response.metadata or {}).get("usage") or {}
+            run.prompt_tokens = int(usage.get("prompt_tokens") or 0)
+            run.completion_tokens = int(usage.get("completion_tokens") or 0)
+            run.total_tokens = int(usage.get("total_tokens") or 0)
+            run.completed_at = timezone.now()
+            run.save(
+                update_fields=[
+                    "status",
+                    "ai_message",
+                    "model_name",
+                    "skill_slug",
+                    "duration_ms",
+                    "metadata",
+                    "prompt_tokens",
+                    "completion_tokens",
+                    "total_tokens",
+                    "completed_at",
+                    "updated_at",
+                ]
+            )
 
         try:
             _broadcast_ai_message(
@@ -527,7 +527,7 @@ def generate_ai_response(
         return ai_message.id
     except Exception as exc:
         error_text = _short_error(exc)
-        logger.exception("AI response task failed for room_id=%s student_id=%s run_id=%s", room.id, student.id, run.id)
+        logger.error("AI response task failed for run_id=%s", run.id)
         # Constructor/integration failures can happen before AIEngine receives
         # the pre-reserved slot. Release that slot conservatively instead of
         # leaving a stale daily reservation behind.
@@ -560,7 +560,7 @@ def generate_ai_response(
                 run=run,
                 user_message_id=user_message.id if user_message else user_message_id,
                 message="AI javob bera olmadi.",
-                error_message=error_text,
+                error_message="",
             )
         except Exception:
             logger.exception("AI failure status broadcast failed for run_id=%s", run.id)
@@ -598,7 +598,8 @@ def send_telegram_notification(message_id):
         recipients = room.participants.exclude(id=sender.id)
 
         for user in recipients:
-            if user.telegram_id and (user.is_staff or room.room_type == "private"):
+            if (not msg.is_deleted and user.telegram_id and (user.is_staff or room.room_type == "private")
+                    and visible_message(msg, user)):
                 notification_text = f"Yangi xabar ({room.name or 'Chat'}):\n"
                 notification_text += f"{sender.get_full_name() or sender.username}:\n\n"
                 notification_text += msg.text
@@ -612,7 +613,7 @@ def send_telegram_notification(message_id):
                         "text": notification_text,
                     }
                     requests.post(url, json=payload, timeout=5)
-                except Exception as bot_err:
-                    logger.warning("Telegram send failed for user=%s: %s", user.username, bot_err)
+                except Exception:
+                    logger.warning("Messenger Telegram notification failed")
     except Exception:
         logger.exception("send_telegram_notification failed for message_id=%s", message_id)

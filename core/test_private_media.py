@@ -80,6 +80,7 @@ class PrivateMediaAccessTests(TestCase):
         )
 
         exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course, title="PM Exam", exam_type="final",
             weight_percentage=100, passing_score=50, max_attempts=2)
         section = ExamSection.objects.create(

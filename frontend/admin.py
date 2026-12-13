@@ -28,6 +28,12 @@ from .models import (
 
 @admin.register(LandingPage)
 class LandingPageAdmin(admin.ModelAdmin):
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     fieldsets = (
         (
             "Yon panel (rail)",
@@ -198,7 +204,7 @@ class LandingPageAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         # Yagona (Singleton) model uchun faqat 1 ta yozuv yaratishga ruxsat beramiz.
-        return not LandingPage.objects.exists()
+        return False
 
 
 class LandingHeroSlideMetricInline(admin.TabularInline):
@@ -272,7 +278,14 @@ class LandingPortalListItemAdmin(admin.ModelAdmin):
 @admin.register(LandingProcessStep)
 class LandingProcessStepAdmin(admin.ModelAdmin):
     list_display = ("title", "icon_class", "is_visible", "order")
-    list_editable = ("icon_class", "is_visible", "order")
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 @admin.register(AboutPage)
 class AboutPageAdmin(admin.ModelAdmin):
@@ -336,6 +349,8 @@ class TeamMemberAdmin(admin.ModelAdmin):
 
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
+    readonly_fields = ("contact_phone", "contact_email", "payment_card_number",
+                       "payment_card_holder", "payment_provider_label", "payment_instruction")
     fieldsets = (
         (
             "Brend va logo",
@@ -384,7 +399,14 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
-        return not SiteSettings.objects.exists()
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        if form.changed_data:
+            obj.save(update_fields=form.changed_data)
 
 
 @admin.register(LandingNavItem)

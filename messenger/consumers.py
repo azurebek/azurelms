@@ -1,25 +1,52 @@
 import json
-import re
+import logging
 import asyncio
 import uuid
-from channels.generic.websocket import AsyncWebsocketConsumer
+from core.realtime import SessionConsumer
+from core import realtime_limits as limits
 from channels.db import database_sync_to_async
 from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
-from django.utils import timezone
-from courses.models import Lesson
-from .access import maybe_name_ai_room_from_first_prompt, user_can_access_room, user_can_use_lesson_context
-from .models import AIResponseRun, ChatRoom, ChatRoomUserState, Message
+from .commands import submit, project
+from .access import user_can_access_room
+from .models import AIResponseRun, ChatRoom, Message
 
+from .protocol import CommandError, parse_command, positive_id
+
+logger = logging.getLogger("messenger.protocol")
 User = get_user_model()
 
-class ChatConsumer(AsyncWebsocketConsumer):
+class InboxConsumer(SessionConsumer):
+    async def connect(self):
+        self.inbox = f"inbox_{self.actor_pk}"
+        await self.channel_layer.group_add(self.inbox, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, "inbox"):
+            await self.channel_layer.group_discard(self.inbox, self.channel_name)
+
+    async def receive(self, text_data=None, bytes_data=None):
+        if text_data in ('{"action":"ping"}', '{"action": "ping"}'):
+            await self.send(text_data=json.dumps({"event_type": "pong"}))
+        else:
+            await self.command_error("invalid_command")
+
+    async def inbox_hint(self, event):
+        if event["recipient_id"] == self.actor_pk:
+            await self.send(text_data=json.dumps({"event_type": "inbox_changed", "cursor": event["cursor"]}))
+
+
+class ChatConsumer(SessionConsumer):
     # WebSocket yopilish kodi: ruxsat sessiya davomida bekor qilindi.
     ACCESS_REVOKED_CLOSE_CODE = 4403
 
     async def connect(self):
-        self.user = self.scope.get('user')
-        self.room_id = self.scope['url_route']['kwargs']['room_id']
+        try:
+            self.room_id = positive_id(self.scope['url_route']['kwargs']['room_id'])
+        except CommandError:
+            await self.close(code=4403)
+            return
         self.room_group_name = f'chat_{self.room_id}'
         self.background_tasks = set()
 
@@ -33,6 +60,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
             await self.close(code=self.ACCESS_REVOKED_CLOSE_CODE)
             return
 
+        self.inbox = f"inbox_{self.actor_pk}"
+        await self.channel_layer.group_add(self.inbox, self.channel_name)
         # Guruhga obuna bo'lish
         await self.channel_layer.group_add(
             self.room_group_name,
@@ -42,6 +71,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         await self.accept()
 
     async def disconnect(self, close_code):
+        if hasattr(self, "inbox"):
+            await self.channel_layer.group_discard(self.inbox, self.channel_name)
         # Guruhdan chiqish
         if hasattr(self, 'room_group_name'):
             await self.channel_layer.group_discard(
@@ -49,32 +80,37 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 self.channel_name
             )
 
-    # Socketdan xabar qabul qilish
-    async def receive(self, text_data):
-        # Ruxsat faqat `connect()` da tekshirilganida ochiq socket obuna
-        # tugagandan yoki hisob bloklangandan keyin ham ishlayverardi (A0b).
-        if not await self.is_authorized():
-            await self.send(text_data=json.dumps({
-                "type": "access_revoked",
-                "message": "Bu suhbatga kirish huquqingiz yakunlandi.",
-            }))
-            await self.close(code=self.ACCESS_REVOKED_CLOSE_CODE)
+    async def inbox_hint(self, event):
+        if event["recipient_id"] == self.actor_pk and await self.authorize_delivery():
+            await self.send(text_data=json.dumps({"event_type": "inbox_changed", "cursor": event["cursor"]}))
+
+    async def command_error(self, code, retry_after_ms=None):
+        logger.warning("messenger.command_denied %s", code)
+        await super().command_error(code, retry_after_ms)
+
+    async def receive(self, text_data=None, bytes_data=None):
+        try:
+            if bytes_data is not None:
+                raise CommandError()
+            data = parse_command(text_data)
+        except CommandError as exc:
+            await self.command_error(exc.code)
             return
 
-        try:
-            data = json.loads(text_data)
-        except json.JSONDecodeError:
+        if not await self.authorize_delivery():
+            return
+        if data["action"] == "ping":
+            await self.send(text_data=json.dumps({"event_type": "pong"}))
             return
         action = data.get("action")
-        message = data.get('message')
-        context_lesson_id = data.get("context_lesson_id")
-        client_message_id = data.get("client_message_id")
-        requested_skill_slug = data.get("ai_skill")
-
-        # Xavfsizlik: sender_id ni clientdan emas, scopeden olamiz
-        user = self.scope['user']
-
+        user = self.user
         if action == "retry_ai_response":
+            try:
+                wait = await sync_to_async(limits.mutation_delay)(user.pk, self.room_id)
+            except limits.Unavailable:
+                return await self.command_error("temporary_transport_failure", 1000)
+            if wait:
+                return await self.command_error("rate_limited", wait)
             retry_message_id = data.get("user_message_id")
             retry_payload = await self.get_retry_payload(user, self.room_id, retry_message_id)
             if not retry_payload:
@@ -101,116 +137,40 @@ class ChatConsumer(AsyncWebsocketConsumer):
             return
 
         try:
-            context_lesson_id = int(context_lesson_id) if context_lesson_id is not None else None
-        except (TypeError, ValueError):
-            context_lesson_id = None
+            payload = await self.save_message(user, self.room_id, data)
+        except CommandError as exc:
+            return await self.command_error(exc.code, getattr(exc, "retry_after_ms", None))
+        except Exception:
+            logger.error("messenger.write_failed")
+            return await self.command_error("temporary_transport_failure", 1000)
+        await self.send(text_data=json.dumps(payload))
 
-        if not isinstance(client_message_id, str):
-            client_message_id = None
-        elif client_message_id:
-            client_message_id = client_message_id.strip()[:80] or None
-
-        if not isinstance(requested_skill_slug, str):
-            requested_skill_slug = None
-        else:
-            requested_skill_slug = requested_skill_slug.strip()[:80] or None
-            if requested_skill_slug == "auto":
-                requested_skill_slug = None
-
-        if not isinstance(message, str) or not message.strip():
+    async def message_reference(self, event):
+        if event.get("exclude") == self.channel_name or not await self.authorize_delivery():
             return
-
-        # Bazaga saqlash
-        saved_msg = await self.save_message(user, self.room_id, message, context_lesson_id=context_lesson_id)
-
-        if saved_msg:
-            # Guruhga tarqatish
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    'type': 'chat_message',
-                    'message': message,
-                    'message_id': saved_msg.id,
-                    'created_at': saved_msg.created_at.strftime("%H:%M"),
-                    'sender_id': user.id,
-                    'sender_name': user.get_full_name() or user.username,
-                    'client_message_id': client_message_id,
-                    'room_id': saved_msg.room_id,
-                    'room_name': saved_msg.room.name,
-                }
-            )
-
-            # Chat real-time oqimi buzilmasligi uchun Telegram dispatch xatolarini yutamiz.
-            room_type = await self.get_room_type(self.room_id)
-            if room_type != 'ai':
-                await self.dispatch_telegram_notification(saved_msg.id)
-            if room_type == 'ai' or '@azure' in (message or '').lower():
-                user_question = re.sub(r"@azure", "", message or "", flags=re.IGNORECASE).strip()
-                self.enqueue_background_task(
-                    self.dispatch_ai_response(
-                        room_id=saved_msg.room_id,
-                        student_id=user.id,
-                        user_question=user_question,
-                        context_lesson_id=saved_msg.context_lesson_id,
-                        user_message_id=saved_msg.id,
-                        client_message_id=client_message_id,
-                        requested_skill_slug=requested_skill_slug,
-                    )
-                )
+        payload = await database_sync_to_async(project)(event["message_id"], self.user, self.room_id)
+        if payload:
+            await self.send(text_data=json.dumps(payload))
 
     # Guruhdan kelgan xabarni WebSocket orqali jo'natish
     async def chat_message(self, event):
         if not await self.authorize_delivery():
             return
-        message = event['message']
-        sender_id = event['sender_id']
-        sender_name = event.get('sender_name', "User")
-        message_id = event.get('message_id') or event.get('id')
-        created_at = event.get('created_at')
-        client_message_id = event.get("client_message_id")
-        room_id = event.get("room_id")
-        room_name = event.get("room_name")
-        is_ai = event.get("is_ai", False)
-        feedback = event.get("feedback")
-        feedback_totals = event.get("feedback_totals")
-        regenerate_user_message_id = event.get("regenerate_user_message_id")
-        ai_skill_slug = event.get("ai_skill_slug", "")
-        ai_skill_label = event.get("ai_skill_label", "")
-        ai_used_tools = event.get("ai_used_tools", [])
-        ai_rag_sources = event.get("ai_rag_sources", [])
-        attachment = event.get("attachment")
-        is_deleted = event.get("is_deleted", False)
-        edited_at = event.get("edited_at", "")
-
-        await self.send(text_data=json.dumps({
-            'event_type': 'message',
-            'message': message,
-            'sender_id': sender_id,
-            'sender_name': sender_name,
-            'message_id': message_id,
-            'created_at': created_at,
-            'client_message_id': client_message_id,
-            'room_id': room_id,
-            'room_name': room_name,
-            'is_ai': is_ai,
-            'feedback': feedback,
-            'feedback_totals': feedback_totals,
-            'regenerate_user_message_id': regenerate_user_message_id,
-            'ai_skill_slug': ai_skill_slug,
-            'ai_skill_label': ai_skill_label,
-            'ai_used_tools': ai_used_tools,
-            'ai_rag_sources': ai_rag_sources,
-            'attachment': attachment,
-            'is_deleted': is_deleted,
-            'edited_at': edited_at,
-        }))
+        await self.project_event(event, "message")
 
     async def message_update(self, event):
         if not await self.authorize_delivery():
             return
-        payload = event.get("payload") or {}
-        payload["event_type"] = event.get("event_type") or "message_update"
-        await self.send(text_data=json.dumps(payload))
+        await self.project_event(event.get("payload") or {}, event.get("event_type") or "message_update")
+
+    async def project_event(self, event, kind):
+        pk = event.get("message_id") or event.get("id")
+        if not pk:
+            return
+        payload = await database_sync_to_async(project)(pk, self.user, self.room_id)
+        if payload:
+            payload["event_type"] = kind
+            await self.send(text_data=json.dumps(payload))
 
     async def ai_status(self, event):
         if not await self.authorize_delivery():
@@ -221,7 +181,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             'run_id': event.get('run_id'),
             'user_message_id': event.get('user_message_id'),
             'message': event.get('message') or '',
-            'error_message': event.get('error_message') or '',
+            'error_message': '',
         }))
 
     async def send_ai_status(self, *, status, user_message_id=None, message="", error_message=""):
@@ -234,6 +194,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         }))
 
     async def authorize_delivery(self):
+        if not await self.fresh():
+            await self.revoke()
+            return False
         # A read-only open socket must lose access too, not only the next sender.
         if await self.is_authorized():
             return True
@@ -275,33 +238,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
         return user_can_access_room(fresh, room)
 
     @database_sync_to_async
-    def save_message(self, user, room_id, text, context_lesson_id=None):
-        try:
-            room = ChatRoom.objects.get(id=room_id)
-            context_lesson = None
-            if context_lesson_id:
-                lesson = Lesson.objects.filter(id=context_lesson_id).select_related("module__course").first()
-                if lesson and user_can_use_lesson_context(user, lesson):
-                    context_lesson = lesson
-            from .signals import suppress_ai_signal
-
-            with suppress_ai_signal():
-                msg = Message.objects.create(room=room, sender=user, text=text, context_lesson=context_lesson)
-            ChatRoomUserState.objects.update_or_create(
-                room=room,
-                user=user,
-                defaults={"last_read_at": timezone.now()},
-            )
-            maybe_name_ai_room_from_first_prompt(room, text)
-            return msg
-        except Exception as e:
-            print(f"WebSocket saqlashda xatolik: {e}")
-            return None
-
-    @database_sync_to_async
-    def get_room_type(self, room_id):
-        room = ChatRoom.objects.filter(id=room_id).only('room_type').first()
-        return room.room_type if room else None
+    def save_message(self, user, room_id, data):
+        return submit(user, room_id, data, self.channel_name)
 
     @database_sync_to_async
     def get_retry_payload(self, user, room_id, message_id):
@@ -310,11 +248,13 @@ class ChatConsumer(AsyncWebsocketConsumer):
         except (TypeError, ValueError):
             return None
         message = (
-            Message.objects.filter(id=message_id, room_id=room_id, sender=user, is_ai_response=False)
+            Message.objects.filter(id=message_id, room_id=room_id, sender=user, is_ai_response=False,
+                                   room__room_type='ai', is_deleted=False)
             .only("id", "room_id", "text", "context_lesson_id")
             .first()
         )
-        if not message:
+        from .policy import visible_message
+        if not message or not visible_message(message, user):
             return None
         latest_run = (
             AIResponseRun.objects.filter(user_message=message)
@@ -330,14 +270,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
             "context_lesson_id": message.context_lesson_id,
             "requested_skill_slug": latest_run.skill_slug if latest_run else None,
         }
-
-    @sync_to_async
-    def dispatch_telegram_notification(self, message_id):
-        try:
-            from .tasks import send_telegram_notification
-            send_telegram_notification.delay(message_id)
-        except Exception as e:
-            print(f"Telegram task dispatch xatosi: {e}")
 
     @sync_to_async
     def dispatch_ai_response(
@@ -362,14 +294,6 @@ class ChatConsumer(AsyncWebsocketConsumer):
                 client_message_id=client_message_id,
                 requested_skill_slug=requested_skill_slug,
             )
-        except Exception as e:
-            print(f"AI task dispatch xatosi: {e}")
-            generate_ai_response.run(
-                room_id=room_id,
-                student_id=student_id,
-                user_question=user_question,
-                context_lesson_id=context_lesson_id,
-                user_message_id=user_message_id,
-                client_message_id=client_message_id,
-                requested_skill_slug=requested_skill_slug,
-            )
+        except Exception:
+            logger.warning("messenger.ai_dispatch_failed")
+            return

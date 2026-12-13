@@ -69,6 +69,10 @@ class NestedQuestionInline(nested_admin.NestedStackedInline):
     model = Question
     extra = 1
     inlines = [NestedChoiceInline]
+    exclude = ("exam_section",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(exam_section__isnull=True)
 
 
 class NestedReadingAcceptedAnswerInline(nested_admin.NestedTabularInline):
@@ -357,22 +361,37 @@ class LessonProgressAdmin(admin.ModelAdmin):
 
 # --- Imtihonlar ---
 
+class ExamContentReadOnly:
+    """Exam content is edited only through the locked backoffice writer."""
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Exam)
-class ExamAdmin(admin.ModelAdmin):
+class ExamAdmin(ExamContentReadOnly, admin.ModelAdmin):
     list_display = (
         'title',
         'course',
         'exam_type',
+        'publication_status',
         'weight_percentage',
         'passing_score',
         'max_attempts',
         'prerequisite_exam',
     )
-    list_filter = ('course', 'exam_type')
+    list_filter = ('course', 'exam_type', 'publication_status')
     fields = (
         'course',
         'title',
         'exam_type',
+        'publication_status',
         ('weight_percentage', 'passing_score', 'max_attempts'),
         'prerequisite_exam',
         (
@@ -384,7 +403,7 @@ class ExamAdmin(admin.ModelAdmin):
     inlines = [ExamSectionInline] # Imtihon ichida ro'yxat (Reading, Listening) qo'shish
 
 @admin.register(ExamSection)
-class ExamSectionAdmin(nested_admin.NestedModelAdmin):
+class ExamSectionAdmin(ExamContentReadOnly, nested_admin.NestedModelAdmin):
     list_display = ('title', 'exam', 'section_type', 'max_score', 'order', 'reading_task_count', 'reading_item_count')
     list_filter = ('exam', 'section_type')
     inlines = [NestedReadingPassageInline, NestedReadingTaskInline]
@@ -485,12 +504,18 @@ class ExamAttemptAdmin(admin.ModelAdmin):
     search_fields = ('student__username', 'student__email', 'exam__title')
     inlines = [ExamSectionReviewInline, StudentAnswerInline, ReadingResponseInline]
     # Final grade/publication must go through finalize_review, not a checkbox.
-    readonly_fields = ('attempt_number', 'start_time', 'blur_warnings', 'completed_time', 'reviewed_at', 'reviewed_by', 'score', 'passed', 'is_reviewed')
+    readonly_fields = ('exam', 'student', 'attempt_number', 'start_time', 'blur_warnings', 'completed_time', 'reviewed_at', 'reviewed_by', 'score', 'passed', 'is_reviewed')
     
     actions = ['prepare_reviews', 'approve_selected_attempts', 'recalculate_scores']
 
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     def get_queryset(self, request):
-        qs = super().get_queryset(request).select_related('student', 'exam', 'exam__course', 'reviewed_by')
+        qs = super().get_queryset(request).published_exam().select_related('student', 'exam', 'exam__course', 'reviewed_by')
         if request.user.is_superuser:
             return qs
         return qs.filter(exam__course__instructor=request.user)
@@ -557,6 +582,10 @@ class QuizAdmin(nested_admin.NestedModelAdmin):
     list_filter = ('lesson__module__course', 'exam_section__exam')
     search_fields = ('title',)
     inlines = [NestedQuestionInline]  # 1 sahifada: Quiz → Savol → Variant
+    exclude = ("exam_section",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(exam_section__isnull=True)
 
     @admin.display(description='Savollar soni')
     def get_questions_count(self, obj):
@@ -566,6 +595,17 @@ class QuizAdmin(nested_admin.NestedModelAdmin):
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ('get_short_text', 'quiz', 'points')
     inlines = [ChoiceInline]  # Savolning ichidayoq uning Variantlarini qo'shish!
+    exclude = ("exam_section",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).filter(
+            exam_section__isnull=True, quiz__exam_section__isnull=True,
+        )
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "quiz":
+            kwargs["queryset"] = Quiz.objects.filter(exam_section__isnull=True)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     @admin.display(description='Savol matni')
     def get_short_text(self, obj):
@@ -574,28 +614,28 @@ class QuestionAdmin(admin.ModelAdmin):
 
 
 @admin.register(ReadingPassage)
-class ReadingPassageAdmin(admin.ModelAdmin):
+class ReadingPassageAdmin(ExamContentReadOnly, admin.ModelAdmin):
     list_display = ("title", "section", "order")
     list_filter = ("section__exam",)
     search_fields = ("title", "section__title", "section__exam__title")
 
 
 @admin.register(ReadingTask)
-class ReadingTaskAdmin(admin.ModelAdmin):
+class ReadingTaskAdmin(ExamContentReadOnly, admin.ModelAdmin):
     list_display = ("title", "section", "task_type", "display_variant", "order")
     list_filter = ("task_type", "display_variant", "section__exam")
     search_fields = ("title", "section__title", "section__exam__title")
 
 
 @admin.register(ReadingItem)
-class ReadingItemAdmin(admin.ModelAdmin):
+class ReadingItemAdmin(ExamContentReadOnly, admin.ModelAdmin):
     list_display = ("display_label", "task", "points", "order")
     list_filter = ("task__task_type", "task__section__exam")
     search_fields = ("short_label", "task__title", "task__section__title")
 
 
 @admin.register(ReadingOption)
-class ReadingOptionAdmin(admin.ModelAdmin):
+class ReadingOptionAdmin(ExamContentReadOnly, admin.ModelAdmin):
     list_display = ("text", "label", "option_key", "parent_summary", "is_correct", "order")
     list_filter = ("task__task_type", "item__task__task_type")
     search_fields = ("text", "label", "option_key")
@@ -608,7 +648,7 @@ class ReadingOptionAdmin(admin.ModelAdmin):
 
 
 @admin.register(ReadingAcceptedAnswer)
-class ReadingAcceptedAnswerAdmin(admin.ModelAdmin):
+class ReadingAcceptedAnswerAdmin(ExamContentReadOnly, admin.ModelAdmin):
     list_display = ("value", "item", "order")
     list_filter = ("item__task__task_type",)
     search_fields = ("value", "item__short_label", "item__task__title")

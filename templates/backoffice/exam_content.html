@@ -1,0 +1,102 @@
+{% extends "backoffice/base.html" %}
+{% load static %}
+{% block bo_title %}Imtihon tarkibi{% endblock %}
+{% block page_css %}{{ content_form.media }}{% endblock %}
+{% block bo_content %}
+<div class="bo-editor bo-exam-editor">
+  <header class="bo-editor-heading">
+    <a href="{{ workflow_urls.edit }}">Imtihon sozlamalariga qaytish</a>
+    <h1>{{ exam.title }}</h1>
+    <p>{{ exam.get_publication_status_display }} · Bo‘limlar va savollar</p>
+    <div class="bo-editor-actions">
+      <a href="{{ workflow_urls.preview }}">O‘quvchi ko‘rinishi</a>
+      <a href="{{ workflow_urls.check }}">Tarkibni tekshirish</a>
+    </div>
+  </header>
+  {% if content_error %}<p class="bo-editor-section" role="alert">{{ content_error }} <a href="{{ request.get_full_path }}">Saqlangan holatni ochish</a></p>{% endif %}
+  {% if content_read_only %}<p class="bo-editor-section">Bu imtihon tarkibi ko‘rish uchun ochiq. Savol va bo‘limlar qoralamada tahrirlanadi.</p>{% endif %}
+  <section class="bo-editor-section">
+    <h2>Bo‘limlar</h2>
+    {% if not content_read_only %}<a href="{{ add_section_url }}">Bo‘lim qo‘shish</a>{% endif %}
+    <ol>
+      {% for section in sections %}
+      <li>
+        <a href="{{ section.contents_url }}"{% if section.pk == selected.pk %} aria-current="page"{% endif %}>{{ section.title }}</a> · {{ section.get_section_type_display }} · {{ section.max_score }} ball
+        {% if not content_read_only %}
+        <form method="post" action="{{ section.edit_url }}" class="bo-editor-actions">
+          {% csrf_token %}<input type="hidden" name="editor_revision" value="{{ editor_revision }}">
+          <a href="{{ section.edit_url }}">Tahrirlash</a>
+          {% if not forloop.first %}<button type="submit" name="action" value="up" aria-label="{{ section.title }} bo‘limini yuqoriga ko‘tarish">↑</button>{% endif %}
+          {% if not forloop.last %}<button type="submit" name="action" value="down" aria-label="{{ section.title }} bo‘limini pastga tushirish">↓</button>{% endif %}
+        </form>
+        {% endif %}
+      </li>
+      {% empty %}<li>Hali bo‘lim qo‘shilmagan.</li>{% endfor %}
+    </ol>
+  </section>
+  {% if content_form %}
+  <section class="bo-editor-section" aria-labelledby="content-editor-title">
+    <h2 id="content-editor-title">{{ content_label }}{% if content_id %}ni tahrirlash{% else %} qo‘shish{% endif %}</h2>
+    <form method="post" enctype="multipart/form-data" class="bo-form" data-exam-content-form>
+      {% csrf_token %}<input type="hidden" name="editor_revision" value="{{ editor_revision }}">
+      {{ content_form.non_field_errors }}
+      {% for field in content_form %}<div data-exam-content-field="{{ field.name }}">{% include "backoffice/editor_field.html" %}</div>{% endfor %}
+      <div class="bo-editor-actions"><button class="bo-editor-save" type="submit" name="action" value="save">Qoralamani saqlash</button><a href="{{ cancel_url }}">Bekor qilish</a></div>
+    </form>
+    {% if content_id %}
+    <details class="bo-editor-details"><summary>{{ content_label }}ni olib tashlash</summary>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="editor_revision" value="{{ editor_revision }}">
+        <label><input type="checkbox" name="confirmed" value="yes" required> Shu tarkib va unga tegishli ichki bandlarni qoralamadan olib tashlashni tasdiqlayman.</label>
+        <div class="bo-editor-actions"><button type="submit" name="action" value="delete">Olib tashlash</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if selected %}
+  <section class="bo-editor-section">
+    <h2>{{ selected.title }} · Tarkib</h2>
+    {% if selected.is_structured %}
+    <h3>Matnlar</h3>
+    {% if not content_read_only %}<a href="{{ selected.add_passage_url }}">Matn qo‘shish</a>{% endif %}
+    {% if selected.reading_passages.all %}<ul>{% for passage in selected.reading_passages.all %}<li>{{ passage.title|default:"O‘qish matni" }}{% if not content_read_only %} · <a href="{{ passage.edit_url }}">Matnni tahrirlash</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    <h3>Reading va listening topshiriqlari</h3>
+    {% if not content_read_only and not selected.questions.all %}<a href="{{ selected.add_task_url }}">Topshiriq qo‘shish</a>{% endif %}
+    {% for task in selected.reading_tasks.all %}
+    <details class="bo-editor-details" open>
+      <summary>{{ task.title|default:task.get_task_type_display }} · {{ task.get_task_type_display }}</summary>
+      {% if not content_read_only %}<div class="bo-editor-actions"><a href="{{ task.edit_url }}">Topshiriqni tahrirlash</a><a href="{{ task.add_item_url }}">Savol qo‘shish</a>{% if task.uses_shared_options %}<a href="{{ task.add_shared_option_url }}">Umumiy variant qo‘shish</a>{% endif %}</div>{% endif %}
+      {% if task.shared_options.all %}<h4>Umumiy variantlar</h4><ul>{% for option in task.shared_options.all %}<li>{{ option.label }} {{ option.text }}{% if not content_read_only %} · <a href="{{ option.edit_url }}">Tahrirlash</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      {% for item in task.items.all %}
+      <details class="bo-editor-details">
+        <summary>{{ item.display_label }} · {{ item.prompt|striptags|truncatechars:90 }} · {{ item.points }} ball</summary>
+        {% if not content_read_only %}<div class="bo-editor-actions">
+          <a href="{{ item.edit_url }}">Savolni tahrirlash</a>
+          {% if task.expects_item_options %}<a href="{{ item.add_option_url }}">Variant qo‘shish</a>{% endif %}
+          {% if task.expects_text_answers or task.uses_shared_options %}<a href="{{ item.add_answer_url }}">To‘g‘ri javob qo‘shish</a>{% endif %}
+        </div>{% endif %}
+        {% if item.options.all %}<ul>{% for option in item.options.all %}<li>{{ option.label }} {{ option.text }}{% if option.is_correct %} · To‘g‘ri{% endif %}{% if not content_read_only %} · <a href="{{ option.edit_url }}">Variantni tahrirlash</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+        {% if item.accepted_answers.all %}<ul>{% for answer in item.accepted_answers.all %}<li>{{ answer.value }}{% if not content_read_only %} · <a href="{{ answer.edit_url }}">Javobni tahrirlash</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+      </details>
+      {% empty %}<p>Hali savol qo‘shilmagan.</p>{% endfor %}
+    </details>
+    {% empty %}<p>Hali murakkab topshiriq qo‘shilmagan.</p>{% endfor %}
+    {% endif %}
+    {% if not selected.reading_tasks.all %}
+    <h3>Oddiy savollar</h3>
+    {% if not content_read_only %}<a href="{{ selected.add_question_url }}">Savol qo‘shish</a>{% endif %}
+    {% for question in selected.questions.all %}
+    <details class="bo-editor-details">
+      <summary>{{ question.text|striptags|truncatechars:90 }} · {{ question.points }} ball</summary>
+      {% if not content_read_only %}<div class="bo-editor-actions"><a href="{{ question.edit_url }}">Savolni tahrirlash</a>{% if selected.allows_choices %}<a href="{{ question.add_choice_url }}">Variant qo‘shish</a>{% endif %}</div>{% endif %}
+      {% if question.choices.all %}<ul>{% for choice in question.choices.all %}<li>{{ choice.text }}{% if choice.is_correct %} · To‘g‘ri{% endif %}{% if not content_read_only %} · <a href="{{ choice.edit_url }}">Variantni tahrirlash</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    </details>
+    {% empty %}<p>Hali savol qo‘shilmagan.</p>{% endfor %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% if content_form %}<script defer src="{% static 'backoffice/exam-content.js' %}"></script>{% endif %}
+{% endblock %}

@@ -64,7 +64,12 @@ RUN useradd --create-home --uid 10001 azurelms \
     && chown -R azurelms:azurelms /app/media /app/private-media /app/beat /app/staticfiles
 USER azurelms
 
+ARG SOURCE_VERSION=""
+LABEL org.opencontainers.image.revision=$SOURCE_VERSION
+ENV AZURELMS_IMAGE_REVISION=$SOURCE_VERSION
+ENTRYPOINT ["python", "-m", "messenger.runtime"]
+
 EXPOSE 8080
 
 # Default — web. Qolgan processlar compose‘da `command` bilan almashtiriladi.
-CMD ["daphne", "-b", "0.0.0.0", "-p", "8080", "core.asgi:application"]
+CMD ["daphne", "-b", "0.0.0.0", "-p", "8080", "--websocket-max-message-size", "65536", "--websocket-max-frame-size", "65536", "core.asgi:application"]

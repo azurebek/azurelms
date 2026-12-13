@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 
 from django.core.exceptions import ValidationError
 from django.views.generic import ListView, DetailView, View
-from django.db.models import F, Max, Q
+from django.db.models import F, Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
@@ -206,7 +206,7 @@ class CourseDetailView(PublicFrontendV1Mixin, DetailView):
         return (
             Course.objects.filter(is_active=True)
             .select_related("instructor")
-            .prefetch_related("modules__lessons", "exams")
+            .prefetch_related("modules__lessons", Prefetch("exams", queryset=Exam.objects.published()))
         )
 
     def get_context_data(self, **kwargs):
@@ -405,7 +405,7 @@ class LessonDetailView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
         if self.frontend_v1_enabled:
             module_queryset = module_queryset.prefetch_related('lessons__assignments', 'lessons__quizzes')
         modules = list(module_queryset)
-        course_exams = course.exams.all().order_by('id')
+        course_exams = course.exams.published().order_by('id')
         assignments = list(self.object.assignments.all())
         quizzes = self.object.quizzes.prefetch_related('questions__choices').all()
         current_module = next((module for module in modules if module.id == self.object.module_id), self.object.module)
@@ -647,7 +647,7 @@ class ExamCenterView(FrontendV1Mixin, LoginRequiredMixin, ListView):
             .distinct()
         )
         exams = list(
-            Exam.objects.filter(course_id__in=course_ids)
+            Exam.objects.published().filter(course_id__in=course_ids)
             .select_related('course')
             .annotate(
                 section_count=Count('sections', distinct=True),
@@ -703,7 +703,7 @@ class ExamDetailView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
             if attempt and attempt.is_completed:
                 # Reading retake instructions is not starting a new attempt.
                 # Explicit POST via the existing start API remains authoritative.
-                exam = get_object_or_404(Exam, id=exam_id, course_id=course_id)
+                exam = get_object_or_404(self.get_queryset(), pk=exam_id)
                 if request.GET.getlist('retake') != ['1'] or not can_retake_exam(attempt=attempt, exam=exam):
                     return redirect('exam_result', course_id=course_id, exam_id=exam_id)
                 
@@ -711,7 +711,7 @@ class ExamDetailView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
 
     def get_queryset(self):
         course_id = self.kwargs.get('course_id')
-        return Exam.objects.filter(course_id=course_id)
+        return Exam.objects.published().filter(course_id=course_id)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -727,7 +727,7 @@ class ExamDetailView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
         context['is_enrolled'] = is_enrolled
         context['course'] = course
         context['modules'] = course.modules.all().prefetch_related('lessons')
-        context['course_exams'] = course.exams.all().order_by('id')
+        context['course_exams'] = course.exams.published().order_by('id')
         context['sections'] = self.object.sections.all().order_by('order')
         
         latest_attempt = get_latest_exam_attempt(student=user, exam=self.object)
@@ -821,6 +821,8 @@ class ExamResultView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
                 messages.error(request, "Iltimos, kursga a'zo bo'ling.")
                 return redirect('course_detail', pk=course_id)
                 
+            if not self.get_queryset().filter(pk=exam_id).exists():
+                raise Http404
             attempt = get_latest_exam_attempt_for_exam_id(student=request.user, exam_id=exam_id)
             if not attempt or not attempt.is_completed:
                 return redirect('exam_detail', course_id=course_id, exam_id=exam_id)
@@ -829,14 +831,14 @@ class ExamResultView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
 
     def get_queryset(self):
         course_id = self.kwargs.get('course_id')
-        return Exam.objects.filter(course_id=course_id)
+        return Exam.objects.published().filter(course_id=course_id)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         course = self.object.course
         context['course'] = course
         context['modules'] = course.modules.all().prefetch_related('lessons')
-        context['course_exams'] = course.exams.all().order_by('id')
+        context['course_exams'] = course.exams.published().order_by('id')
         
         attempt = get_latest_exam_attempt(student=self.request.user, exam=self.object)
         context['attempt'] = attempt
@@ -873,7 +875,7 @@ class ExamResultView(FrontendV1Mixin, LoginRequiredMixin, DetailView):
 
 class StartExamView(ExamAPIResponseMixin, LoginRequiredMixin, View):
     def post(self, request, course_id, exam_id):
-        exam = get_object_or_404(Exam, id=exam_id, course_id=course_id)
+        exam = get_object_or_404(Exam.objects.published(), pk=exam_id, course_id=course_id)
 
         try:
             attempt, created = start_exam_attempt(student=request.user, exam=exam)
@@ -894,6 +896,44 @@ class StartExamView(ExamAPIResponseMixin, LoginRequiredMixin, View):
                 'remaining_attempts': max(exam.max_attempts - attempt.attempt_number, 0),
             }
         )
+
+
+def _exam_content_file(request, course_id, exam_id, file_field):
+    from core.access import teacher_course_queryset
+    from core.private_media_views import serve_private_file
+    from .exam_service import ExamAttemptAccessBlocked, get_accessible_exam_attempt
+
+    editor = (request.user.is_staff or request.user.is_superuser) and teacher_course_queryset(request.user).filter(pk=course_id).exists()
+    if not editor:
+        try:
+            attempt = get_accessible_exam_attempt(student=request.user, course_id=course_id, exam_id=exam_id)
+        except ExamAttemptAccessBlocked:
+            raise Http404 from None
+        if attempt.is_time_limit_exceeded():
+            raise Http404
+    return serve_private_file(request, file_field, inline=True)
+
+
+@login_required
+@require_safe
+def exam_listening_audio(request, course_id, exam_id, section_id):
+    section = get_object_or_404(
+        ExamSection, pk=section_id, exam_id=exam_id, exam__course_id=course_id, section_type="listening",
+    )
+    return _exam_content_file(request, course_id, exam_id, section.listening_audio)
+
+
+@login_required
+@require_safe
+def exam_diagram_image(request, course_id, exam_id, task_id):
+    from .models import ReadingTask
+
+    task = get_object_or_404(
+        ReadingTask, pk=task_id, section__exam_id=exam_id, section__exam__course_id=course_id,
+        task_type="diagram_label",
+    )
+    return _exam_content_file(request, course_id, exam_id, task.diagram_image)
+
 
 class ExamSectionStateView(ExamRuntimeAccessMixin, View):
     def get(self, request, course_id, exam_id, section_id):
@@ -1299,7 +1339,7 @@ class CertificateAppendixView(LoginRequiredMixin, CertificateV1Mixin, DetailView
         from .models import ExamAttempt
 
         reviewed_attempts = (
-            ExamAttempt.objects
+            ExamAttempt.objects.published_exam()
             .filter(
                 student=certificate.student,
                 exam__course=certificate.course,

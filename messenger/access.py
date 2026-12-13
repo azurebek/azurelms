@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.db.models import Count
+from .policy import active_tenure, ai_draft, sync_academic
 
 from cohorts.models import Cohort, Enrollment, enrollment_active_access_q
 
@@ -23,7 +23,8 @@ def user_can_use_lesson_context(user, lesson):
     if not user or not user.is_authenticated or not lesson:
         return False
     if user.is_staff or user.is_superuser:
-        return True
+        from core.access import teacher_course_queryset
+        return teacher_course_queryset(user).filter(pk=lesson.module.course_id).exists()
 
     course_id = getattr(lesson.module, "course_id", None)
     if not course_id:
@@ -51,27 +52,11 @@ def create_user_ai_room(user):
     if not user or not user.is_authenticated:
         return None
 
-    room = ChatRoom.objects.create(room_type="ai", name=DEFAULT_AI_ROOM_TITLE)
-    room.participants.add(user)
-    return room
+    return ai_draft(user, DEFAULT_AI_ROOM_TITLE)
 
 
 def get_or_create_ai_draft_room(user):
-    """Bo'sh (xabarsiz) AI xona bo'lsa qaytaradi, aks holda yangi yaratadi.
-
-    "Yangi suhbat" har bosilganda yangi bo'sh xona yaratilmasligi uchun —
-    ilk xabar yuborilmaguncha bitta bo'sh xona qayta ishlatiladi.
-    """
-    if not user or not user.is_authenticated:
-        return None
-    empty = (
-        ChatRoom.objects.filter(room_type="ai", participants=user)
-        .annotate(_message_count=Count("messages"))
-        .filter(_message_count=0)
-        .order_by("-created_at")
-        .first()
-    )
-    return empty or create_user_ai_room(user)
+    return create_user_ai_room(user)
 
 
 def derive_ai_room_name_from_prompt(prompt):
@@ -87,7 +72,7 @@ def derive_ai_room_name_from_prompt(prompt):
 
 
 def maybe_name_ai_room_from_first_prompt(room, prompt):
-    if not room or room.room_type != "ai":
+    if not room or room.room_type != "ai" or room.source_key:
         return False
 
     user_message_count = room.messages.filter(is_ai_response=False).count()
@@ -107,8 +92,13 @@ def user_can_access_room(user, room):
     if not user or not user.is_authenticated:
         return False
 
+    if not room.public_id or not user.is_active or room.status not in {"active", "draft"}:
+        return False
     participant_exists = room.participants.filter(id=user.id).exists()
-
+    if room.room_type == "ai" and room.participants.exclude(pk=user.pk).exists():
+        return False
+    if room.kind:
+        return participant_exists and active_tenure(room, user) is not None
     if room.room_type == "ai":
         return participant_exists
 
@@ -133,37 +123,4 @@ def sync_student_chat_access(student):
     if student.is_staff or student.is_superuser:
         return
 
-    active_cohort_ids = list(
-        Enrollment.objects.filter(enrollment_active_access_q(), student=student).values_list("cohort_id", flat=True)
-    )
-
-    active_cohorts = Cohort.objects.filter(id__in=active_cohort_ids)
-    for cohort in active_cohorts:
-        room, _ = ChatRoom.objects.get_or_create(
-            room_type="group",
-            cohort=cohort,
-            defaults={"name": f"{cohort.name} - Muloqot Guruhi"},
-        )
-        room.participants.add(student)
-
-    stale_group_rooms = (
-        ChatRoom.objects.filter(room_type="group", participants=student)
-        .exclude(cohort_id__in=active_cohort_ids)
-    )
-    for room in stale_group_rooms:
-        room.participants.remove(student)
-
-    has_active_enrollment = bool(active_cohort_ids)
-    private_room_name = f"Ustoz bilan aloqa - {student.username}"
-    private_room = ChatRoom.objects.filter(room_type="private", name=private_room_name).first()
-
-    if has_active_enrollment:
-        if private_room is None:
-            private_room = ChatRoom.objects.create(room_type="private", name=private_room_name)
-        private_room.participants.add(student)
-
-        admin_user = User.objects.filter(is_superuser=True).first()
-        if admin_user:
-            private_room.participants.add(admin_user)
-    elif private_room is not None:
-        private_room.participants.remove(student)
+    sync_academic(student)

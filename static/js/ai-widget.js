@@ -27,6 +27,7 @@
   // Suhbat holati — sahifa hayoti davomida saqlanadi.
   let roomId = null;
   let sending = false;
+  let retry = null;
 
   // ---- Panelni ochish/yopish ----
   function openPanel() {
@@ -105,7 +106,12 @@
 
     sending = true;
     sendBtn.disabled = true;
-    addBubble(text, "user");
+    const command = retry?.message === text ? retry : {
+      message: text, room_id: roomId,
+      client_message_id: crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''),
+    };
+    if (command !== retry) addBubble(text, "user");
+    retry = null;
     input.value = "";
     input.style.height = "auto";
     showTyping();
@@ -118,8 +124,10 @@
           "X-CSRFToken": csrfToken,
           "X-Requested-With": "XMLHttpRequest",
         },
-        body: JSON.stringify({ message: text, room_id: roomId }),
+        body: JSON.stringify(command),
+        signal: AbortSignal.timeout(45000),
       });
+      if (resp.status >= 500 || resp.status === 429) throw new Error();
       const data = await resp.json();
       hideTyping();
 
@@ -131,9 +139,11 @@
       } else {
         addBubble(data.message || "Xatolik yuz berdi. Qayta urinib ko'ring.", "error");
       }
-    } catch (err) {
+    } catch {
+      retry = command;
+      input.value ||= text;
       hideTyping();
-      addBubble("Ulanishda xatolik. Internetni tekshirib, qayta urinib ko'ring.", "error");
+      addBubble("Xabar tasdiqlanmadi. Shu matnni qayta yuborishingiz mumkin.", "error");
     } finally {
       sending = false;
       sendBtn.disabled = false;

@@ -79,6 +79,22 @@ class ControlCenterSnapshotTests(TestCase):
         self.assertEqual(len(slugs), len(set(slugs)))
         self.assertEqual(set(slugs), set(PROBE_FUNCTIONS))
 
+    def test_plain_guidance_covers_every_status_and_links_to_existing_pages(self):
+        from core.control_center.guidance import GUIDANCE, STATUS_GUIDANCE
+        from core.control_center.snapshot import STATUS_ORDER
+
+        self.assertEqual(set(GUIDANCE), {capability.slug for capability in CAPABILITY_REGISTRY})
+        self.assertEqual(set(STATUS_GUIDANCE), set(STATUS_ORDER))
+        for capability in CAPABILITY_REGISTRY:
+            for status in STATUS_ORDER:
+                with self.subTest(capability=capability.slug, status=status):
+                    result = CapabilityResult(capability, status, "Technical detail")
+                    self.assertTrue(result.guidance.impact)
+                    self.assertTrue(result.status_guidance)
+                    self.assertNotIn("manage.py", result.guidance.next_step)
+                    if result.guidance.route:
+                        self.assertTrue(reverse(result.guidance.route).startswith("/backoffice/"))
+
     def test_one_broken_probe_is_contained(self):
         def broken_probe(_definition):
             raise RuntimeError("secret infrastructure detail")

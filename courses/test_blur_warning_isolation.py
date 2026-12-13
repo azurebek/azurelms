@@ -55,6 +55,7 @@ class BlurWarningIsolationTests(TestCase):
             student=self.student, cohort=cohort, status=Enrollment.STATUS_ACTIVE
         )
         self.exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course, title="Imtihon", exam_type="final",
             weight_percentage=40, passing_score=60, max_attempts=3,
         )

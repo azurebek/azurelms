@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 
 from core.access import teacher_course_queryset
+from core.rich_content_policy import sanitize_public_editorial
 from courses.models import Course, Exam, ExamSection, Lesson, Module
 
 
@@ -150,7 +151,7 @@ class ExamBackofficeForm(forms.ModelForm):
         user = kwargs.pop("user", None)
         super().__init__(*args, **kwargs)
         courses = Course.objects.all()
-        prerequisite_qs = Exam.objects.select_related("course")
+        prerequisite_qs = Exam.objects.published().select_related("course")
         if user is not None:
             scope = teacher_course_queryset(user)
             courses = scope
@@ -191,3 +192,10 @@ class ExamSectionBackofficeForm(forms.ModelForm):
             "time_limit_minutes": forms.NumberInput(attrs={"class": "field-input", "min": 1}),
             "order": forms.NumberInput(attrs={"class": "field-input", "min": 0}),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in ("instructions", "reading_text"):
+            if name in self.changed_data and cleaned.get(name):
+                cleaned[name] = sanitize_public_editorial(cleaned[name])
+        return cleaned

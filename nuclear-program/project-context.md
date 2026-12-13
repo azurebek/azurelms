@@ -269,7 +269,7 @@ GO, owner qabuli yoki yangi deploy ruxsati emas.
 
 ```procfile
 release: python manage.py migrate --noinput
-web: daphne -b 0.0.0.0 -p $PORT core.asgi:application
+web: daphne -b 0.0.0.0 -p $PORT --websocket-max-message-size 65536 --websocket-max-frame-size 65536 core.asgi:application
 worker: celery -A core worker -l info
 beat: celery -A core beat -l info
 outbox: python manage.py telegram_outbox --loop
@@ -472,6 +472,15 @@ ai/
 
 **2026-08-14 A8 historical baseline:** **`IMPLEMENTED/TESTED — LOCAL REGRESSION GREEN`**. O'sha sanadagi supply/provider/caller target testlari va provider credential/env-file loading o'chirilgan full suite 527/527 o'tgan; local `system_audit` 10/10 GREEN. Keyin SQLite contention testi va GitHub Actions'dagi haqiqiy PostgreSQL `FOR UPDATE` integration ishi qo'shilib, ikki backend proofi yopildi. K11ning keyingi tuzatishlari va qolgan OS-process dalili pastdagi release chegaralarida ajratilgan. 2026-08-14 `AzureAI` Free-tier AI Studio snapshoti: 3.1 Flash Lite `15 RPM / 250K input TPM / 500 RPD`; 3.7 Flash `5 RPM / 250K input TPM / 20 RPD`. Tashqi quota account/project holatiga bog'liq va dynamic.
 
+**B3.1 (2026-12-11):** `/backoffice/ai-control/` zalvorli o‘zgarishlarni sabab,
+oldindan ko‘rish va tasdiq bilan qabul qiladi. `aicontrol/control_service.py`
+tasdiqning egasi, amali va reviziyasini tekshiradi. `AISettings` qatori qulfi
+ostida yozadi va `SystemAuditEvent.idempotency_key` orqali takrorni to‘xtatadi.
+Reset/bonus `aicontrol.service.apply_reset_event` orqali ishlaydi. Qamrovga
+avvalgi qoida bo‘yicha so‘nggi haftada AI ishlatgan yoki AI kvota yozuvi bor
+foydalanuvchilar tushadi. Admin AI yozuvlari ko‘rish uchun, bot o‘zgarishlarni
+vebga yo‘naltiradi. Control Center AI holatini yozuvsiz o‘qiydi.
+
 ### `subscriptions`
 
 **Mas'uliyat:** Pricing plans, plan features, promo campaigns, promo codes, redemptions.
@@ -492,6 +501,22 @@ ai/
 **Singleton pattern:** `LandingPage`, `AboutPage`, `SiteSettings`, `AuthPageSettings`, `LegalPage`.
 
 **Landing to'liq admin nazorati (2026-07-27):** `templates/index.html` (bosh sahifa) endi kontentini to'liq admin modellaridan oladi — ilgari v2 redizayn deyarli hammasini hardcode qilgan edi. Manbalar: `LandingPage` singleton (rail, hero, demo dashboard, daraja yo'li/AI/imtihon/sertifikat sarlavha va demo matnlari, pastki CTA/footer — ~50 maydon), child modellar `LandingLevelStage` (daraja bosqichlari), `LandingAIFeature` (AI xususiyatlari), `LandingExamSkill` (imtihon kartalari), `Statistic` (animatsiyali `numeric_value`/`suffix`/`decimals`), footer ustunlari `LandingNavItem` (`footer_*_links`), brend `SiteSettings`. Migratsiya `0020` joriy nusxani seed qiladi. Faqat demo dashboard sidebar navi va PATH jadval sarlavhalari ataylab statik (strukturaviy chrome).
+
+**Bosh sahifa va to‘lov sozlamalari (2026-12-13).** `LandingPage` va
+`LandingProcessStep` jonli bosh sahifa manbasi. `LandingRevision` qaytarish
+uchun tasdiqlangan qiymatlarni saqlaydi. Owner `/backoffice/landing/` va
+`/backoffice/landing/media/` orqali tahrirlaydi. Matn namunasi ayni public
+rendererda, fayl namunasi brauzerda ishlaydi. Eski saqlangan fayllar
+qaytarish uchun saqlanadi. `/backoffice/site-settings/` aloqa va to‘lovni
+`SiteSettings`ga yozadi. Legacy checkout, V1 checkout, Telegram va reliz
+tekshiruvi `frontend/payment_details.py`dan bir xil rekvizit oladi.
+
+**Forma elementlari (2026-12-13).** Web sahifalari, imtihon va Telegram
+Mini App shablonlari `static/css/form-controls.css`dagi umumiy uslubdan
+foydalanadi. Sahifaning maxsus klasslari ustun turadi. Yangi backoffice
+formalarida yorliq, yordam matni va xatolar uchun
+`templates/backoffice/editor_field.html` ishlatiladi. Tugmalar uchun
+amaldagi sahifa komponentlaridan foydalaniladi.
 
 **Brend assetlari (2026-07-22):** `SiteSettings` to'rtta rasm maydonini saqlaydi — `logo_image` (yorug' fon wordmark), `logo_dark_image` (qorong'i fon wordmark), `logo_mark_image` (ixcham kvadrat belgi), `favicon_image`. Rasm bo'lmasa `logo_mark_text` + `brand_name` matnli fallback ishlaydi. Barcha logo yuzalari `templates/components/brand_logo.html` canonical adapteri orqali o'qiydi (`use_wordmark`, `dark`, `mark_only`, `mark_class`, `name_class`, `image_class` parametrlari); favicon uchun `templates/components/brand_favicon.html`. Qiymatlar global `frontend.context_processors.site_settings_context` orqali `site_settings` nomida yetkaziladi. `core.test_brand_control.BrandSurfaceContractTests` yangi shell canonical komponentni chetlab o'tsa testni yiqitadi.
 
@@ -1290,6 +1315,7 @@ Mini App sahifalari `templates/bot/miniapp_base.html` mobil shellini ulashadi. T
 | `SECRET_KEY` | prod uchun majburiy |
 | `APP_DOMAIN` | prod domain, CSP va trusted origins |
 | `ALLOWED_HOSTS` | host allowlist |
+| `WEBSOCKET_ALLOWED_ORIGINS` | Messenger va Classbook uchun aniq HTTP(S) originlar. Local localhost va 127.0.0.1 port 8000, serverda https://APP_DOMAIN. Daphne frame va message chegarasi 65536 bayt. |
 | `CSRF_TRUSTED_ORIGINS` | CSRF trusted origins |
 | `SECURITY_STRICT` | HTTPS, secure cookies, CSP, HSTS |
 | `DATABASE_URL` / `DB_*` | PostgreSQL config |

@@ -182,7 +182,7 @@ def submission_file(request, submission_id):
 
 def message_attachment(request, message_id):
     """Chat biriktirmasi: faqat xona ishtirokchilari."""
-    from messenger.access import user_can_access_room
+    from messenger.policy import visible_message
     from messenger.models import Message
 
     user = request.user
@@ -190,7 +190,7 @@ def message_attachment(request, message_id):
     message = Message.objects.filter(pk=message_id).select_related("room").first()
     _require(message is not None and not message.is_deleted)
     _require(
-        user_can_access_room(user, message.room),
+        visible_message(message, user),
         request=request,
         target=message,
     )
@@ -203,12 +203,12 @@ def exam_answer_audio(request, answer_id):
     """Speaking yozuvi: o'quvchining o'zi, imtihon kursining o'qituvchisi yoki owner."""
     from core.access import teacher_course_queryset
     from core.private_storage import private_media_storage
-    from courses.models import StudentAnswer
+    from courses.models import Exam, StudentAnswer
 
     user = request.user
     _require(user.is_authenticated and user.is_active)
     answer = (
-        StudentAnswer.objects.filter(pk=answer_id)
+        StudentAnswer.objects.filter(pk=answer_id, attempt__exam__publication_status=Exam.Publication.PUBLISHED)
         .select_related("attempt__exam")
         .first()
     )

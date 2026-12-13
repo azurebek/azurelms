@@ -1,5 +1,14 @@
 import json
 import logging
+import uuid
+
+from core import realtime_limits
+from .commands import failure, submit
+from .writer import Rejected, append_event, send_message
+from .baseline import prepare_locked
+from .models import MessengerUserStream, MessengerEventTransportRoute
+from .recovery import inbox_delta, message_window, room_delta
+from .reads import advance, unread_count
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -7,7 +16,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max, Count, Q, OuterRef, Subquery
+from django.db.models import Count, Max, Q, Subquery
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -21,12 +30,11 @@ from ai.skills.registry import SkillRegistry
 from cohorts.models import Enrollment, enrollment_active_access_q
 from core.upload_validation import validate_upload
 from courses.models import Lesson
+from .policy import visible_message, visible_messages
+from .protocol import client_id, parse_command, CommandError, decode_object, positive_id, message_text as validate_text
 from .access import (
     create_user_ai_room,
     get_or_create_ai_draft_room,
-    ensure_user_ai_room,
-    maybe_name_ai_room_from_first_prompt,
-    sync_student_chat_access,
     user_can_access_room,
     user_can_use_lesson_context,
     user_has_active_enrollment,
@@ -52,67 +60,73 @@ def _room_sort_key(item):
     )
 
 
-def _ensure_room_states(user, rooms):
-    if not user or not user.is_authenticated or not rooms:
-        return {}
-
-    room_ids = [room.id for room in rooms if room and room.id]
-    existing = {
-        state.room_id: state
-        for state in ChatRoomUserState.objects.filter(user=user, room_id__in=room_ids)
-    }
-    missing = [
-        ChatRoomUserState(user=user, room_id=room_id)
-        for room_id in room_ids
-        if room_id not in existing
-    ]
-    if missing:
-        ChatRoomUserState.objects.bulk_create(missing, ignore_conflicts=True)
-        existing = {
-            state.room_id: state
-            for state in ChatRoomUserState.objects.filter(user=user, room_id__in=room_ids)
-        }
-    return existing
-
-
 def _attach_room_state(user, rooms):
-    states = _ensure_room_states(user, rooms)
+    states = {state.room_id: state for state in ChatRoomUserState.objects.filter(
+        user=user, room_id__in=[room.pk for room in rooms],
+    )}
     for room in rooms:
-        state = states.get(room.id)
+        state = states.get(room.pk)
         room.user_state = state
         room.is_pinned = bool(state and state.is_pinned)
-        unread_qs = room.messages.exclude(sender=user)
-        if state and state.last_read_at:
-            unread_qs = unread_qs.filter(created_at__gt=state.last_read_at)
-        room.unread_count = unread_qs.count()
+        room.unread_count = unread_count(room, user, state)
     return rooms
 
 
-def _mark_room_read(user, room):
-    if not user or not user.is_authenticated or not room:
-        return None
-    state, _ = ChatRoomUserState.objects.get_or_create(user=user, room=room)
-    state.mark_read()
-    room.unread_count = 0
-    room.user_state = state
-    room.is_pinned = state.is_pinned
-    return state
+@login_required
+@require_POST
+def send_room_message(request, room_id):
+    try:
+        wait = realtime_limits.transport_delay(request.user.pk)
+        if wait:
+            raise Rejected("rate_limited", wait)
+        form = request.content_type == "application/x-www-form-urlencoded"
+        raw = json.dumps({"message": request.POST.get("message"),
+                          "client_message_id": request.POST.get("client_message_id")}) if form else request.body
+        command = parse_command(raw)
+        if command["action"] != "message":
+            raise CommandError()
+        result = submit(request.user, room_id, command)
+    except CommandError as exc:
+        return failure(exc)
+    except realtime_limits.Unavailable:
+        return failure(Rejected("temporary_transport_failure", 1000))
+    if form:
+        kind = ChatRoom.objects.get(pk=room_id).room_type
+        if kind == "ai":
+            return redirect("messenger:ai_room", room_id=room_id)
+        url = reverse("messenger:tutor" if kind == "private" else "messenger:group")
+        return redirect(f"{url}?room={room_id}")
+    return JsonResponse({"status": "success", "message": result}, status=200 if result["replayed"] else 201)
+
+
+@login_required
+@require_POST
+def mark_room_read(request, room_id):
+    try:
+        data = decode_object(request.body)
+        if set(data) == {"through_message_id"}:
+            result = advance(request.user, room_id, message_id=positive_id(data["through_message_id"]))
+        elif set(data) == {"through_sequence"}:
+            result = advance(request.user, room_id, sequence=positive_id(data["through_sequence"]))
+        else:
+            raise CommandError()
+    except CommandError as exc:
+        return failure(exc)
+    return JsonResponse(result)
 
 
 def _build_messenger_rooms(user):
-    sync_student_chat_access(user)
-    latest_message = Message.objects.filter(room=OuterRef("pk")).order_by("-created_at")
-
-    rooms = list(
-        ChatRoom.objects.filter(participants=user)
-        .select_related("cohort")
-        .annotate(
-            last_message_at=Max("messages__created_at"),
-            last_message_text=Subquery(latest_message.values("text")[:1]),
-            message_count=Count("messages"),
-        )
-    )
-    rooms = [room for room in rooms if user_can_access_room(user, room)]
+    rooms = []
+    for room in ChatRoom.objects.filter(participants=user).select_related("cohort", "course"):
+        if not user_can_access_room(user, room):
+            continue
+        messages = visible_messages(room, user)
+        order = ("-sequence",) if room.history_ready else ("-created_at", "-pk")
+        latest = messages.order_by(*order).first()
+        room.last_message_at = latest.created_at if latest else None
+        room.last_message_text = latest.display_text if latest else ""
+        room.message_count = messages.count()
+        rooms.append(room)
     rooms = _attach_room_state(user, rooms)
 
     rooms_by_type = {}
@@ -143,17 +157,10 @@ def _build_messenger_rooms(user):
     if ai_candidates:
         ai_candidates = sorted(ai_candidates, key=_room_sort_key, reverse=True)
         ai_room = ai_candidates[0]
-    else:
-        ai_room = ensure_user_ai_room(user)
-        ai_room.last_message_at = None
-        ai_room.last_message_text = None
-        ai_room.message_count = 0
-        ai_room.unread_count = 0
-        ai_room.is_pinned = False
-        ai_candidates = [ai_room]
 
     return {
         "messenger_rooms": rooms,
+        "human_rooms": sorted(group_candidates + tutor_candidates, key=_room_sort_key, reverse=True),
         "group_room": group_room,
         "tutor_room": tutor_room,
         "ai_room": ai_room,
@@ -229,6 +236,11 @@ def _message_payload(message, user, *, run=None, last_user_message_id=None):
     payload = {
         "id": message.id,
         "message_id": message.id,
+        "sequence": message.sequence,
+        "version": message.version,
+        "public_id": str(message.public_id) if message.public_id else None,
+        "client_message_id": message.client_message_id if message.sender_id == getattr(user, "pk", None) else None,
+        "room_id": message.room_id,
         "text": message.display_text,
         "message": message.display_text,
         "sender_id": sender.id if sender else None,
@@ -269,9 +281,9 @@ def _stale_message(data, message):
 
 def _broadcast_message_event(message, *, event_type="message_update", user=None):
     channel_layer = get_channel_layer()
-    if not channel_layer:
+    if not channel_layer or MessengerEventTransportRoute.objects.filter(pk=1, mode="v2").exists():
         return
-    payload = _message_payload(message, user or message.sender)
+    payload = {"message_id": message.pk}
     payload["room_id"] = message.room_id
     async_to_sync(channel_layer.group_send)(
         f"chat_{message.room_id}",
@@ -283,10 +295,15 @@ def _broadcast_message_event(message, *, event_type="message_update", user=None)
     )
 
 
-def _room_messages(room, user=None):
+def recent_history(room, user):
     if not room:
         return []
-    messages = list(room.messages.select_related("sender").order_by("created_at")[:100])
+    order = ("-sequence",) if room.history_ready else ("-created_at", "-pk")
+    return list(visible_messages(room, user).select_related("sender").order_by(*order)[:100])[::-1]
+
+
+def _room_messages(room, user=None):
+    messages = recent_history(room, user)
     ai_message_ids = [message.id for message in messages if message.is_ai_response]
 
     feedback_map = {}
@@ -370,13 +387,11 @@ class _MessengerRoomView(LoginRequiredMixin, TemplateView):
                 # A flag rollback must not retarget an existing V1 room link.
                 context["group_room" if self.active_room == "group" else "tutor_room"] = active_chat_room
         context["active_chat_room"] = active_chat_room
+        context["send_nonce"] = uuid.uuid4()
         context["active_ai_room_id"] = active_chat_room.id if self.active_room == "ai" and active_chat_room else None
-        if active_chat_room:
-            _mark_room_read(self.request.user, active_chat_room)
         if getattr(self, "frontend_v1_enabled", False):
-            # The client loads authoritative recent history after connecting.
-            # Do not render the legacy first-100 snapshot and then replace it.
-            context["chat_messages"] = []
+            # The server renders a recent history even with JavaScript disabled.
+            context["chat_messages"] = recent_history(active_chat_room, self.request.user)
         else:
             context["chat_messages"] = _room_messages(active_chat_room, self.request.user)
         context["chat_locked"] = self.active_room in {"group", "tutor"} and active_chat_room is None
@@ -447,14 +462,15 @@ def widget_ai_message(request):
     keyingi xabarlar o'sha `room_id` bilan kelib bitta suhbatda davom etadi.
     """
     try:
-        data = json.loads(request.body)
-    except (json.JSONDecodeError, TypeError):
-        return JsonResponse({"status": "error", "message": "Invalid JSON"}, status=400)
+        data = decode_object(request.body)
+        message_text = validate_text(data.get("message"))
+    except CommandError as exc:
+        return JsonResponse({"status": "error", "code": exc.code, "message": "Xabarni tekshiring."}, status=400)
 
-    message_text = str(data.get("message", "") or "").strip()
-    if not message_text:
-        return JsonResponse({"status": "error", "message": "Bo'sh xabar yuborib bo'lmaydi."}, status=400)
-
+    try:
+        nonce = client_id(data.get("client_message_id", str(uuid.uuid4())))
+    except CommandError as exc:
+        return failure(exc)
     room = None
     raw_room_id = data.get("room_id")
     if raw_room_id is not None:
@@ -467,27 +483,42 @@ def widget_ai_message(request):
         except (TypeError, ValueError):
             room = None
 
-    # Lazy: faqat shu nuqtada (haqiqiy xabar bilan) yangi xona yaratiladi.
-    created_room = False
-    if room is None:
-        room = create_user_ai_room(request.user)
-        created_room = True
-
-    from .signals import suppress_ai_signal
+    if raw_room_id is not None and (not room or not user_can_access_room(request.user, room)):
+        return JsonResponse({"status": "error", "code": "access_revoked"}, status=404)
+    from django.contrib.auth import get_user_model
     from .tasks import generate_ai_response
 
-    with suppress_ai_signal():
-        user_message = Message.objects.create(room=room, sender=request.user, text=message_text)
-    maybe_name_ai_room_from_first_prompt(room, message_text)
+    created_room = False
+    try:
+        with transaction.atomic():
+            if room is None:
+                get_user_model().objects.select_for_update().get(pk=request.user.pk)
+                prior = Message.objects.filter(sender=request.user, client_message_id=nonce,
+                                               room__room_type="ai").select_related("room").first()
+                if prior:
+                    room = prior.room
+                else:
+                    room = create_user_ai_room(request.user)
+                    created_room = True
+            saved = send_message(user_id=request.user.pk, room_id=room.pk, nonce=nonce, text=message_text)
+    except CommandError as exc:
+        return failure(exc)
+    user_message = saved.message
     room.refresh_from_db(fields=["name"])
-
-    ai_message_id = generate_ai_response.run(
-        room_id=room.id,
-        student_id=request.user.id,
-        user_question=message_text,
-        user_message_id=user_message.id,
-    )
-    ai_message = Message.objects.filter(id=ai_message_id).first() if ai_message_id else None
+    if saved.replay:
+        ai_message_id = AIResponseRun.objects.filter(user_message=user_message).order_by("-pk").values_list(
+            "ai_message_id", flat=True,
+        ).first()
+    else:
+        ai_message_id = generate_ai_response.run(
+            room_id=room.id, student_id=request.user.id,
+            user_question=message_text, user_message_id=user_message.id,
+        )
+    if not user_can_access_room(request.user, room):
+        return failure(Rejected("access_revoked"))
+    ai_message = visible_messages(room, request.user).filter(
+        pk=ai_message_id, is_deleted=False, is_ai_response=True,
+    ).first() if ai_message_id else None
 
     return JsonResponse(
         {
@@ -516,19 +547,20 @@ def widget_ai_message(request):
 
 @login_required
 @never_cache
+@transaction.atomic
 def get_user_rooms(request):
     """
     Foydalanuvchining barcha chat xonalarini qaytaradi (Guruh, Tutor, AzureAI).
     """
+    stream = MessengerUserStream.objects.select_for_update().filter(recipient=request.user).first()
+    if "after_user_event_cursor" in request.GET:
+        try:
+            result = inbox_delta(request.user, request.GET, stream)
+        except CommandError as exc:
+            return failure(exc)
+        return JsonResponse(result, status=409 if "code" in result else 200)
     room_context = _build_messenger_rooms(request.user)
-    selected_rooms = [
-        room
-        for room in (
-            room_context["group_room"],
-            room_context["tutor_room"],
-        )
-        if room is not None
-    ] + list(room_context["ai_rooms"])
+    selected_rooms = room_context["human_rooms"] + room_context["ai_rooms"]
 
     data = []
     for r in selected_rooms:
@@ -546,31 +578,45 @@ def get_user_rooms(request):
             }
         )
 
-    return JsonResponse({'status': 'success', 'rooms': data})
+    return JsonResponse({"status": "success", "rooms": data,
+                         "snapshot_user_event_cursor": stream.next_user_event_cursor - 1 if stream else 0})
 
 
 @login_required
 @never_cache
+@transaction.atomic
 def get_room_messages(request, room_id):
     """
     Ma'lum bir chat xonasining eski xabarlarini qaytaradi.
     Faqatgina o'qish huquqi bor xonalar ruxsat etiladi.
     """
     try:
-        room = ChatRoom.objects.get(id=room_id)
+        room = ChatRoom.objects.select_for_update().get(id=room_id)
         if not user_can_access_room(request.user, room):
             return JsonResponse({'status': 'error', 'message': 'Chat xonasi topilmadi yoki huquq yo\'q'}, status=403)
-        _mark_room_read(request.user, room)
+        modes = {"message", "before", "before_sequence", "after_sequence", "around",
+                 "after_event_cursor", "client_message_id"} & request.GET.keys()
+        if len(modes) > 1:
+            raise CommandError()
+        if "after_event_cursor" in modes:
+            result = room_delta(room, request.user, request.GET)
+            return JsonResponse(result, status=409 if "code" in result else 200)
+        if modes & {"before_sequence", "after_sequence", "around"}:
+            return JsonResponse(message_window(room, request.user, request.GET, next(iter(modes))))
+        if "client_message_id" in modes:
+            nonce = client_id(request.GET["client_message_id"])
+            row = visible_messages(room, request.user).filter(sender=request.user, client_message_id=nonce).first()
+            return JsonResponse({"status": "success", "messages": [_message_payload(row, request.user)] if row else []})
         if 'message' in request.GET:
             values = request.GET.getlist('message')
             if len(values) != 1 or not values[0].isascii() or not values[0].isdigit() or len(values[0]) > 18:
                 return JsonResponse({'status': 'error', 'message': 'Noto‘g‘ri xabar manzili'}, status=400)
-            message = room.messages.select_related('sender').filter(pk=int(values[0])).first()
+            message = visible_messages(room, request.user).select_related('sender').filter(pk=int(values[0])).first()
             if message is None:
                 return JsonResponse({'status': 'error', 'message': 'Xabar topilmadi'}, status=404)
             return JsonResponse({'status': 'success', 'messages': [_message_payload(message, request.user)], 'has_more': False})
         # Oxirgi 100 ta xabarni olib, keyin UI uchun kronologik tartibda qaytaramiz.
-        history = room.messages.select_related('sender')
+        history = visible_messages(room, request.user).select_related('sender')
         if 'before' in request.GET:
             values = request.GET.getlist('before')
             if len(values) != 1 or not values[0].isascii() or not values[0].isdigit() or len(values[0]) > 18:
@@ -578,8 +624,12 @@ def get_room_messages(request, room_id):
             anchor = history.filter(pk=int(values[0])).first()
             if anchor is None:
                 return JsonResponse({'status': 'error', 'message': 'Xabar topilmadi'}, status=404)
-            history = history.filter(Q(created_at__lt=anchor.created_at) | Q(created_at=anchor.created_at, pk__lt=anchor.pk))
-        recent_messages = list(history.order_by('-created_at', '-pk')[:101])
+            if room.history_ready:
+                history = history.filter(sequence__lt=anchor.sequence)
+            else:
+                history = history.filter(Q(created_at__lt=anchor.created_at) | Q(created_at=anchor.created_at, pk__lt=anchor.pk))
+        order = ("-sequence",) if room.history_ready else ("-created_at", "-pk")
+        recent_messages = list(history.order_by(*order)[:101])
         has_more = len(recent_messages) > 100
         recent_messages = recent_messages[:100]
         recent_messages.reverse()
@@ -649,8 +699,12 @@ def get_room_messages(request, room_id):
                 })
         return JsonResponse({'status': 'success', 'messages': msgs_data, 'has_more': has_more,
                              'before': recent_messages[0].pk if has_more else None,
+                             'snapshot_event_cursor': room.next_event_cursor - 1,
+                             'snapshot_message_sequence': room.next_sequence - 1,
                              'ai_runs': list(ai_runs.values())})
 
+    except CommandError as exc:
+        return failure(exc)
     except ChatRoom.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'Chat xonasi topilmadi yoki huquq yo\'q'}, status=403)
 
@@ -680,59 +734,87 @@ def chat_profile(request, user_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def toggle_room_pin(request, room_id):
-    room = ChatRoom.objects.filter(id=room_id).first()
+    room = ChatRoom.objects.select_for_update().filter(id=room_id).first()
     if not room or not user_can_access_room(request.user, room):
         return JsonResponse({"status": "error", "message": "Chat xonasi topilmadi"}, status=404)
 
     state, _ = ChatRoomUserState.objects.get_or_create(user=request.user, room=room)
     state.is_pinned = not state.is_pinned
+    room.memberships.filter(user=request.user, state="active").update(is_pinned=state.is_pinned)
     state.save(update_fields=["is_pinned", "updated_at"])
     return JsonResponse({"status": "success", "room_id": room.id, "is_pinned": state.is_pinned})
 
 
+def _mutation_response(view):
+    from functools import wraps
+    from .history import HistoryConflict
+
+    @wraps(view)
+    def guarded(*args, **kwargs):
+        try:
+            return view(*args, **kwargs)
+        except Rejected as exc:
+            return failure(exc)
+        except HistoryConflict:
+            return failure(Rejected("temporary_transport_failure", 1000))
+    return guarded
+
+
+def _locked_message(message_id, user):
+    room_id = Message.objects.filter(pk=message_id).values_list("room_id", flat=True).first()
+    room = ChatRoom.objects.select_for_update().filter(pk=room_id).first()
+    if not room or not user_can_access_room(user, room):
+        return None
+    prepare_locked(room)
+    message = visible_messages(room, user).select_for_update(of=("self",)).filter(pk=message_id).first()
+    if message:
+        message.room = room
+    return message
+
+
 @login_required
 @require_POST
+@_mutation_response
 @transaction.atomic
 def edit_message(request, message_id):
-    message = Message.objects.select_for_update(of=("self",)).select_related("room", "sender").filter(id=message_id).first()
-    if not message or not user_can_access_room(request.user, message.room):
+    message = _locked_message(message_id, request.user)
+    if not message:
         return JsonResponse({"status": "error", "message": "Xabar topilmadi"}, status=404)
     if not _can_manage_message(request.user, message):
         return JsonResponse({"status": "error", "message": "Bu xabarni tahrirlab bo'lmaydi"}, status=403)
 
     try:
-        data = json.loads(request.body or "{}")
-    except json.JSONDecodeError:
-        data = {}
-    if not isinstance(data, dict):
-        return JsonResponse({"status": "error", "message": "Noto‘g‘ri xabar"}, status=400)
+        data = decode_object(request.body)
+        text = validate_text(data.get("text"))
+    except CommandError as exc:
+        return JsonResponse({"status": "error", "code": exc.code, "message": "Xabarni tekshiring."}, status=400)
     if _stale_message(data, message):
         return JsonResponse({"status": "error", "message": "Xabar o‘zgargan. Tarixni yangilab qayta oching."}, status=409)
-    text = str(data.get("text", "") or "").strip()
-    if not text:
-        return JsonResponse({"status": "error", "message": "Xabar matni bo'sh bo'lmasin"}, status=400)
-
-    message.text = text[:4000]
+    message.text = text
     message.edited_at = timezone.now()
-    message.save(update_fields=["text", "edited_at"])
-    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_edited", user=request.user))
+    message.version += 1
+    message.save(update_fields=["text", "edited_at", "version"])
+    append_event(message.room, message, "message.edited")
+    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_edited", user=request.user), robust=True)
     return JsonResponse({"status": "success", "message": _message_payload(message, request.user)})
 
 
 @login_required
 @require_POST
+@_mutation_response
 @transaction.atomic
 def delete_message(request, message_id):
-    message = Message.objects.select_for_update(of=("self",)).select_related("room", "sender").filter(id=message_id).first()
-    if not message or not user_can_access_room(request.user, message.room):
+    message = _locked_message(message_id, request.user)
+    if not message:
         return JsonResponse({"status": "error", "message": "Xabar topilmadi"}, status=404)
     if not _can_manage_message(request.user, message):
         return JsonResponse({"status": "error", "message": "Bu xabarni o'chirib bo'lmaydi"}, status=403)
 
     try:
-        data = json.loads(request.body or "{}") if request.content_type == "application/json" else {}
-    except json.JSONDecodeError:
+        data = decode_object(request.body or "{}") if request.content_type == "application/json" else {}
+    except CommandError:
         data = None
     if not isinstance(data, dict):
         return JsonResponse({"status": "error", "message": "Noto‘g‘ri xabar"}, status=400)
@@ -743,15 +825,20 @@ def delete_message(request, message_id):
     message.deleted_at = timezone.now()
     message.edited_at = None
     message.text = ""
-    message.save(update_fields=["is_deleted", "deleted_at", "edited_at", "text"])
-    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_deleted", user=request.user))
+    message.version += 1
+    message.save(update_fields=["is_deleted", "deleted_at", "edited_at", "text", "version"])
+    append_event(message.room, message, "message.deleted")
+    transaction.on_commit(lambda: _broadcast_message_event(message, event_type="message_deleted", user=request.user), robust=True)
     return JsonResponse({"status": "success", "message": _message_payload(message, request.user)})
 
 
 @login_required
 @require_POST
 def upload_message_attachment(request):
-    room_id = request.POST.get("room_id")
+    try:
+        room_id = positive_id(request.POST.get("room_id"))
+    except CommandError as exc:
+        return failure(exc)
     room = ChatRoom.objects.filter(id=room_id).first()
     if not room or not user_can_access_room(request.user, room):
         return JsonResponse({"status": "error", "message": "Chat xonasi topilmadi"}, status=404)
@@ -766,21 +853,20 @@ def upload_message_attachment(request):
     except ValidationError as exc:
         return JsonResponse({"status": "error", "message": exc.messages[0]}, status=400)
 
-    text = str(request.POST.get("text", "") or "").strip()[:1000]
-    from .signals import suppress_ai_signal
-
-    with suppress_ai_signal():
-        message = Message.objects.create(
-            room=room,
-            sender=request.user,
-            text=text,
-            attachment=upload,
-            attachment_name=upload.name[:255],
-            attachment_content_type=getattr(upload, "content_type", "")[:120],
-            attachment_size=upload.size,
+    text = str(request.POST.get("text", "") or "").strip()
+    try:
+        saved = send_message(
+            user_id=request.user.pk, room_id=room.pk,
+            nonce=request.POST.get("client_message_id", str(uuid.uuid4())), text=text, upload=upload,
         )
-    _mark_room_read(request.user, room)
-    _broadcast_message_event(message, event_type="message_uploaded", user=request.user)
+    except CommandError as exc:
+        return failure(exc)
+    message = saved.message
+    if saved.replay:
+        return JsonResponse({"status": "success", "replayed": True, "message": _message_payload(message, request.user)})
+    transaction.on_commit(lambda: _broadcast_message_event(
+        message, event_type="message_uploaded", user=request.user,
+    ), robust=True)
 
     # AI xonasiga PDF/rasm yuklansa (yoki izohli fayl kelsa) — AI o'zi javob boshlaydi.
     upload_name = (upload.name or "").lower()
@@ -805,20 +891,8 @@ def upload_message_attachment(request):
                 user_question=question,
                 user_message_id=message.id,
             )
-        except Exception as exc:  # Celery yo'q bo'lsa lokal thread fallback (signal bilan bir xil)
-            logger.warning("Celery dispatch error on upload, falling back to thread: %s", exc)
-            import threading
-
-            threading.Thread(
-                target=generate_ai_response.run,
-                kwargs={
-                    "room_id": room.id,
-                    "student_id": request.user.id,
-                    "user_question": question,
-                    "user_message_id": message.id,
-                },
-                daemon=True,
-            ).start()
+        except Exception:
+            logger.warning("messenger.attachment_dispatch_failed")
 
     return JsonResponse({"status": "success", "message": _message_payload(message, request.user)})
 
@@ -828,10 +902,10 @@ def upload_message_attachment(request):
 def submit_ai_feedback(request, message_id):
     try:
         msg = Message.objects.select_related("room").get(id=message_id, is_ai_response=True)
-        if not user_can_access_room(request.user, msg.room):
+        if not visible_message(msg, request.user):
             return JsonResponse({'status': 'error', 'message': 'Forbidden'}, status=403)
 
-        data = json.loads(request.body)
+        data = decode_object(request.body)
         rating = data.get('rating')
         comment = str(data.get('comment', '') or '').strip()
 
@@ -865,7 +939,8 @@ def submit_ai_feedback(request, message_id):
         )
     except Message.DoesNotExist:
         return JsonResponse({'status': 'error', 'message': 'Message not found'}, status=404)
-    except json.JSONDecodeError:
+    except CommandError:
         return JsonResponse({'status': 'error', 'message': 'Invalid JSON'}, status=400)
-    except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+    except Exception:
+        logger.error("messenger.feedback_failed")
+        return JsonResponse({'status': 'error', 'message': 'Amal bajarilmadi.'}, status=500)

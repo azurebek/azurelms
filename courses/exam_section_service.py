@@ -12,7 +12,10 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .models import Choice, StudentAnswer
-from .reading_service import build_reading_section_payload, ensure_exam_section_state
+from .reading_service import (
+    build_reading_section_payload, ensure_exam_section_state, project_reading_section, reading_section_tasks,
+)
+from .exam_media import section_audio_source
 from .exam_revision import lock_writable_attempt, bump_answer_revision
 
 # Writing javobi uchun xavfsizlik chegarasi (text-bomb himoyasi). ~60k belgi ≈ 10k so'z.
@@ -136,6 +139,13 @@ def build_question_section_payload(*, attempt, section):
             state.state["current_question_id"] = current_question_id
             state.save(update_fields=["state", "updated_at"])
 
+    return project_question_section(
+        section, questions, answers, current_question_id=current_question_id,
+        plays_used=int(state.state.get("plays_used", 0)),
+    )
+
+
+def project_question_section(section, questions, answers, *, current_question_id=None, plays_used=0):
     question_map = []
     serialized_questions = []
     for index, question in enumerate(questions, start=1):
@@ -166,11 +176,11 @@ def build_question_section_payload(*, attempt, section):
             "title": section.title,
             "section_type": section.section_type,
             "instructions": section.instructions or "",
-            "media_url": section.media_url or "",
+            "media_url": section_audio_source(section),
             "time_limit_minutes": section.time_limit_minutes,
             "audio_play_limit": section.audio_play_limit,
-            "plays_used": int(state.state.get("plays_used", 0)),
-            "plays_left": (max(section.audio_play_limit - int(state.state.get("plays_used", 0)), 0) if section.audio_play_limit else None),
+            "plays_used": plays_used,
+            "plays_left": max(section.audio_play_limit - plays_used, 0) if section.audio_play_limit else None,
         },
         "state": {
             "current_question_id": current_question_id,
@@ -264,6 +274,14 @@ def build_section_payload(*, attempt, section):
     if section.reading_tasks.exists():
         return build_reading_section_payload(attempt=attempt, section=section)
     return build_question_section_payload(attempt=attempt, section=section)
+
+
+def preview_section_payload(section):
+    tasks = reading_section_tasks(section)
+    if tasks:
+        return project_reading_section(section, tasks, {})
+    questions = section.questions.prefetch_related("choices").order_by("id")
+    return project_question_section(section, questions, {})
 
 
 @transaction.atomic

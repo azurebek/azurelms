@@ -73,7 +73,7 @@ class StudentSupportEvidenceViewsTests(TestCase):
         )
         cls.quiz = Quiz.objects.create(lesson=cls.lesson, title='Dars testi dalili')
         QuizAttempt.objects.create(student=cls.student, quiz=cls.quiz, score=75, total_correct=3, total_questions=4)
-        cls.exam = Exam.objects.create(course=cls.course, title='Imtihon dalili', exam_type='visa', weight_percentage=40)
+        cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='Imtihon dalili', exam_type='visa', weight_percentage=40)
         cls.exam_attempt = ExamAttempt.objects.create(
             student=cls.student, exam=cls.exam, is_completed=True,
             completed_time=timezone.now(), score='98.73', review_notes='PRIVATE DRAFT FEEDBACK',

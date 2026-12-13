@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from core.operational_settings import current_thresholds
 
+from .guidance import GUIDANCE, STATUS_GUIDANCE
 from .registry import CAPABILITY_REGISTRY, CapabilityDefinition
 
 
@@ -28,6 +29,14 @@ class CapabilityResult:
     status: str
     summary: str
     details: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def guidance(self):
+        return GUIDANCE[self.definition.slug]
+
+    @property
+    def status_guidance(self):
+        return STATUS_GUIDANCE[self.status]
 
     def as_dict(self) -> dict:
         return {
@@ -104,6 +113,9 @@ def _database_probe(definition: CapabilityDefinition) -> CapabilityResult:
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
         cursor.fetchone()
+    from messenger.runtime import ready
+    if not ready():
+        return _result(definition, "red", "Messenger bazasi va dastur versiyasi mos emas.")
     return _result(
         definition,
         "green",
@@ -168,14 +180,14 @@ def _jobs_probe(definition: CapabilityDefinition) -> CapabilityResult:
     )
 
 
-#: Control Center kutadigan workerlar. Bugun bitta — Telegram outbox.
+#: Required publication workers.
 #:
 #: Bot dispatcher'i (`telegram-dispatcher`) ataylab bu ro'yxatda **yo'q**,
 #: garchi u ham `WorkerHeartbeat` yozsa. Sabab: u o'z chirog'iga ega
 #: (`telegram_dispatcher`), chunki tiriklikdan tashqari javob vaqti va xato
 #: foizini ham ko'taradi. Ikki joyda hisoblash bitta uzilishni ikkita qizil
 #: chiroq qilib ko'rsatardi va owner ikki alohida nosozlik qidirardi.
-EXPECTED_WORKERS = ("telegram-outbox",)
+EXPECTED_WORKERS = ("telegram-outbox", "messenger-events")
 
 
 def _workers_probe(definition: CapabilityDefinition) -> CapabilityResult:
@@ -619,7 +631,7 @@ def _ai_probe(definition: CapabilityDefinition) -> CapabilityResult:
         "digitalocean": "DIGITALOCEAN_INFERENCE_API_KEY",
     }.get(provider)
     configured = bool(key_name and getattr(settings, key_name, None))
-    policy = AISettings.objects.first() or AISettings()
+    policy = AISettings.current()
     candidate_statuses = []
     issues = []
 

@@ -145,6 +145,7 @@ class TheExamDoesNotCompeteWithTheNextLessonTests(LessonFooterFixture, TestCase)
         from courses.models import Exam
 
         return Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course, title="Yakuniy", exam_type="final", weight_percentage=60,
         )
 

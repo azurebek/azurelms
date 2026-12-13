@@ -15,14 +15,18 @@ django_asgi_app = get_asgi_application()
 
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
+from django.conf import settings
+from core.websocket import BodyFreeOriginValidator
+from messenger.command_http import MessengerBodyLimit
 import messenger.routing
 import classbook.routing
 
 application = ProtocolTypeRouter({
-    "http": django_asgi_app,
-    "websocket": AuthMiddlewareStack(
-        URLRouter(
+    "http": MessengerBodyLimit(django_asgi_app),
+    "websocket": BodyFreeOriginValidator(
+        AuthMiddlewareStack(URLRouter(
             messenger.routing.websocket_urlpatterns + classbook.routing.websocket_urlpatterns
-        )
+        )),
+        settings.WEBSOCKET_ALLOWED_ORIGINS,
     ),
 })

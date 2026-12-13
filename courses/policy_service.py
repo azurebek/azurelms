@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 from cohorts.models import Attendance, Enrollment
 
-from .models import Assignment, AssignmentSubmission, ExamAttempt, Lesson, LessonProgress
+from .models import Assignment, AssignmentSubmission, Exam, ExamAttempt, Lesson, LessonProgress
 
 
 def _safe_percent(done, total):
@@ -83,6 +83,8 @@ def build_course_progress_metrics(*, student, course):
 
 def check_exam_access_policy(*, student, exam):
     """Current membership gate shared by entry and every attempt API request."""
+    if not exam.is_published:
+        return PolicyCheckResult(False, "not_found", "Imtihon topilmadi.")
     has_access = (
         Enrollment.objects.with_active_access()
         .filter(student=student, cohort__course=exam.course)
@@ -106,6 +108,7 @@ def check_exam_entry_policy(*, student, exam):
         prerequisite_passed = ExamAttempt.objects.filter(
             student=student,
             exam=exam.prerequisite_exam,
+            exam__publication_status=Exam.Publication.PUBLISHED,
             passed=True,
             is_reviewed=True,
         ).exists()

@@ -105,6 +105,7 @@ class MessengerRendersSavedSkillTests(TestCase):
         self.user.ai_skill = slug
         self.user.save(update_fields=["ai_skill"])
 
+        self.client.post(reverse("messenger:new_ai_chat"))
         response = self.client.get(reverse("messenger:ai"))
         self.assertEqual(response.status_code, 200)
 

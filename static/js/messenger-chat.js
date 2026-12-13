@@ -755,6 +755,7 @@
     row.className = `msg-row ${isMine ? 'me ' : ''}group-start group-last`;
     if (payload.message_id) row.dataset.messageId = payload.message_id;
     if (payload.client_message_id) row.dataset.clientMessageId = payload.client_message_id;
+    row.dataset.version = payload.version || 1;
     if (payload.optimistic) row.classList.add('is-pending');
     if (payload.retry_text) row.dataset.retryText = payload.retry_text;
     if (isAiMessage) row.dataset.isAi = 'true';
@@ -788,12 +789,6 @@
     time.textContent = `${payload.created_at || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${payload.edited_at ? ' - tahrirlangan' : ''}`;
     meta.appendChild(time);
 
-    if (isMine) {
-      const check = document.createElement('i');
-      check.className = 'bi bi-check2-all check';
-      meta.appendChild(check);
-    }
-
     group.appendChild(meta);
     if (isAiMessage) {
       group.appendChild(createFeedbackControls(payload));
@@ -801,7 +796,9 @@
       group.appendChild(createMessageActions(payload.message_id || payload.id));
     }
     row.appendChild(group);
-    messagesArea.appendChild(row);
+    const next = payload.message_id && Array.from(messagesArea.querySelectorAll(':scope > [data-message-id]'))
+      .find(item => Number(item.dataset.messageId) > Number(payload.message_id));
+    messagesArea.insertBefore(row, next || null);
     updateSidebarRoom(payload);
     scrollToBottom();
   }
@@ -810,10 +807,13 @@
     const clientMessageId = payload.client_message_id;
     if (!clientMessageId || !pendingClientMessageIds.has(clientMessageId)) return false;
 
+    clearTimeout(pendingClientMessageIds.get(clientMessageId).timer);
     pendingClientMessageIds.delete(clientMessageId);
     const row = messagesArea.querySelector(`[data-client-message-id="${CSS.escape(clientMessageId)}"]`);
     if (row) {
       row.classList.remove('is-pending');
+      row.dataset.version = payload.version || 1;
+      row.querySelector('[data-retry-send]')?.remove();
       if (payload.message_id) row.dataset.messageId = payload.message_id;
       row.dataset.retryText = payload.message || payload.text || row.dataset.retryText || '';
       const time = row.querySelector('.bubble-meta span');
@@ -958,13 +958,17 @@
     }
   }
 
-  async function uploadAttachment(file) {
-    if (!file) return;
+  async function uploadAttachment(file, attempt) {
+    if (!file || accessRevoked) return;
+    attempt ||= {
+      id: crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''),
+      caption: input.value.trim(),
+    };
     const form = new FormData();
     form.append('room_id', roomId);
     form.append('file', file);
-    const caption = input.value.trim();
-    if (caption) form.append('text', caption);
+    form.append('client_message_id', attempt.id);
+    if (attempt.caption) form.append('text', attempt.caption);
 
     setChatStatus('Fayl yuklanmoqda...');
     try {
@@ -976,18 +980,29 @@
           'Accept': 'application/json',
         },
         body: form,
+        signal: AbortSignal.timeout(20000),
       });
+      if (response.redirected || [401, 403, 404].includes(response.status)) return revokeRoom();
       const payload = await response.json();
-      if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Fayl yuklanmadi');
-      input.value = '';
-      input.style.height = 'auto';
-      if (!socketIsOpen() && payload.message) {
-        appendMessage(payload.message);
+      if (response.status >= 500 || response.status === 429) throw new Error();
+      if (!response.ok || payload.status !== 'success') {
+        setChatStatus(payload.message || 'Fayl yuklanmadi.', 'error');
+        return;
       }
+      if (input.value.trim() === attempt.caption) input.value = '';
+      input.style.height = 'auto';
+      if (payload.message) applyBatch([payload.message]);
       setChatStatus('Fayl yuborildi.', 'success');
       window.setTimeout(() => setChatStatus(''), 1200);
-    } catch (error) {
-      setChatStatus(error.message || 'Fayl yuklanmadi', 'error');
+    } catch {
+      if (accessRevoked) return;
+      setChatStatus('Fayl yetgani tasdiqlanmadi.', 'error');
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'sys-retry';
+      retry.textContent = 'Tekshirish va qayta yuborish';
+      retry.onclick = () => uploadAttachment(file, attempt);
+      ensureStatusBar().append(' ', retry);
     }
   }
 
@@ -1007,34 +1022,101 @@
     });
   }
 
+  function applyBatch(batch) {
+    if (accessRevoked) return;
+    for (const item of batch) {
+      if (confirmOptimisticMessage(item)) continue;
+      const row = messagesArea.querySelector(`:scope > [data-message-id="${Number(item.message_id)}"]`);
+      if (row) {
+        if (Number(row.dataset.version || 1) < item.version) {
+          updateRenderedMessage(item); row.dataset.version = item.version;
+        }
+      } else appendMessage(item);
+    }
+  }
+  function revokeRoom() {
+    accessRevoked = true;
+    sendButton.disabled = true;
+    for (const pending of pendingClientMessageIds.values()) clearTimeout(pending.timer);
+    pendingClientMessageIds.clear();
+    messagesArea.replaceChildren();
+    setChatStatus('Bu suhbatga kirish huquqingiz yakunlandi.', 'error');
+    if (socketIsOpen()) socket.close();
+  }
+
+  const recovery = window.MessengerRecovery(panel, {
+    socket: () => socket, apply: applyBatch, blocked: () => accessRevoked,
+    reset: async () => {
+      const response = await fetch(panel.dataset.historyUrl, {cache: 'no-store', redirect: 'error'});
+      if (!response.ok) return;
+      const data = await response.json();
+      messagesArea.querySelectorAll(':scope > [data-message-id]').forEach(row => row.remove());
+      applyBatch(data.messages); recovery.snapshot(data.snapshot_event_cursor);
+    },
+    revoked: revokeRoom,
+  });
+
+  function markSendUnconfirmed(clientMessageId) {
+    if (accessRevoked || !pendingClientMessageIds.has(clientMessageId)) return;
+    const row = messagesArea.querySelector(`[data-client-message-id="${CSS.escape(clientMessageId)}"]`);
+    if (!row || row.querySelector('[data-retry-send]')) return;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'sys-retry';
+    retry.dataset.retrySend = '';
+    retry.textContent = 'Tekshirish va qayta yuborish';
+    retry.onclick = async () => {
+      const pending = pendingClientMessageIds.get(clientMessageId);
+      if (!pending || accessRevoked) return;
+      retry.disabled = true;
+      try {
+        const response = await fetch(panel.dataset.sendUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
+          body: JSON.stringify(pending.command),
+        });
+        if (response.redirected || [401, 403, 404].includes(response.status)) {
+          return revokeRoom();
+        }
+        const data = await response.json();
+        if (!response.ok) {
+          setChatStatus('Xabar tasdiqlanmadi. Keyinroq urinib ko‘ring.', 'error');
+          return;
+        }
+        applyBatch([data.message]);
+        setChatStatus('');
+      } catch {
+        setChatStatus('Ulanish uzildi. Matn saqlandi.', 'error');
+      } finally {
+        retry.disabled = false;
+      }
+    };
+    (row.querySelector('.msg-group') || row).appendChild(retry);
+  }
+
   function sendMessage() {
     const text = input.value.trim();
-    if (!text || !socketIsOpen()) return;
+    if (!text || !socketIsOpen() || accessRevoked) return;
     const clientMessageId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-
-    pendingClientMessageIds.set(clientMessageId, { text });
+    const command = {message: text, client_message_id: clientMessageId, ai_skill: selectedAiSkill || 'auto'};
+    if (activeRoom === 'ai' && contextLessonId) command.context_lesson_id = contextLessonId;
+    pendingClientMessageIds.set(clientMessageId, {
+      command, timer: setTimeout(() => markSendUnconfirmed(clientMessageId), 15000),
+    });
     appendMessage({
-      message: text,
-      sender_id: currentUserId,
-      sender_name: currentUserName,
-      client_message_id: clientMessageId,
-      created_at: currentTime(),
-      optimistic: true,
-      retry_text: text,
+      message: text, sender_id: currentUserId, sender_name: currentUserName,
+      client_message_id: clientMessageId, created_at: currentTime(), optimistic: true, retry_text: text,
     });
     if (activeRoom === 'ai') showAiTyping();
-
-    const payload = {
-      message: text,
-      client_message_id: clientMessageId,
-      ai_skill: selectedAiSkill || 'auto',
-    };
-    if (activeRoom === 'ai' && contextLessonId) {
-      payload.context_lesson_id = contextLessonId;
-    }
-    socket.send(JSON.stringify(payload));
     input.value = '';
     input.style.height = 'auto';
+    try {
+      socket.send(JSON.stringify(command));
+    } catch {
+      markSendUnconfirmed(clientMessageId);
+    }
   }
 
   function scheduleReconnect() {
@@ -1061,7 +1143,7 @@
   /* Telefon fondan qaytganda yoki tarmoq tiklanganda backoff kutib turmasin —
      bu aynan foydalanuvchi ekranga qarab turgan payt. */
   function reconnectNow() {
-    if (accessRevoked || socketIsOpen()) return;
+    if (accessRevoked || socketIsOpen() || socket?.readyState === WebSocket.CONNECTING) return;
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     reconnectAttempts = 0;
     connect();
@@ -1072,7 +1154,7 @@
     socket = new WebSocket(socketUrl);
 
     socket.addEventListener('open', function () {
-      everConnected = true;
+      everConnected = true; recovery.recover();
       reconnectAttempts = 0;
       sendButton.disabled = false;
       setChatStatus('');
@@ -1081,11 +1163,8 @@
     socket.addEventListener('close', function (event) {
       sendButton.disabled = true;
       hideAiTyping();
-      if (event && event.code === ACCESS_REVOKED_CLOSE_CODE) {
-        accessRevoked = true;
-        setChatStatus('Bu suhbatga kirish huquqingiz yakunlandi.', 'error');
-        return;
-      }
+      if (event?.code === ACCESS_REVOKED_CLOSE_CODE) return revokeRoom();
+      pendingClientMessageIds.forEach((_, nonce) => markSendUnconfirmed(nonce));
       scheduleReconnect();
     });
 
@@ -1106,20 +1185,18 @@
   function onSocketMessage(event) {
     try {
       const payload = JSON.parse(event.data);
+      if (recovery.hint(payload)) return;
+      if (payload.type === 'access_revoked') return revokeRoom();
+      if (payload.event_type === 'error') {
+        pendingClientMessageIds.forEach((_, nonce) => markSendUnconfirmed(nonce));
+        setChatStatus('Xabar tasdiqlanmadi.', 'error');
+        return;
+      }
       if (payload.event_type === 'ai_status') {
         handleAiStatus(payload);
         return;
       }
-      if (payload.event_type === 'message_edited' || payload.event_type === 'message_deleted' || payload.event_type === 'message_update') {
-        updateRenderedMessage(payload);
-        return;
-      }
-      if (payload.event_type === 'message_uploaded') {
-        appendMessage(payload);
-        return;
-      }
-      if (confirmOptimisticMessage(payload)) return;
-      appendMessage(payload);
+      if (payload.message_id) applyBatch([payload]);
     } catch (_) {
       return;
     }

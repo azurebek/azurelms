@@ -1,6 +1,9 @@
 from django import forms
 
-from frontend.models import LandingPage
+from frontend.models import LandingPage, LandingProcessStep
+
+
+RENDERERS = (("legacy", "Avvalgi ko‘rinish"), ("v1", "Yangi ko‘rinish"), ("editorial", "Editorial"), ("calm", "Sokin"))
 
 
 # Landing bo'limlari — template shu tuzilma bo'yicha panellarni render qiladi.
@@ -23,7 +26,7 @@ LANDING_SECTIONS = [
         "fields": [
             "hero_kicker_left", "hero_kicker_right",
             "hero_title_start", "hero_title_highlight", "hero_title_end",
-            "hero_subtitle", "hero_primary_label", "hero_secondary_label",
+            "hero_subtitle", "hero_primary_label", "hero_secondary_label", "courses_cta_label", "about_cta_label",
         ],
     },
     {
@@ -113,6 +116,10 @@ _TEXTAREA_FIELDS = {"hero_subtitle", "ai_subtitle", "ai_demo_answer", "cert_text
 class LandingPageForm(forms.ModelForm):
     """Bosh sahifa singleton matnlari uchun owner editori (brend paneli pattern'ida)."""
 
+    base = forms.CharField(max_length=64, widget=forms.HiddenInput)
+    preview_key = forms.CharField(max_length=64, required=False, widget=forms.HiddenInput)
+    renderer = forms.ChoiceField(choices=RENDERERS, label="Namuna ko‘rinishi")
+
     change_reason = forms.CharField(
         label="O'zgartirish sababi",
         max_length=240,
@@ -133,8 +140,8 @@ class LandingPageForm(forms.ModelForm):
             "rail_footer_line_two": "Yon panel oxiridagi 2-qator",
             "hero_kicker_left": "Sarlavha ustidagi chap yozuv",
             "hero_kicker_right": "Sarlavha ustidagi o‘ng yozuv",
-            "hero_primary_label": "Asosiy tugma matni",
-            "hero_secondary_label": "Ikkinchi tugma matni",
+            "hero_primary_label": "Ro‘yxatdan o‘tish tugmasi (avvalgi ko‘rinish)",
+            "hero_secondary_label": "Daraja yo‘li tugmasi (avvalgi ko‘rinish)",
             "demo_url": "Namunada ko‘rinadigan sayt manzili",
             "demo_course_kicker": "Kurs ustidagi yozuv",
             "demo_course_name": "Namunadagi kurs nomi",
@@ -169,8 +176,10 @@ class LandingPageForm(forms.ModelForm):
             "footer_copyright": "Mualliflik huquqi yozuvi",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, applying=False, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("change_reason", "confirm_change"):
+            self.fields[name].required = applying
         for name, field in self.fields.items():
             if name in ("change_reason", "confirm_change"):
                 continue
@@ -181,9 +190,13 @@ class LandingPageForm(forms.ModelForm):
                 css = widget.attrs.get("class", "")
                 widget.attrs["class"] = (css + " lc-input").strip()
 
-    @property
-    def changed_landing_fields(self):
-        return [name for name in self.changed_data if name in self._meta.fields]
+    def clean_hero_subtitle(self):
+        from core.rich_content_policy import sanitize_public_editorial
+
+        value = self.cleaned_data["hero_subtitle"]
+        if value == self.initial.get("hero_subtitle"):
+            return value
+        return sanitize_public_editorial(value)
 
     @property
     def sections(self):
@@ -201,3 +214,36 @@ class LandingPageForm(forms.ModelForm):
                 "has_error": any(bf.errors for bf in bound_fields),
             })
         return result
+
+class RestoreLandingForm(forms.Form):
+    revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
+    base = forms.CharField(max_length=64, widget=forms.HiddenInput)
+    preview_key = forms.CharField(max_length=64, required=False, widget=forms.HiddenInput)
+    renderer = forms.ChoiceField(choices=RENDERERS, label="Ko‘rinish")
+    change_reason = forms.CharField(max_length=240, label="Qaytarish sababi")
+    confirm_change = forms.BooleanField(label="Oldingi nashrni qaytarishni tasdiqlayman")
+
+    def __init__(self, *args, applying=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("change_reason", "confirm_change"):
+            self.fields[name].required = applying
+
+
+class LandingStepForm(forms.ModelForm):
+    class Meta:
+        model = LandingProcessStep
+        fields = ("title", "description", "order", "is_visible", "icon_class")
+        labels = {"order": "Tartib raqami", "is_visible": "Saytda ko‘rinsin",
+                  "icon_class": "Belgi (avvalgi ko‘rinishda)"}
+        widgets = {"description": forms.Textarea(attrs={"rows": 2})}
+
+    def clean_icon_class(self):
+        import re
+
+        icon = self.cleaned_data["icon_class"]
+        if icon != self.initial.get("icon_class") and not re.fullmatch(r"bi bi-[a-z0-9-]+", icon):
+            raise forms.ValidationError("Belgini “bi bi-person-plus” shaklida kiriting.")
+        return icon
+
+
+LandingStepsFormSet = forms.modelformset_factory(LandingProcessStep, form=LandingStepForm, extra=1)

@@ -48,6 +48,7 @@ class BackofficeExamEditorScopeTests(TestCase):
             duration=20,
         )
         self.exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="A1 yakuniy",
             exam_type="final",
@@ -63,6 +64,7 @@ class BackofficeExamEditorScopeTests(TestCase):
             order=1,
         )
         self.earlier_exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.course,
             title="A1 oraliq",
             exam_type="visa",
@@ -77,6 +79,7 @@ class BackofficeExamEditorScopeTests(TestCase):
             duration=30,
         )
         self.foreign_exam = Exam.objects.create(
+            publication_status=Exam.Publication.PUBLISHED,
             course=self.foreign_course,
             title="B2 begona imtihon",
             exam_type="final",

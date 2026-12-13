@@ -9,7 +9,10 @@
     <dl class="d2-admin-facts"><div><dt>Me’yorda</dt><dd class="d2-admin-facts__strong">{{ snapshot.counts.green }}</dd></div><div><dt>E’tibor kerak</dt><dd class="d2-admin-facts__strong">{{ snapshot.counts.amber }}</dd></div><div><dt>Muammo bor</dt><dd class="d2-admin-facts__strong">{{ snapshot.counts.red }}</dd></div></dl>
   </section>
   <section class="d2-editor-part" aria-labelledby="service-title"><h2 id="service-title">Har bir xizmat holati</h2>
-    {% for item in snapshot.results %}<details class="d2-editor-part" id="capability-{{ item.definition.slug }}"><summary>{{ item.definition.label }} · {% if item.status == 'green' %}Me’yorda{% elif item.status == 'amber' %}E’tibor kerak{% else %}Muammo bor{% endif %}</summary><p>{{ item.summary }}</p><p class="c-muted">{{ item.definition.description }}</p><dl class="d2-admin-facts">{% for key, value in item.details %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl><p>{{ item.definition.runbook }}</p></details>{% endfor %}
+    {% for item in snapshot.results %}<details class="d2-editor-part" id="capability-{{ item.definition.slug }}"><summary>{{ item.definition.label }} · {% if item.status == 'green' %}Me’yorda{% elif item.status == 'amber' %}E’tibor kerak{% else %}Muammo bor{% endif %}</summary>
+        {% include "backoffice/service_guidance.html" %}
+        <details><summary>Texnik tafsilotlar</summary><p>{{ item.summary }}</p><p class="c-muted">{{ item.definition.description }}</p><dl class="d2-admin-facts">{% for key, value in item.details %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl><p>{{ item.definition.runbook }}</p></details>
+    </details>{% endfor %}
   </section>
   <details class="d2-editor-part"><summary>Amaldagi texnik qiymatlar</summary><dl class="d2-admin-facts">{% for key, value in snapshot.effective_config %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></details>
   <nav class="d2-editor-rows" aria-label="Sozlama sahifalari"><a href="{% url 'backoffice_runtime_settings' %}"><strong>Muddat va limitlar</strong></a><a href="{% url 'backoffice_feature_flags' %}"><strong>Imkoniyatlar</strong></a><a href="{% url 'backoffice_dead_letter' %}"><strong>Yetkazilmagan xabarlar</strong></a></nav>

@@ -16,6 +16,153 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — Forma maydonlari va tugmalar
+
+- `5cb9073` aloqa va to‘lov formasini bo‘limlarga ajratdi, bosh sahifa matni va media muharrirlarini mavjud forma komponentlariga uladi. Maxsus uslubi bor elementlar o‘z dizaynini saqlaydi. Boshqa maydonlar, tanlovlar va oddiy tugmalarga umumiy uslub beriladi.
+- `python manage.py check --fail-level WARNING` va `python manage.py test core.test_site_settings core.test_landing_editor core.test_landing_media core.test_backoffice_navigation core.test_backoffice_acceptance frontend.test_public_budgets frontend.test_public_v1 frontend.test_public_route_registry --noinput` (63 ta o‘tdi).
+- Edge’da eski va yangi backoffice qobig‘ida uchta muharrir 320, 390 va 1280 pikselda tekshirildi. 18 holatda yon tomonga chiqish kuzatilmadi. Kirish sahifasining uchta va checkout’ning ikkita ko‘rinishi umumiy uslubni yukladi. Yangi CSS siqilgan holda 754 bayt. V1 sahifalarining CSS chegarasiga 760 bayt qo‘shildi.
+
+## 2026-12-13 [Codex] — B3.5 Bosh sahifa va PUB1.8b2 sozlamalari
+
+- `5fe16d0` matn, tugma matni va qadam uchun yozuvsiz namuna, sabab, tasdiq, audit, parallel tahrirni tekshirish va qaytarishni qo‘shdi. Legacy, V1 va Editorial manzillari saqlandi.
+- `f8fa418` hero media tekshiruvi, namunasi va xavfsiz qaytarish yo‘lini qo‘shdi. Eski fayl joyida qoladi. Edge’da PNG va WebM ko‘rildi, video V1 va Editorial sahifalarda yuklandi. Media yozish darvozasi owner uchun.
+- `python manage.py test core.test_landing_media core.test_landing_editor frontend.tests frontend.test_public_content_policy frontend.test_public_route_registry core.test_backoffice_capabilities core.test_backoffice_navigation core.test_backoffice_acceptance core.test_upload_validation frontend.test_release_readiness --noinput` (157 ta). Fayl turi va takror saqlash yakuniy tuzatishidan keyin `python manage.py test core.test_landing_media core.test_upload_validation --noinput` (23 ta). `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`.
+- To‘lov va aloqa [PR #270](https://github.com/azurebek/azurelms/pull/270) orqali `d3bb856`ga qo‘shildi. `a7bc385`dan so‘ng ruxsatlar va chek oqimi bo‘yicha 78 ta sinovdan 73 tasi o‘tdi, 5 tasi o‘tkazildi. Ikkala checkout sahifasi brauzerda tekshirildi. Productionda rekvizit yoki kontent almashtirilmadi.
+
+## 2026-12-13 [Codex] — PUB1.8b2 Aloqa va to‘lov sozlamalari
+
+- `0fdce62` owner telefon, email va karta ma’lumotlarini tasdiq bilan saqlaydigan sahifa qo‘shdi. Checkout, bot va reliz tekshiruvi bir xil rekvizitni oladi. Eski namuna va to‘liq bo‘lmagan rekvizitlar xaridorga ko‘rinmaydi.
+- `python manage.py test frontend.test_public_route_registry core.test_site_settings cohorts.test_checkout_shows_where_to_pay frontend.test_release_readiness bot.test_checkout_parity bot.test_receipt_target bot.tests.EnrollmentFlowTests core.test_brand_control --noinput` (80 ta muvaffaqiyatli), `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`.
+- `frontend.0025` bo‘sh defaultga o‘tadi va mavjud qiymatni saqlaydi. Sinovda faqat sun’iy rekvizitlar ishlatildi.
+
+## 2026-12-13 [Codex] — Messenger ulanish, yetkazish va o‘qilganlik yakuniy tekshiruvi
+
+- [PR #268](https://github.com/azurebek/azurelms/pull/268) `44dac72` bilan main’ga qo‘shildi. SQLite, PostgreSQL + Valkey va Docker hamda bog‘liqlik tekshiruvlari o‘tdi. [Tekshiruvlar](https://github.com/azurebek/azurelms/actions/runs/49028432202)
+- Mahalliy bazaning zaxirasi tekshirildi va `0016`–`0020` migratsiyalari qo‘llandi. 31 xabarning mazmuni, muallifi, vaqti, fayl ko‘rsatkichi va eski o‘qilganlik maydoni saqlandi. Sakkiz xona va 30 xabar tartiblandi. `12`, `13`, `15` xonalarining kursi tasdiqlanmagani uchun ular alohida qoldi. Mahalliy baza `compatibility` rejimida.
+- Mahalliy `python manage.py check_messenger_epoch`, `python manage.py reconcile_messenger_unread --limit 100`, `python manage.py check --fail-level WARNING` va `python manage.py showmigrations messenger` tekshirildi. Edge’da ikkita mustaqil sessiya bitta hisobda bir xil o‘qilmaganlar soniga keldi. [UX ko‘rigi](frontend-v1/MESSENGER-UX-REVIEW.md) uchta ekran kengligidagi xulosalarni saqlaydi.
+
+## 2026-12-13 [Codex] — MSG1.2d O‘qilmagan xabarlar va yakuniy UX ko‘rigi
+
+- `8fb12f1` xabarni joriy a’zolik davri va ko‘rilgan tartib raqamigacha o‘qilgan deb belgilaydi. Ikkinchi qurilma eski raqam bilan hisobni orqaga surmaydi. `reconcile_messenger_unread` eski va yangi hisobdagi farqlarni yozuvlarni o‘zgartirmay chiqaradi. Eski va yangi interfeys faylni qayta yuborganda bir xil raqamdan foydalanadi. Yangi ko‘rinish JavaScript o‘chiq holatda ham yaqindagi tarixni ko‘rsatadi.
+- `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198 ta), `python manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests core.test_worker_heartbeat core.test_seed_demo courses.test_public_offer --noinput` (609 ta, 11 tasi o‘tkazildi). Faylli SQLite bilan `python manage.py test messenger.test_watermarks messenger.test_writer.ConcurrentWriterTests messenger.test_delivery --noinput` (15 ta).
+- Edge’da V2 sinovida ikkala ko‘rinish bo‘yicha uzilish, qayta yuborish, fayl, oddiy forma, fon tabi va sessiya yopilishi tekshirildi. Javobsiz WebSocket 90 soniyada yopildi. Ping olgan ulanish to‘rtta 30 soniyalik davrdan o‘tdi. [Messenger UX ko‘rigi](frontend-v1/MESSENGER-UX-REVIEW.md) uch sahifa va uch ekran kengligini qamraydi. Mahalliy baza nusxasida 31 xabar saqlandi va uch noaniq suhbat ajratildi.
+
+## 2026-12-13 [Codex] — MSG1.2c Uzilishdan keyin tarixni tiklash
+
+- `213d116` xona tarixidagi hodisalarni saqlaydi va ruxsatli oluvchiga faqat yangilanish belgisini yuboradi. Brauzer yo‘qolgan xabar, tahrir va o‘chirishlarni HTTP orqali tekshiradi. Yuborish tasdig‘i kechiksa ikkala ko‘rinishda avvalgi amal qayta yuboriladi. Alohida jarayon yetkazishni takrorlaydi.
+- `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198 ta), `python manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests core.test_worker_heartbeat core.test_seed_demo courses.test_public_offer --noinput` (603 ta, 10 tasi o‘tkazildi).
+- Edge va alohida SQLite bazasida V2 ishga tushirildi. Guruh chatida ham eski, ham yangi ko‘rinishda ikki foydalanuvchining yuborishi, uzilishdan tiklanish, HTTP orqali takrorlash, fon tabidagi hisob va sessiya yopilishi tasdiqlandi. Asl baza nusxasidagi 31 xabar saqlandi. Ishga tushirish tartibi `deploy/README.md`da.
+
+## 2026-12-12 [Codex] — MSG1.2b Xabarni bir marta yozish va tasdiqni tiklash
+
+- `f5ad232` WebSocket, HTTP, oddiy forma, fayl, Telegram, AI javobi va onboarding xabarlarini `messenger/writer.py` orqali yozadi. Xabar, xona tartibi, amal tasdig‘i va yetkazish yozuvi bitta tranzaksiyada. Qayta yuborish asl natijani qaytaradi. Band identifikatorni boshqa mazmunga ishlatib bo‘lmaydi.
+- `manage.py check --fail-level WARNING`, `manage.py makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198 ta). `manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests core.test_worker_heartbeat core.test_seed_demo courses.test_public_offer --noinput` (596 ta, 10 tasi o‘tkazildi). `AZURELMS_TEST_FILE_DB=1 manage.py test messenger.test_writer.ConcurrentWriterTests --noinput` (2 ta). Tartib va vidjetning yakuniy tuzatishidan so‘ng `manage.py test messenger.test_writer messenger.test_message_transport messenger.tests.WidgetAiMessageTests bot.tests.WorkspaceServiceTests --noinput` (25 ta, 2 tasi o‘tkazildi).
+- Mahalliy SQLite xotira nusxasida 31 xabarning oldingi maydonlari saqlandi. Sakkiz xona va 30 xabar tartiblandi. Uch xona egasi va kursi uchun tasdiq talab etiladi. Ikki marta bajarilgan sinovda bir xil natija olindi.
+
+## 2026-12-12 [Codex] — MSG1.2a Kursga tegishli suhbatlar va maxfiylik
+
+- `80f76eb` PostgreSQL qayta tekshiruvida qolgan ikki demo sinovi uchun qulfni faqat xona qatoriga chekladi. Mahalliy `manage.py test core.test_seed_demo --noinput` (9/9).
+- `6c4961a` SQLite va PostgreSQL umumiy testlaridagi uchta xatoni tuzatdi. Demo tozalashda suhbat tarixi saqlanadi. Kurs tanlash sinovlari alohida bajariladi. `manage.py test core.test_seed_demo courses.test_public_offer messenger.test_policy --noinput` mahalliy muhitda 30 ta testdan o‘tdi.
+
+- `bd4da33` bir kurs va bir o‘quvchiga bitta ustoz xonasini ajratadi. A’zolikdan chiqish, qaytish va ustoz almashganda ko‘rinadigan tarix chegarasi yangilanadi. Faqat shaxsiy AI xonasida savolga javob tayyorlanadi. Guruhdagi `@azure` avtomatik AI so‘rovi yubormaydi.
+- `0018` versiya almashtirish yozuvlari uchun. Hozircha almashtirish bajarilmadi. Docker ishga tushish tekshiruvi va `sync_messenger_access` tartibi `deploy/README.md`da. Asl bazaga yozilmadi. Xotiradagi sinovda xabarlar soni o‘zgarmadi, noaniq suhbatlar saqlandi.
+- `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger classbook users.tests users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation core.test_health_endpoints bot.tests aicontrol.tests cohorts.tests --noinput` (549 ta, 8 tasi o‘tkazib yuborildi). Bo‘sh guruhlar uchun qo‘shimchadan keyin `manage.py test messenger.test_policy messenger.test_membership core.test_health_endpoints core.test_deploy_artifacts --noinput` (44 ta muvaffaqiyatli).
+
+## 2026-12-12 [Codex] — MSG1.1d Xabarlarning tartibi va yetkazish tarixi
+
+- `806242c` bilan `0017` eski xabarlarga soxta tasdiq bermasdan yangi ustun va jadvallarni qo‘shadi. Alohida sinovda eski matn, AI va fayl qatorlari saqlandi. Yozilgan ma’lumotni yo‘qotuvchi teskari migratsiya to‘xtaydi.
+- `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger courses.test_exam_lifecycle_migration --noinput` (205 ta, bittasi o‘tkazib yuborildi). Faqat sinov bazasi ishlatildi.
+
+## 2026-12-12 [Codex] — MSG1.1c A’zolik davrlari va eski ro‘yxatni solishtirish
+
+- `3d4ecd6` bilan `backfill_messenger_memberships` qo‘shildi. Odatiy rejim yozmaydi. `--apply` tasdiqlangan eski a’zolar uchun vaqtinchalik davr ochadi. Noaniq xonalar hisobotda alohida qoladi. Ko‘rsatma `frontend-v1/MESSENGER-01-INTEGRITY.md`da.
+- `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger --noinput` (200 ta, bittasi o‘tkazib yuborildi). Faqat sinov bazasi ishlatildi.
+
+## 2026-12-12 [Codex] — MSG1.1b Xona va a’zolik sxemasi
+
+- `01fea15` migratsiya `0016` bilan xona, a’zolik davri va versiya jadvalini qo‘shadi. Eski qatorlarda UUID vaqtincha bo‘sh. Yangi ma’lumot bo‘lsa sxemani orqaga qaytarish to‘xtaydi.
+- `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput`, `node --test tests/frontend_v1/*.test.mjs` (198), `manage.py test messenger courses.test_exam_lifecycle_migration --noinput` (196 ta, bittasi o‘tkazib yuborildi). Faqat sinov bazasi ishlatildi.
+
+## 2026-12-12 [Codex] — MSG1.1a Messenger tarixini ko‘chirishdan avval tekshirish
+
+- `codex/msg11a-integrity`, kod `354b29d`. #260 uchala CI tekshiruvidan o‘tib `d34bb1b` bilan qo‘shildi.
+- `manage.py audit_messenger --dry-run --json-output` xonalar, a’zolik, o‘qish vaqti, fayllar, AI topshiriqlari va tartibni tekshiradi. Yozish yoki ta’mirlash rejimi yo‘q. 10 ming xabarli sun’iy nusxa natijasi [tekshiruv yozuvida](frontend-v1/MESSENGER-01-INTEGRITY.md). Haqiqiy baza tekshirilmadi.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger --noinput` 190/190. Superuser va umumiy chatdagi AI javoblarini tekshirish qo‘shilgach `manage.py test messenger.test_integrity --noinput` 4/4. `node --test tests/frontend_v1/*.test.mjs` 198/198. Migratsiya yo‘q.
+
+## 2026-12-12 [Codex] — MSG1.0e suhbat tarixi va o‘qilganlik
+
+- `codex/msg10e-visible-history`, kod `837bad8`. #259 uchala CI tekshiruvidan o‘tib `50d8139` bilan qo‘shildi.
+- GET orqali xona, a’zolik va o‘qish belgisi yozilmaydi. Yangi AI qoralamasi aniq POST orqali boshlanadi. Ikkala shablon so‘nggi xabar ko‘ringanda CSRF bilan POST qiladi. O‘z xabari va o‘chirilgan xabar hisobga kirmaydi. Legacy barcha ruxsatli xonalarni va oxirgi 100 xabarni ko‘rsatadi. Yolg‘on faollik va o‘qilganlik belgilari olib tashlandi.
+- Migratsiya yo‘q. Bu vaqtinchalik `through_message_id` va `last_read_at` mosligi. Teng vaqtlar uchun aniq chegarani, qurilmalararo xabarnoma va qayta a’zolikni MSG1.2d yakunlaydi. GET yoki send orqali o‘qilganlikni qayta yoqmang.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook users.test_ai_skill_preference frontend.test_public_route_registry core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 404 tadan 396 o‘tdi, 8 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Edge va Daphne alohida SQLite bazasida legacy va V1 ikki hisob bilan sinaldi. Yashirin tab holati sun’iy berildi. Qabul qiluvchi ko‘rmaguncha hisob musbat, ko‘rgach 0. V1 sessiya bekor qilingach yangi xabar yopiq qoldi.
+
+## 2026-12-12 [Codex] — MSG1.0a3 WebSocket sessiyasi va cheklovlar
+
+- `codex/msg10a3-sessions`, kod `7ea3207`. #258 barcha tekshiruvlardan keyin `f3f064e` bilan qo‘shildi.
+- Messenger va Classbook sessiya kaliti, auth hash va faol hisobni buyruqda hamda jo‘natish oldidan tekshiradi. Valkey bir foydalanuvchiga jami 6 ta ulanish, 10 soniyada 30, daqiqada 180 kadr, xonada 10 soniyada 10, daqiqada 60 o‘zgartirishni nazorat qiladi. Lokal bitta jarayonda xotira keshi ishlaydi. Kesh ishlamasa yangi ulanish va yozish rad etiladi. Heartbeat va replay istisnosi keyingi bosqichlarda.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_realtime_sessions core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 384 tadan 376 o‘tdi, 8 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198. Edge va Daphne alohida bazada eski hamda V1 shablonda ikki foydalanuvchi almashinuvi tekshirildi. V1 ochiq chatida sessiya o‘chirilgach keyingi xabar kelmadi va socket yopildi. Haqiqiy xizmatlar ishlatilmadi.
+- Keyingi ish uchun egasi tanlovni agentga topshirdi. MSG-D1 bo‘yicha o‘quvchi va kurs juftligi tanlandi. MSG-D2 bo‘yicha guruh va shaxsiy suhbatda a’zolikdan avvalgi va a’zo bo‘lmagan davrdagi yozishmalar yopiq. MSG-D14 bo‘yicha bir foydalanuvchiga bir nechta mavzuli suhbat va bitta qayta ishlatiladigan bo‘sh qoralama, SmartForm alohida. Bu qarorlar shu kodda hali amalga oshirilmagan.
+
+## 2026-12-12 [Codex] — MSG1.0a2 Messenger buyruqlarini tekshirish
+
+- `codex/msg10a2-commands`, kod `708b6b5`. #257 uchala CI tekshiruvidan so‘ng `25c7423` bilan qo‘shildi.
+- Legacy va V1 matn, ID, kontekst va amal tekshiriladi. Binary, noma’lum maydonlar, 4000 belgidan katta matn rad etiladi. V2 formati tekshiriladi, public room va receipt yozuvchisi ulanmaguncha socketda qabul qilinmaydi.
+- ASGI va Caddy Messenger POST hajmini cheklaydi. Faqat aniq fayl yuklash yo‘li alohida. Tashqi proksi hali ishga tushirilmagan. Migratsiya yo‘q.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 370 tadan 363 o‘tdi, 7 skip. Global HTTP sinovi qo‘shilgach `manage.py test messenger.test_protocol --noinput` 7/7. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+
+## 2026-12-12 [Codex] — MSG1.0a1 WebSocket kirish nazorati
+
+- `codex/msg10a1-origin`, kod `b65a47f`. Barcha socketlarda cookie tekshiruvidan avval aniq Origin talab qilinadi. Lokal LAN va ngrok uchun mobile QA yo‘riqnomasi yangilandi.
+- Dastlab runserver 1 MiB oldi. O‘zgarishdan keyin lokal Daphne runserver sinovida alohida ASGI hisoblagichi 65 536 baytni qabul qildi. 65 537 baytli bitta va ikki qismli xabar unga yetmadi, klientda 1006 kuzatildi. Staging va platforma jarayoni tekshirilmagan, deploy yo‘riqnomasida ochiq.
+- Oflayn `manage.py check --fail-level WARNING`, `makemigrations --check --dry-run --noinput` toza. `manage.py test messenger classbook core.test_websocket_security core.test_deploy_artifacts core.test_private_media core.test_upload_validation bot.test_outbox_lease bot.test_outbox_miniapp_link aicontrol.tests --noinput` 364 tadan 357 o‘tdi, 7 skip. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Migratsiya yo‘q. Xatoda faqat aniq origin ro‘yxati tiklanadi.
+- PR #257 tekshiruvining birinchi urinishida Django 6.0.8 uchun 9 ta yangi advisory chiqdi. CI hisobotidagi 6.0.11 patchiga o‘tildi. Istisno qo‘shilmadi. Shu versiyada pip check va yuqoridagi tekshiruvlar qayta o‘tdi.
+
+## 2026-12-11 [Codex] — B3.1 AI limitlari, tarif va bonus auditi
+
+Umumiy AI limitlari saqlanganda oldindan saqlangan model va qidiruv darajasi o‘z joyida
+qoladi. Ega umumiy va tarif limitlarini, hisob yangilash hamda bonusni sabab kiritib,
+oldindan ko‘rib va tasdiqlab yuboradi. Qamrov yoki ma’lumot o‘zgarsa, tasdiq qayta olinadi.
+Yozuv va audit bitta tranzaksiyada. Eski bot amallari vebga olib boradi, Django adminning
+AI sozlama, tarif, amal va shaxsiy kvota sahifalari ko‘rish uchun.
+
+- Branch `codex/b31-audited-ai-limits`, kod `673ffbc`. Migratsiya yo‘q. A8 uchun
+  mavjud provider, kvota va cheklov qoidalari ishlatiladi. A9 release gate ochiq.
+- `manage.py check --fail-level WARNING` va `manage.py makemigrations --check --dry-run --noinput` toza.
+- Oflayn `manage.py test core.test_ai_control_changes core.tests.BackofficeAIControlTests
+  core.test_settings_readability core.test_control_center core.test_runtime_settings
+  core.test_backoffice_capabilities frontend.test_public_route_registry aicontrol bot subscriptions
+  --noinput` 432 testdan 423 tasi o‘tdi, 9 tasi muhitga bog‘liq skip. Ikki bir vaqtdagi
+  bonus tasdig‘i PostgreSQL CI suite’ida tekshiriladi. `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Edge’da alohida bazada va JavaScriptsiz umumiy/tarif limiti, model va effortning qolishi,
+  bonus namunasidagi qamrov, tasdiq, audit tarixi va xizmatlar izohi tekshirildi.
+  320 px’da bonus tasdiqlash paneli gorizontal toshishsiz ochildi.
+
+## 2026-12-11 [Codex] — B3.2–B3.3 imtihon qoralamasi va savollar muharriri
+
+Ustoz kursidagi imtihonni qoralamada saqlaydi, tarkibni tekshiradi, o‘quvchi namunasini ko‘radi va
+ta’sirini tasdiqlab nashr qiladi. O‘qish va eshitish bo‘limlaridagi sakkizta savol turi, oddiy savollar,
+audio va diagramma mavjud baholash tizimiga ulandi. Qoralama ro‘yxat, kirish, baho va sertifikat hisobiga
+kirmaydi. Mavjud imtihonlar nashr etilgan holatda saqlanadi.
+
+- `codex/exam-draft-authoring` branchi, kod commit `cc20883`. Oqimning yagona yozish xizmati imtihon
+  qatori qulfi, reviziya va auditdan foydalanadi. Nashrga tayyor bo‘lmagan tarkib yopiq qoladi.
+- Oflayn `manage.py check --fail-level WARNING` va `manage.py makemigrations --check --dry-run --noinput`
+  toza. `manage.py test courses core.test_backoffice_exams core.test_backoffice_exam_authoring
+  core.test_backoffice_return core.test_frontend_v1_exam_review core.test_frontend_v1_review
+  core.test_private_media core.test_student_support_results core.test_student_support_return
+  core.test_student_support_evidence_views core.test_demo_seed_exam frontend.test_public_route_registry
+  --noinput` 603 ta testdan 587 tasi o‘tdi, 16 tasi skip.
+- Yangi va ta’sirlangan yo‘llarning oxirgi kesimida 148 testdan 138 tasi o‘tdi, 10 tasi skip.
+  `manage.py test courses.test_exam_content --noinput` barcha 4 testdan o‘tdi.
+  `node --test tests/frontend_v1/*.test.mjs` 198/198.
+- Edge’da alohida bazada qoralama yaratish, CKEditor orqali matn va savol qo‘shish, namuna va
+  yozuvsiz javob maydonlari, tasdiqli nashr hamda nashrdan keyingi ko‘rish holati tekshirildi.
+  Namuna 1280, 390 va 320 px’da gorizontal toshishsiz ochildi.
+- `0028–0030` migratsiyalari eski imtihon, natija va sertifikat IDlarini saqlaydi. Qoralama yoki yangi
+  faylga havola mavjud bo‘lsa tegishli migratsiyani orqaga olish bloklanadi. PostgreSQL’da bir vaqtda
+  yuborilgan nashr amallari CI integration ishida tekshiriladi.
 ## 2026-12-10 [Codex] — DESIGN-02 / K19–K22 eskizlarini ko‘chirish
 
 Da’volar dalili va beshta tizim holati yangi dizaynga o‘tdi. Ochiq saytning 7, o‘quvchi va kirishning 8 hamda

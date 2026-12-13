@@ -32,6 +32,7 @@ from core.frontend_v1 import PLATFORM_CALM_FLAG, render_teacher_v1
 from courses.models import (
     AssignmentSubmission,
     Course,
+    Exam,
     ExamAttempt,
     Lesson,
     LessonProgress,
@@ -54,7 +55,7 @@ def _teacher_courses(user):
 
 def _pending_exam_attempts(courses):
     return (
-        ExamAttempt.objects.filter(
+        ExamAttempt.objects.published_exam().filter(
             exam__course__in=courses,
             is_completed=True,
             is_reviewed=False,
@@ -275,7 +276,7 @@ def teacher_courses_view(request):
                 filter=enrollment_active_access_q(prefix="cohorts__members__"),
                 distinct=True,
             ),
-            exams_total=Count("exams", distinct=True),
+            exams_total=Count("exams", filter=Q(exams__publication_status=Exam.Publication.PUBLISHED), distinct=True),
         )
         .prefetch_related(Prefetch("cohorts", queryset=groups))
         .order_by("-is_active", "title", 'pk')
@@ -295,7 +296,7 @@ def teacher_grading(request):
     context["pending_exams"] = _pending_exam_attempts(courses)
     context["pending_assignments"] = _pending_assignment_submissions(courses)
     context["recently_reviewed"] = (
-        ExamAttempt.objects.filter(exam__course__in=courses, is_reviewed=True)
+        ExamAttempt.objects.published_exam().filter(exam__course__in=courses, is_reviewed=True)
         .select_related("student", "exam")
         .order_by("-reviewed_at")[:5]
     )
@@ -322,7 +323,7 @@ def _clamp_score(raw, maximum):
 @transaction.atomic
 def teacher_grade_exam(request, attempt_id):
     context = _base_context(request.user, "teacher_grading")
-    attempts = ExamAttempt.objects.select_related("student", "exam", "exam__course")
+    attempts = ExamAttempt.objects.published_exam().select_related("student", "exam", "exam__course")
     if request.method == 'POST':
         attempts = attempts.select_for_update(of=('self',))
     attempt = get_object_or_404(

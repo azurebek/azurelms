@@ -19,7 +19,7 @@ from .exam_service import (ExamAttemptStartBlocked,
                           expire_attempt_if_time_limit_reached,
                           start_exam_attempt)
 from .exam_section_service import (build_section_payload, register_audio_play, save_question_answer,
-                                   save_exam_audio, discard_unreferenced_exam_uploads)
+                                   save_exam_audio, discard_unreferenced_exam_uploads, preview_section_payload)
 from .exam_media import listening_media_url
 from .exam_receipts import trim_receipts
 from .models import Exam, ExamAttempt, ExamActionGate, ExamActionReceipt, ExamSection, Question, ReadingItem
@@ -41,43 +41,63 @@ def exam_snapshot(exam, attempt, request):
     data['remaining_seconds'] = max(0, int((deadline - timezone.now()).total_seconds())) if deadline else None
     for section in exam.sections.order_by('order', 'id'):
         payload = build_section_payload(attempt=attempt, section=section)
-        payload['section']['media_url'] = listening_media_url(section, request)
-        payload['section']['media_unavailable'] = bool(section.section_type == 'listening' and not payload['section']['media_url'])
-        questions = []
-        if 'tasks' in payload:
-            for task in payload['tasks']:
-                for item in task['items']:
-                    response = item['response']
-                    key = f"r:{item['id']}"
-                    kind = ('multi' if task['task_type'] == 'multiple_choice' else
-                            'choice' if task['task_type'] == 'single_choice' else
-                            'select' if task['shared_options'] else 'short')
-                    questions.append({'key': key, 'anchor': key.replace(':', '-'), 'kind': kind,
-                                      'prompt': item['prompt'], 'context': task['body'], 'instructions': task['instructions'],
-                                      'choices': item['options'] or task['shared_options'], 'title': task['title'],
-                                      'max_words': task['max_words_per_answer'], 'max_selections': task['max_selections_per_item'],
-                                      'allow_review_flag': task['allow_review_flag']})
-                    data['answers'][key] = {'choice_id': str(response['selected_option_id'] or ''),
-                                           'option_ids': sorted(str(value) for value in response['selected_option_ids']),
-                                           'answer_text': response['text_answer'], 'audio_url': '',
-                                           'flagged': task['allow_review_flag'] and response['is_flagged_for_review'], 'version': attempt.answer_versions.get(key, 0)}
-        else:
-            for question in payload['questions']:
-                response = question['response']
-                key = f"q:{question['id']}"
-                questions.append({'key': key, 'anchor': key.replace(':', '-'),
-                                  'kind': 'choice' if question['choices'] else 'audio' if section.section_type == 'speaking' else 'text',
-                                  'prompt': question['text'], 'context': '', 'choices': question['choices'],
-                                  'title': section.title, 'min_words': question['min_word_count'], 'max_words': question['max_word_count'],
-                                  'allow_review_flag': True})
-                data['answers'][key] = {'choice_id': str(response['selected_choice_id'] or ''), 'option_ids': [],
-                                       'answer_text': response['answer_text'], 'audio_url': response['audio_url'],
-                                       'flagged': response['is_flagged_for_review'], 'version': attempt.answer_versions.get(key, 0)}
-        for question in questions:
-            question['saved'] = data['answers'][question['key']]
-        data['sections'].append({**payload['section'], 'questions': questions, 'passages': payload.get('passages', []),
-                                 'legacy_reading_text': section.reading_text or ''})
+        projected, answers = project_exam_section(section, payload, request, attempt.answer_versions)
+        data['sections'].append(projected)
+        data['answers'].update(answers)
     return data
+
+
+def project_exam_section(section, payload, request, answer_versions):
+    answers = {}
+    payload['section']['media_url'] = listening_media_url(section, request)
+    payload['section']['media_unavailable'] = bool(section.section_type == 'listening' and not payload['section']['media_url'])
+    questions = []
+    if 'tasks' in payload:
+        for task in payload['tasks']:
+            for item in task['items']:
+                response = item['response']
+                key = f"r:{item['id']}"
+                kind = ('multi' if task['task_type'] == 'multiple_choice' else
+                        'choice' if task['task_type'] == 'single_choice' else
+                        'select' if task['shared_options'] else 'short')
+                questions.append({'key': key, 'anchor': key.replace(':', '-'), 'kind': kind,
+                                  'prompt': item['prompt'], 'context': task['body'], 'instructions': task['instructions'],
+                                  'choices': item['options'] or task['shared_options'], 'title': task['title'],
+                                  'label': item['short_label'], 'helper_text': item['helper_text'],
+                                  'passage_id': task['passage_id'],
+                                  'diagram_url': task['diagram_url'], 'diagram_alt': task['diagram_alt'],
+                                  'max_words': task['max_words_per_answer'], 'max_selections': task['max_selections_per_item'],
+                                  'allow_review_flag': task['allow_review_flag']})
+                answers[key] = {'choice_id': str(response['selected_option_id'] or ''),
+                                       'option_ids': sorted(str(value) for value in response['selected_option_ids']),
+                                       'answer_text': response['text_answer'], 'audio_url': '',
+                                       'flagged': task['allow_review_flag'] and response['is_flagged_for_review'], 'version': answer_versions.get(key, 0)}
+    else:
+        for question in payload['questions']:
+            response = question['response']
+            key = f"q:{question['id']}"
+            questions.append({'key': key, 'anchor': key.replace(':', '-'),
+                              'kind': 'choice' if question['choices'] else 'audio' if section.section_type == 'speaking' else 'text',
+                              'prompt': question['text'], 'context': '', 'choices': question['choices'],
+                              'title': section.title, 'min_words': question['min_word_count'], 'max_words': question['max_word_count'],
+                              'allow_review_flag': True})
+            answers[key] = {'choice_id': str(response['selected_choice_id'] or ''), 'option_ids': [],
+                                   'answer_text': response['answer_text'], 'audio_url': response['audio_url'],
+                                   'flagged': response['is_flagged_for_review'], 'version': answer_versions.get(key, 0)}
+    for question in questions:
+        question['saved'] = answers[question['key']]
+    result = {
+        **payload['section'], 'questions': questions, 'passages': payload.get('passages', []),
+        'legacy_reading_text': section.reading_text or '',
+    }
+    return result, answers
+
+
+def exam_preview_sections(exam, request):
+    return [
+        project_exam_section(section, preview_section_payload(section), request, {})[0]
+        for section in exam.sections.order_by('order', 'id')
+    ]
 
 
 def _number(value):
@@ -90,7 +110,7 @@ class ExamAttemptV1View(ExamAPIResponseMixin, LoginRequiredMixin, View):
     """One locked action adapter; GET alone never starts a new attempt."""
 
     def _scope(self, request, course_id, exam_id):
-        exam = get_object_or_404(Exam, pk=exam_id, course_id=course_id)
+        exam = get_object_or_404(Exam.objects.published(), pk=exam_id, course_id=course_id)
         policy = check_exam_access_policy(student=request.user, exam=exam)
         if not policy.is_allowed:
             return exam, JsonResponse({'error': policy.message}, status=403)

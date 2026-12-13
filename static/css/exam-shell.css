@@ -74,6 +74,7 @@
 .x-taskinstr p{ margin:0 0 6px; }
 .x-taskbody{ border:1px solid var(--line); border-radius:13px; background:var(--panel); padding:16px 18px; font-size:14px; line-height:1.7; color:var(--ink-2); margin-bottom:12px; }
 .x-taskbody p{ margin:0 0 8px; }
+.x-taskbody img{ max-width:100%; height:auto; }
 .x-taskbody table{ border-collapse:collapse; width:100%; }
 .x-taskbody td,.x-taskbody th{ border:1px solid var(--line); padding:7px 10px; font-size:13.5px; }
 

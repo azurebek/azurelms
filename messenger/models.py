@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -6,10 +8,37 @@ from core.private_storage import private_media_storage
 from courses.models import Course, Lesson
 from django.contrib.auth import get_user_model
 
+from .event_models import (
+    ChatEventDelivery, ChatEventOutbox, ChatOperationReceipt, MessengerActorSubject,
+    MessengerEventTransportRoute, MessengerUserEvent, MessengerUserStream,
+)
+from .membership_models import (
+    ChatMembership, ChatMembershipTenure, MessengerRuntimeInstanceLease, MessengerCutoverReceipt,
+)
+
 User = get_user_model()
 
 
 class ChatRoom(models.Model):
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, null=True)
+    # Null kind identifies unclassified legacy rooms until audited backfill.
+    kind = models.CharField(max_length=24, null=True, editable=False)
+    status = models.CharField(max_length=12, default="active", editable=False)
+    course = models.ForeignKey(Course, null=True, editable=False, on_delete=models.PROTECT)
+    learner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, editable=False,
+                                on_delete=models.PROTECT, related_name="learner_chats")
+    history_ready = models.BooleanField(default=False, editable=False)
+    source_key = models.CharField(max_length=64, null=True, editable=False)
+    next_sequence = models.PositiveBigIntegerField(default=1, editable=False)
+    next_event_cursor = models.PositiveBigIntegerField(default=1, editable=False)
+    event_retention_floor = models.PositiveBigIntegerField(default=0, editable=False)
+    access_version = models.PositiveBigIntegerField(default=1, editable=False)
+    last_message = models.ForeignKey("Message", null=True, on_delete=models.SET_NULL,
+                                     editable=False, related_name="+")
+    last_activity_at = models.DateTimeField(null=True, editable=False)
+    updated_at = models.DateTimeField(auto_now=True, null=True)
+
     # Chat xonasi turlari
     ROOM_TYPES = (
         ('group', 'Guruh Chati (Cohort)'),
@@ -34,9 +63,47 @@ class ChatRoom(models.Model):
     class Meta:
         verbose_name = "Chat Xonasi"
         verbose_name_plural = "Chat Xonalari"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind__isnull=True)
+                    | models.Q(kind="academic_group", room_type="group", cohort__isnull=False,
+                               course__isnull=False, learner__isnull=True)
+                    | models.Q(kind="academic_direct", room_type="private", learner__isnull=False,
+                               course__isnull=False, cohort__isnull=True)
+                    | models.Q(kind="ai_private", room_type="ai", learner__isnull=False,
+                               cohort__isnull=True, course__isnull=True)
+                    | models.Q(kind="support", room_type="private", cohort__isnull=True)
+                ), name="chat_valid_subject",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["active", "read_only", "closed", "archived"])
+                | models.Q(status="draft", kind__isnull=False, kind="ai_private"),
+                name="chat_valid_status",
+            ),
+            models.UniqueConstraint(fields=["cohort"], condition=models.Q(
+                kind="academic_group", status="active"), name="chat_one_active_group"),
+            models.UniqueConstraint(fields=["learner", "course"], condition=models.Q(
+                kind="academic_direct", status="active"), name="chat_one_active_direct"),
+            models.UniqueConstraint(fields=["learner", "source_key"], condition=models.Q(
+                kind="ai_private", status="active", source_key__isnull=False), name="chat_single_source"),
+            models.UniqueConstraint(fields=["learner"], condition=models.Q(
+                kind="ai_private", status="draft"), name="chat_one_empty_draft"),
+        ]
 
 
 class Message(models.Model):
+    public_id = models.UUIDField(default=uuid.uuid4, null=True, editable=False, unique=True)
+    sequence = models.PositiveBigIntegerField(null=True, editable=False)
+    client_message_id = models.CharField(max_length=80, null=True, editable=False)
+    client_payload_hash = models.CharField(max_length=64, blank=True, editable=False)
+    hash_version = models.CharField(max_length=40, blank=True, editable=False)
+    key_id = models.CharField(max_length=24, blank=True, editable=False)
+    idempotency_origin = models.CharField(max_length=24, blank=True, editable=False)
+    kind = models.CharField(max_length=16, blank=True, editable=False)
+    version = models.PositiveIntegerField(default=1, editable=False)
+    operation_receipt = models.OneToOneField(ChatOperationReceipt, on_delete=models.PROTECT,
+                                              null=True, editable=False, related_name="message")
     room = models.ForeignKey(ChatRoom, on_delete=models.CASCADE, related_name='messages')
 
     # Xabarni kim yozdi? (Agar AI yozgan bo'lsa, sender bo'sh qolishi mumkin)
@@ -105,6 +172,20 @@ class Message(models.Model):
         ordering = ['created_at']  # Xabarlar doim vaqti bo'yicha ketma-ket chiqadi
         verbose_name = "Xabar"
         verbose_name_plural = "Xabarlar"
+        constraints = [
+            models.UniqueConstraint(fields=["room", "sequence"], condition=models.Q(sequence__isnull=False),
+                                    name="chat_message_order"),
+            models.UniqueConstraint(fields=["room", "sender", "client_message_id"],
+                                    condition=models.Q(client_message_id__isnull=False), name="chat_message_nonce"),
+            models.CheckConstraint(
+                condition=models.Q(sequence__isnull=True)
+                | (models.Q(sequence__gt=0, public_id__isnull=False, client_message_id__isnull=False)
+                   & (models.Q(idempotency_origin="legacy_backfilled", operation_receipt=None,
+                               client_message_id__startswith="legacy:")
+                      | models.Q(idempotency_origin="client_supplied", operation_receipt__isnull=False))),
+                name="chat_message_receipt",
+            ),
+        ]
         indexes = [
             models.Index(fields=['created_at']),
             models.Index(fields=['room', 'created_at']),
@@ -117,6 +198,7 @@ class ChatRoomUserState(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_room_states")
     is_pinned = models.BooleanField(default=False)
     last_read_at = models.DateTimeField(null=True, blank=True)
+    last_read_sequence = models.PositiveBigIntegerField(default=0, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

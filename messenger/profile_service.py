@@ -21,6 +21,7 @@ Aks holda istalgan o'quvchi id'ni almashtirib butun bazani o'qib chiqardi.
 from django.contrib.auth import get_user_model
 
 from .models import ChatRoom
+from .access import user_can_access_room
 
 
 def shares_a_room(viewer, target):
@@ -29,11 +30,8 @@ def shares_a_room(viewer, target):
         return False
     if viewer.pk == target.pk:
         return True
-    return (
-        ChatRoom.objects.filter(participants=viewer)
-        .filter(participants=target)
-        .exists()
-    )
+    rooms = ChatRoom.objects.filter(participants=viewer).filter(participants=target).exclude(room_type="ai")
+    return any(user_can_access_room(viewer, room) and user_can_access_room(target, room) for room in rooms)
 
 
 def _role_label(user):
@@ -56,6 +54,8 @@ def _shared_rooms(viewer, target):
     )
     labels = []
     for room in rooms:
+        if not user_can_access_room(viewer, room) or not user_can_access_room(target, room):
+            continue
         if room.cohort_id:
             labels.append(f"{room.cohort.name} · {room.cohort.course.title}")
         elif room.name:

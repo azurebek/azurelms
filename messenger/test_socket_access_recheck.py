@@ -21,6 +21,7 @@ from django.contrib.auth import get_user_model
 from django.test import TransactionTestCase
 
 from core.asgi import application
+from core.socket_testing import socket_headers, session_for
 from messenger.consumers import ChatConsumer
 
 User = get_user_model()
@@ -49,14 +50,13 @@ class SocketAccessRecheckTests(TransactionTestCase):
     # --- yordamchi ---------------------------------------------------------
 
     async def _connect(self):
-        communicator = WebsocketCommunicator(application, f"/ws/chat/{self.room.id}/")
-        communicator.scope["user"] = self.student
+        communicator = WebsocketCommunicator(application, f"/ws/chat/{self.room.id}/", headers=await socket_headers(self.student))
         connected, _ = await communicator.connect()
         return communicator, connected
 
     async def _send(self, communicator, text="salom"):
         await communicator.send_to(text_data=json.dumps({
-            "action": "message", "message": text,
+            "action": "message", "message": text, "client_message_id": "test-1",
         }))
 
     # --- testlar -----------------------------------------------------------
@@ -179,6 +179,7 @@ class LazyScopeUserTests(TransactionTestCase):
         )
         communicator.scope["url_route"] = {"kwargs": {"room_id": str(self.room.id)}}
         communicator.scope["user"] = self._lazy(self.student)
+        communicator.scope["session"] = await session_for(self.student)
         try:
             connected, code = await communicator.connect()
             self.assertTrue(

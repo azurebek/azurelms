@@ -1,21 +1,17 @@
-"""Scoped, atomic exam metadata/first-section authoring.
-
-Signed state snapshots follow course authoring: stale/replayed creates fail,
-but they are not durable revision counters and do not detect external ABA.
-The exam row is shared with start_exam_attempt's first-attempt lock. Content
-with any attempt is read-only; no question builder or versioning is implied.
-"""
+"""Scoped exam authoring and publication under the first-attempt exam lock."""
 import hashlib
 import json
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from core.audit import record_audit_event
 from core.backoffice_forms import ExamBackofficeForm, ExamSectionBackofficeForm
 from courses.authoring_service import _actor, _check_revision, _course
 from courses.models import Exam, ExamSection
+from .exam_readiness import exam_readiness_errors
 
 
 class ExamAuthoringInvalid(Exception):
@@ -28,6 +24,10 @@ class ExamInUse(ValidationError):
         super().__init__("Bu imtihonni o‘quvchilar boshlagan. Ularning ishlarini saqlash uchun tahrirlash yopilgan.", code="in_use")
 
 
+class ExamNotReady(ValidationError):
+    pass
+
+
 def _values(obj, fields):
     values = {name: obj._meta.get_field(name).value_from_object(obj) for name in fields}
     for name in ("reading_text", "media_url"):
@@ -38,13 +38,15 @@ def _values(obj, fields):
 
 def _section_state(section):
     return {"pk": section.pk, **_values(section, ExamSectionBackofficeForm.Meta.fields),
-            "audio_play_limit": section.audio_play_limit}
+            "audio_play_limit": section.audio_play_limit, "listening_audio": section.listening_audio.name}
 
 
 def _state(exam):
     return {
         "exam": _values(exam, ExamBackofficeForm.Meta.fields),
         "sections": [_section_state(section) for section in exam.sections.order_by("pk")],
+        "publication_status": exam.publication_status,
+        "revision": exam.authoring_revision,
     }
 
 
@@ -58,7 +60,7 @@ def exam_revision(actor, course, exam=None, section_id=None):
 
 def _audit_state(state):
     # Rich section content need not be copied into the operations ledger.
-    return {"exam": state["exam"], "sections_sha256": hashlib.sha256(
+    return {"exam": state["exam"], "publication_status": state["publication_status"], "sections_sha256": hashlib.sha256(
         json.dumps(state["sections"], default=str, sort_keys=True).encode()).hexdigest()}
 
 
@@ -80,6 +82,7 @@ def save_exam(*, actor, course_id, data, expected_revision, exam_id=None, sectio
     if exam and exam.attempts.exists():
         raise ExamInUse()
     _check_revision(expected_revision, revision)
+    previous_errors = set(exam_readiness_errors(exam)) if exam and exam.is_published else set()
     exam_form = ExamBackofficeForm(data, instance=exam, user=actor, initial={"course": course.pk})
     exam_form.fields["course"].queryset = exam_form.fields["course"].queryset.filter(pk=course.pk)
     exam_form.fields["course"].help_text = "Kurs shu sahifa uchun tanlangan. Boshqa kurs imtihonlari uchun ro‘yxatga qayting."
@@ -120,9 +123,43 @@ def save_exam(*, actor, course_id, data, expected_revision, exam_id=None, sectio
         changed_section.exam = saved
         changed_section.full_clean()
         changed_section.save()
+    if saved.is_published and before["sections"]:
+        new_errors = set(exam_readiness_errors(saved)) - previous_errors
+        if new_errors:
+            raise ExamNotReady(sorted(new_errors))
+    saved.authoring_revision += 1
+    saved.save(update_fields=["authoring_revision"])
     record_audit_event(
         action="exam.create" if created else "exam.update", actor=actor, target=saved,
         request=request, reason="Imtihon tayyorlash sahifasida saqlandi.",
         before=_audit_state(before) if before else {}, after=_audit_state(_state(saved)),
     )
     return saved, changed_section, True
+
+
+@transaction.atomic
+def publish_exam(*, actor, course_id, exam_id, expected_revision, confirmed, request=None):
+    actor = _actor(actor)
+    course = _course(actor, course_id)
+    exam = Exam.objects.select_for_update().get(pk=exam_id, course=course)
+    _check_revision(expected_revision, exam_revision(actor, course, exam))
+    if exam.is_published:
+        return exam, False
+    if exam.attempts.exists():
+        raise ExamInUse()
+    if not confirmed:
+        raise ValidationError("Nashrning o‘quvchilar kirishi va baholariga ta’sirini tasdiqlang.")
+    errors = exam_readiness_errors(exam, request=request)
+    if errors:
+        raise ExamNotReady(errors)
+    exam.publication_status = Exam.Publication.PUBLISHED
+    exam.published_at = timezone.now()
+    exam.authoring_revision += 1
+    exam.save(update_fields=["publication_status", "published_at", "authoring_revision"])
+    record_audit_event(
+        action="exam.publish", actor=actor, target=exam, request=request,
+        reason="Nashrning o‘quvchi kirishi va baholashga ta’siri tasdiqlandi.",
+        before={"publication_status": Exam.Publication.DRAFT},
+        after={"publication_status": Exam.Publication.PUBLISHED, "published_at": exam.published_at.isoformat()},
+    )
+    return exam, True

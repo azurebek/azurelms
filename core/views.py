@@ -14,6 +14,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.utils.timesince import timesince
 from django.utils import timezone
 
@@ -23,7 +24,7 @@ from courses.models import Course, Exam, ExamSection, Lesson, LessonProgress, Mo
 from messenger.models import ChatRoom
 from messenger.rag import get_rag_index_status
 from subscriptions.models import PromoCode
-from frontend.models import LandingPage, SiteSettings
+from frontend.models import SiteSettings
 
 from .backoffice_forms import (
     CourseBackofficeForm,
@@ -32,7 +33,6 @@ from .backoffice_forms import (
     LessonBackofficeForm,
 )
 from .brand_forms import BrandSettingsForm
-from .landing_forms import LandingPageForm
 from .control_center import build_control_center_snapshot
 from . import frontend_v1_editors as editor_v1
 from . import system_states
@@ -150,7 +150,7 @@ def backoffice_brand(request):
             changed_fields = form.changed_brand_fields
             if changed_fields:
                 with transaction.atomic():
-                    brand_settings = form.save()
+                    brand_settings.save(update_fields=changed_fields)
                     field_labels = [form.fields[name].label for name in changed_fields]
                     reason = form.cleaned_data["change_reason"].strip()
                     record_audit_event(
@@ -194,15 +194,21 @@ def backoffice_ai_kill_switch(request):
     from aicontrol.models import AISettings
     from core.kill_switch_forms import AIKillSwitchForm
 
-    policy = AISettings.load()
+    policy = AISettings.current()
     if request.method == "POST":
         form = AIKillSwitchForm(request.POST, instance=policy)
         if form.is_valid():
             if form.switch_changed:
                 with transaction.atomic():
-                    policy = form.save()
+                    policy, _ = AISettings.objects.select_for_update().get_or_create(singleton=True)
                     reason = form.cleaned_data["change_reason"].strip()
-                    enabled = policy.ai_remote_calls_enabled
+                    enabled = form.cleaned_data["ai_remote_calls_enabled"]
+                    if policy.ai_remote_calls_enabled == enabled:
+                        messages.info(request, "Holat o'zgarmadi; hech narsa yozilmadi.")
+                        return redirect("backoffice_ai_kill_switch")
+                    policy.ai_remote_calls_enabled = enabled
+                    policy.updated_by = request.user
+                    policy.save(update_fields=["ai_remote_calls_enabled", "updated_by", "updated_at"])
                     record_audit_event(
                         action="ai.kill_switch.enable" if enabled else "ai.kill_switch.disable",
                         request=request,
@@ -246,7 +252,7 @@ def backoffice_runtime_settings(request):
     chiroqlarining chegaralari.
 
     **Nega Django admin emas.** Admin orqali tahrirlash operatsion o'zgarishni
-    izsiz qoldiradi — `AISettingsAdmin` faqat `updated_by` ni yozadi. Bu yerda
+    izsiz qoldiradi. Bu yerda
     esa A2 mutation shartlari bajariladi: majburiy sabab, majburiy tasdiq,
     `SystemAuditEvent` va o'zgarish bo'lmasa hech narsa yozmaydigan no-op yo'l.
     """
@@ -711,47 +717,6 @@ def backoffice_dead_letter(request):
     response = render(request, "backoffice/dead_letter.html", context)
     patch_cache_control(response, private=True, no_store=True)
     return response
-
-
-@login_required
-@user_passes_test(_is_control_center_owner)
-def backoffice_landing(request):
-    """Owner-only bosh sahifa (landing) matn editori."""
-    landing = LandingPage.load()
-    if request.method == "POST":
-        form = LandingPageForm(request.POST, instance=landing)
-        if form.is_valid():
-            changed_fields = form.changed_landing_fields
-            if changed_fields:
-                with transaction.atomic():
-                    landing = form.save()
-                    field_labels = [form.fields[name].label for name in changed_fields]
-                    reason = form.cleaned_data["change_reason"].strip()
-                    record_audit_event(
-                        action="landing.update",
-                        request=request,
-                        target=landing,
-                        target_label="Bosh sahifa",
-                        reason=reason,
-                        after={"changed_fields": ", ".join(field_labels)},
-                    )
-                messages.success(request, "Bosh sahifa yangilandi. O'zgarishlar saytda darhol ko'rinadi.")
-            else:
-                messages.info(request, "Bosh sahifa qiymatlarida o'zgarish topilmadi; hech narsa yozilmadi.")
-            return redirect("backoffice_landing")
-    else:
-        form = LandingPageForm(instance=landing)
-
-    context = {
-        "active_nav": "backoffice",
-        "bo_active": "landing",
-        "counts": {},
-        "form": form,
-        "recent_landing_changes": audit_trail_for(landing),
-    }
-    from core.backoffice_navigation import CALM_FLAG, flags
-    from core.frontend_v1 import calm_template_names
-    return render(request, calm_template_names("backoffice/landing_editor.html", enabled=flags(request)[CALM_FLAG]), context)
 
 
 def _private_support_handoff(view):
@@ -1222,6 +1187,7 @@ def backoffice_lesson_editor(request, lesson_id=None):
 
 @login_required
 @user_passes_test(_is_backoffice_user)
+@never_cache
 def backoffice_exam_editor(request, exam_id=None):
     """Select an explicit exam/section and delegate every write to one service."""
     from urllib.parse import urlencode
@@ -1229,6 +1195,7 @@ def backoffice_exam_editor(request, exam_id=None):
     from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
     from courses import exam_authoring_service as authoring
     from courses.authoring_service import AuthoringConflict
+    from courses.exam_readiness import exam_readiness_errors
     from core.flags import flag_enabled
     from core.backoffice_return import with_return
 
@@ -1238,8 +1205,8 @@ def backoffice_exam_editor(request, exam_id=None):
             raise Http404
         return result
 
-    if any(len(request.GET.getlist(name)) > 1 for name in ("course", "lesson", "section", "new", "page")) or any(
-        len(request.POST.getlist(name)) > 1 for name in ("section_id", "course", "editor_revision")
+    if any(len(request.GET.getlist(name)) > 1 for name in ("course", "lesson", "section", "new", "page", "view")) or any(
+        len(request.POST.getlist(name)) > 1 for name in ("section_id", "course", "editor_revision", "action", "confirmed")
     ):
         return HttpResponseBadRequest("Tanlov bir necha marta yuborilgan. Sahifani yangilab, qayta urinib ko‘ring.")
     courses = teacher_course_queryset(request.user).order_by("title", "pk")
@@ -1287,6 +1254,61 @@ def backoffice_exam_editor(request, exam_id=None):
         })
     if request.method not in {"GET", "POST"}:
         return HttpResponseNotAllowed(["GET", "POST"])
+    workflow_urls = {}
+    if exam:
+        editor_url = reverse("backoffice_exam_edit", kwargs={"exam_id": exam.pk})
+        workflow_urls = {
+            key: with_return(request, editor_url + "?" + urlencode({**query, "view": key}))
+            for key in ("check", "preview", "content")
+        }
+        workflow_urls["edit"] = with_return(request, editor_url + "?" + urlencode(query))
+        mode = request.GET.get("view")
+        action = request.POST.get("action", "")
+        if mode == "content":
+            from .backoffice_exam_content import exam_content_editor
+
+            return exam_content_editor(request, exam, workflow_urls, _backoffice_context("exams", request.user))
+        if mode == "preview":
+            if request.method != "GET":
+                return HttpResponseNotAllowed(["GET"])
+            from courses.exam_attempt_v1 import exam_preview_sections
+
+            return render(request, "backoffice/exam_preview.html", {
+                "exam": exam, "course": course, "sections": exam_preview_sections(exam, request),
+                "workflow_urls": workflow_urls,
+            })
+        if mode == "check" or action == "publish":
+            status, publish_error = 200, ""
+            if request.method == "POST":
+                if action != "publish":
+                    return HttpResponseBadRequest("Nashr amali tanlanmagan.")
+                try:
+                    authoring.publish_exam(
+                        actor=request.user, course_id=course.pk, exam_id=exam.pk,
+                        expected_revision=request.POST.get("editor_revision"),
+                        confirmed=request.POST.get("confirmed") == "yes", request=request,
+                    )
+                except (Course.DoesNotExist, Exam.DoesNotExist):
+                    raise Http404 from None
+                except (AuthoringConflict, authoring.ExamInUse) as error:
+                    status, publish_error = 409, " ".join(error.messages)
+                except ValidationError as error:
+                    status, publish_error = 400, " ".join(error.messages)
+                else:
+                    messages.success(request, "Imtihon nashr etildi.")
+                    return redirect(workflow_urls["edit"])
+                exam.refresh_from_db()
+            return render(request, "backoffice/exam_readiness.html", {
+                **_backoffice_context("exams", request.user), "exam": exam, "course": course,
+                "workflow_urls": workflow_urls, "readiness_errors": exam_readiness_errors(exam, request=request),
+                "publish_error": publish_error,
+                "editor_revision": authoring.exam_revision(request.user, course, exam),
+                "existing_exams": course.exams.published().exclude(pk=exam.pk).order_by("exam_type", "pk"),
+            }, status=status)
+        if mode:
+            raise Http404
+    if request.method == "POST" and request.POST.get("action") not in (None, "", "save"):
+        return HttpResponseBadRequest("Imtihon amali tanilmadi.")
     section_value = request.POST.get("section_id") if request.method == "POST" else request.GET.get("section")
     section = get_object_or_404(ExamSection, pk=object_id(section_value), exam=exam) if section_value else None
     sections = list(exam.sections.order_by("order", "pk")) if exam else []
@@ -1353,7 +1375,7 @@ def backoffice_exam_editor(request, exam_id=None):
         "total_score": sum(item.max_score for item in sections),
         "total_time": sum(item.time_limit_minutes for item in sections),
         "editor_revision": revision, "in_use": in_use, "action_error": action_error,
-        "list_url": list_url, "back_url": back_url,
+        "list_url": list_url, "back_url": back_url, "workflow_urls": workflow_urls,
     }, status=status)
 
 
@@ -1477,110 +1499,11 @@ def backoffice_users(request):
 
 @login_required
 @user_passes_test(_is_control_center_owner)
+@never_cache
 def backoffice_ai_control(request):
-    """AI boshqaruv markazi — global limitlar, tarif siyosatlari, usage, reset/bonus."""
-    from aicontrol.models import AISettings, AIPlanPolicy, AIUsageResetEvent, AIUserAllowance
-    from aicontrol.service import apply_reset_event
-    from messenger.models import AIResponseRun
-    from subscriptions.models import Plan
+    from .backoffice_ai_control import render_ai_control
 
-    ai_settings = AISettings.load()
-
-    if request.method == "POST":
-        action = request.POST.get("action")
-
-        if action == "save_settings":
-            ai_settings.enforcement_enabled = "enforcement_enabled" in request.POST
-            ai_settings.exempt_staff = "exempt_staff" in request.POST
-            ai_settings.default_5h_token_limit = _safe_int(request.POST.get("default_5h_token_limit")) or 0
-            ai_settings.default_weekly_token_limit = _safe_int(request.POST.get("default_weekly_token_limit")) or 0
-            ai_settings.default_model = (request.POST.get("default_model") or "").strip()[:80]
-            ai_settings.default_effort = (request.POST.get("default_effort") or "").strip()[:20]
-            ai_settings.updated_by = request.user
-            ai_settings.save()
-            messages.success(request, "AI global sozlamalari saqlandi.")
-            return redirect("backoffice_ai_control")
-
-        if action == "save_policy":
-            plan = Plan.objects.filter(id=request.POST.get("plan_id")).first()
-            if plan:
-                AIPlanPolicy.objects.update_or_create(
-                    plan=plan,
-                    defaults={
-                        "token_limit_5h": _safe_int(request.POST.get("token_limit_5h")) or 0,
-                        "token_limit_weekly": _safe_int(request.POST.get("token_limit_weekly")) or 0,
-                        "is_active": "is_active" in request.POST,
-                    },
-                )
-                messages.success(request, f"{plan.name} tarif limiti saqlandi.")
-            return redirect("backoffice_ai_control")
-
-        if action == "apply_event":
-            scope = request.POST.get("scope")
-            kind = request.POST.get("kind")
-            window = request.POST.get("window") or AIUsageResetEvent.WINDOW_BOTH
-            event = AIUsageResetEvent(
-                scope=scope,
-                kind=kind,
-                window=window,
-                bonus_tokens=_safe_int(request.POST.get("bonus_tokens")) or 0,
-                reason=(request.POST.get("reason") or "").strip()[:200],
-                created_by=request.user,
-            )
-            if scope == AIUsageResetEvent.SCOPE_COHORT:
-                event.cohort = Cohort.objects.filter(id=request.POST.get("cohort_id")).first()
-            elif scope == AIUsageResetEvent.SCOPE_PLAN:
-                event.plan = Plan.objects.filter(id=request.POST.get("plan_id")).first()
-            event.save()
-            count = apply_reset_event(event)
-            verb = "Reset" if kind == AIUsageResetEvent.KIND_RESET else "Bonus"
-            messages.success(request, f"{verb} qo'llandi — {count} foydalanuvchiga ta'sir qildi.")
-            return redirect("backoffice_ai_control")
-
-    # --- GET: usage overview ---
-    now = timezone.now()
-    week_start = now - timedelta(days=7)
-    hour5 = now - timedelta(hours=5)
-
-    week_runs = AIResponseRun.objects.filter(created_at__gte=week_start)
-    tokens_week = week_runs.aggregate(t=Sum("total_tokens"))["t"] or 0
-    tokens_5h = (
-        AIResponseRun.objects.filter(created_at__gte=hour5).aggregate(t=Sum("total_tokens"))["t"] or 0
-    )
-    active_ai_users = week_runs.values("student").distinct().count()
-    blocked_count = AIUserAllowance.objects.filter(is_blocked=True).count()
-
-    top_users = list(
-        week_runs.values("student__id", "student__username", "student__first_name", "student__last_name")
-        .annotate(tokens=Sum("total_tokens"), runs=Count("id"))
-        .order_by("-tokens")[:10]
-    )
-
-    # Tarif siyosatlari (mavjud + hali yo'q tariflar)
-    policies = {p.plan_id: p for p in AIPlanPolicy.objects.select_related("plan")}
-    plan_rows = []
-    for plan in Plan.objects.order_by("order", "price"):
-        policy = policies.get(plan.id)
-        plan_rows.append({"plan": plan, "policy": policy})
-
-    context = {
-        **_backoffice_context("ai_control", request.user),
-        "ai_settings": ai_settings,
-        "plan_rows": plan_rows,
-        "cohorts": Cohort.objects.select_related("course").order_by("-start_date")[:100],
-        "all_plans": Plan.objects.order_by("order", "price"),
-        "usage": {
-            "tokens_week": tokens_week,
-            "tokens_5h": tokens_5h,
-            "active_users": active_ai_users,
-            "blocked": blocked_count,
-        },
-        "top_users": top_users,
-        "recent_events": AIUsageResetEvent.objects.select_related("cohort", "plan", "created_by")[:8],
-    }
-    from core.backoffice_navigation import CALM_FLAG, flags
-    from core.frontend_v1 import calm_template_names
-    return render(request, calm_template_names("backoffice/ai_control.html", enabled=flags(request)[CALM_FLAG]), context)
+    return render_ai_control(request, _backoffice_context("ai_control", request.user))
 
 
 def csrf_failure(request, reason=""):

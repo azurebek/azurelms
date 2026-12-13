@@ -46,8 +46,8 @@ class StudentSupportResultsTests(TestCase):
         Enrollment.objects.create(student=cls.other_student, cohort=cls.foreign_cohort, status=Enrollment.STATUS_ACTIVE)
         cls.assignment = Assignment.objects.create(lesson=cls.lesson, title='O‘zim haqimda', description='Private task')
         cls.quiz = Quiz.objects.create(lesson=cls.lesson, title='Salomlashish')
-        cls.exam = Exam.objects.create(course=cls.course, title='Oraliq imtihon', exam_type='visa', weight_percentage=40)
-        cls.foreign_exam = Exam.objects.create(course=cls.foreign_course, title='Begona imtihon', exam_type='visa', weight_percentage=40)
+        cls.exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.course, title='Oraliq imtihon', exam_type='visa', weight_percentage=40)
+        cls.foreign_exam = Exam.objects.create(publication_status=Exam.Publication.PUBLISHED, course=cls.foreign_course, title='Begona imtihon', exam_type='visa', weight_percentage=40)
         set_flag('frontend_v1_exam_review', enabled=True, actor=cls.owner, reason='Synthetic results test')
 
     def inspect(self, **overrides):
