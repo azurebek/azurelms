@@ -51,6 +51,10 @@ class InquiryTests(TestCase):
         self.assertEqual(self.client.get(inquiry.get_absolute_url()).status_code, 404)
         self.assertEqual(self.client.post(inquiry.get_absolute_url(), {"revision": 0}).status_code, 404)
         self.assertEqual(self.client.get(reverse("sit_backoffice:inquiries")).status_code, 302)
+        owner_url = reverse("sit_backoffice:inquiry_detail", args=[inquiry.public_id])
+        self.assertEqual(self.client.get(owner_url).status_code, 302)
+        self.assertEqual(self.client.post(owner_url, {"revision": 0, "status": "contacted"}).status_code, 302)
+        self.assertEqual(SITInquiryEvent.objects.count(), 1)
 
     def test_owner_updates_and_requester_withdraws_with_append_only_history(self):
         inquiry = self.submit()
