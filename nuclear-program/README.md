@@ -12,6 +12,11 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 
 ## Hozir qayerdamiz?
 
+**2026-12-13 — Bosh sahifa foni.** Sayt va dizayn → Sayt bosh sahifasi → Hero foni va media.
+Owner `/backoffice/landing/media/?target=background` sahifasida rasm yoki video yuklaydi,
+shaffoflikni 0–100% oralig‘ida sozlaydi va namunani ko‘rib saqlaydi. Fon va yon media tarixi alohida.
+`frontend.0028` mavjud fon fayllari uchun boshlang‘ich shaffoflikni 60% qilib belgilaydi.
+
 **2026-12-13 — DESIGN-02 integratsiyasi.** Owner barcha ishlarni bitta `main`ga yig‘ishni so‘radi.
 [PR #254](https://github.com/azurebek/azurelms/pull/254) S1–S9 va K1–K22 ishlarini messenger, imtihon
 muharriri, aloqa va to‘lov sozlamalari, bosh sahifa matni va media muharrirlari bilan birlashtiradi.
