@@ -58,8 +58,10 @@
           {% include 'blog/studio_field.html' with field=form.allow_comments label='O‘quvchilar izoh qoldira olsin' %}
         </div>
       </details>
-      <button type="submit" class="content-editor-button primary">Maqolani saqlash</button>
+      {% if form.instance.pk %}<button type="submit" name="editorial_action" value="stage" class="content-editor-button primary">Qoralamani saqlash</button>{% endif %}
+      <button type="submit" name="editorial_action" value="apply" class="content-editor-button{% if not form.instance.pk %} primary{% endif %}">{% if form.instance.pk %}Nashr holatini qo‘llash{% else %}Maqolani saqlash{% endif %}</button>
     </aside>
   </div>
 </form>
+{% if form.instance.pk %}{% include 'blog/studio_history.html' %}{% endif %}
 {% endblock %}

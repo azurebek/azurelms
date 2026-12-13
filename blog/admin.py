@@ -1,4 +1,5 @@
 from django.contrib import admin
+from core.admin_policy import ReadOnlyAdminMixin
 
 from .models import BlogComment, BlogCommentLike, BlogHomeSettings, BlogPost, BlogPostClap, BlogPostRead, BlogTag
 
@@ -16,7 +17,7 @@ class BlogTagAdmin(admin.ModelAdmin):
 
 
 @admin.register(BlogPost)
-class BlogPostAdmin(admin.ModelAdmin):
+class BlogPostAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("title", "author", "status", "featured", "published_at", "view_count", "clap_count")
     list_filter = ("status", "featured", "allow_comments", "tags")
     search_fields = ("title", "excerpt", "body", "author__username", "author__first_name", "author__last_name")

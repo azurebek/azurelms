@@ -105,7 +105,8 @@ class BlogStudioCopyTests(TestCase):
                 self.assertRedirects(response, reverse("blog:studio_edit", args=[post.slug]), fetch_redirect_response=False)
                 response = self.client.post(
                     reverse("blog:studio_edit", args=[post.slug]),
-                    self.payload(title="Rejadagi maqola", status="published", published_at="2030-01-02T10:00"),
+                    self.payload(title="Rejadagi maqola", status="published", published_at="2030-01-02T10:00",
+                                 edit_revision=post.edit_revision),
                 )
                 self.assertEqual(response.status_code, 302)
                 post.refresh_from_db()

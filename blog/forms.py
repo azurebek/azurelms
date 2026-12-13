@@ -5,6 +5,7 @@ from .models import BlogComment, BlogPost, BlogTag
 
 
 class BlogPostForm(forms.ModelForm):
+    edit_revision = forms.IntegerField(min_value=0, required=False, widget=forms.HiddenInput)
     tag_names = forms.CharField(
         required=False,
         help_text="Mavzularni vergul bilan ajrating. Masalan: grammatika, turk tili, maslahat.",
@@ -67,22 +68,20 @@ class BlogPostForm(forms.ModelForm):
             for name, placeholder in placeholders.items():
                 self.fields[name].widget.attrs["placeholder"] = placeholder
         if self.instance.pk:
-            self.fields["tag_names"].initial = ", ".join(self.instance.tags.values_list("name", flat=True))
+            self.fields["edit_revision"].required = True
+            self.initial["edit_revision"] = self.instance.edit_revision
+            tags = (self.instance.working_draft["tag_names"] if self.instance.working_draft
+                    else self.instance.tags.values_list("name", flat=True))
+            self.fields["tag_names"].initial = ", ".join(tags)
             if self.instance.published_at:
                 self.initial["published_at"] = timezone.localtime(self.instance.published_at).strftime("%Y-%m-%dT%H:%M")
 
-    def save(self, commit=True):
-        post = super().save(commit=commit)
-        if commit:
-            self._save_tags(post)
-        return post
+    def _save_m2m(self):
+        super()._save_m2m()
+        tags = [BlogTag.objects.get_or_create(name=name)[0] for name in self.cleaned_tag_names()]
+        self.instance.tags.set(tags)
 
-    def save_m2m(self):
-        super().save_m2m()
-        if self.instance.pk:
-            self._save_tags(self.instance)
-
-    def _save_tags(self, post):
+    def cleaned_tag_names(self):
         raw_tags = self.cleaned_data.get("tag_names", "")
         names = []
         for item in raw_tags.split(","):
@@ -90,8 +89,7 @@ class BlogPostForm(forms.ModelForm):
             if name and name.lower() not in {existing.lower() for existing in names}:
                 names.append(name)
 
-        tags = [BlogTag.objects.get_or_create(name=name)[0] for name in names]
-        post.tags.set(tags)
+        return sorted(names)
 
 
 class BlogCommentForm(forms.ModelForm):

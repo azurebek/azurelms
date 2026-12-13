@@ -1,0 +1,25 @@
+{% load l10n %}
+<section class="bo-editor-section content-editor-stack" id="publication-history" aria-labelledby="publication-history-title">
+  <h2 id="publication-history-title">Maqola va nashr tarixi</h2>
+  {% if editorial_error %}<p role="alert">{{ editorial_error }}</p>{% endif %}
+  {% if versions %}
+    <ul class="content-editor-stack">
+      {% for version in versions %}
+        <li>
+          {{ version.get_event_display }} · <time datetime="{{ version.created_at|date:'c' }}">{{ version.created_at|date:'d.m.Y H:i' }}</time>
+          {% if version.actor %} · {{ version.actor.get_full_name|default:version.actor.username }}{% endif %}
+          <form method="post" action="{% url 'blog:studio_edit' form.instance.slug %}">
+            {% csrf_token %}
+            <input type="hidden" name="version_number" value="{{ version.number|unlocalize }}">
+            <input type="hidden" name="edit_revision" value="{{ form.instance.edit_revision|unlocalize }}">
+            <button class="content-editor-button" type="submit" name="editorial_action" value="restore">Shu versiyani qoralamaga tiklash</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if versions.has_previous %}<a href="?history={{ versions.previous_page_number }}#publication-history">Yangi yozuvlar</a>{% endif %}
+    {% if versions.has_next %}<a href="?history={{ versions.next_page_number }}#publication-history">Oldingi yozuvlar</a>{% endif %}
+  {% else %}
+    <p>Tarix birinchi o‘zgarish saqlanganda boshlanadi.</p>
+  {% endif %}
+</section>

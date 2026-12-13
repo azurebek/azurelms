@@ -8,18 +8,19 @@ from frontend.public_v1 import PublicFrontendV1Mixin, safe_return_to
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Avg, F, Sum
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
-from . import listing
+from . import editorial_service, listing
 from .forms import BlogCommentForm, BlogPostForm
-from .models import BlogComment, BlogCommentLike, BlogHomeSettings, BlogPost, BlogPostClap, BlogPostRead
+from .models import BlogComment, BlogCommentLike, BlogHomeSettings, BlogPost, BlogPostClap, BlogPostRead, BlogPostVersion
 from .utils import forget_legacy_visitor_cookie, is_probable_bot, reader_key
 
 
@@ -28,7 +29,7 @@ class BlogStaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
     def test_func(self):
         user = self.request.user
-        return user.is_staff or user.is_superuser
+        return user.is_active and (user.is_staff or user.is_superuser)
 
 
 def _return_to(url):
@@ -216,16 +217,22 @@ class BlogStudioFormCopyMixin(BlogStudioPresentationMixin):
         kwargs["simple_copy"] = flag_enabled("backoffice_unified_navigation")
         return kwargs
 
+    def form_valid(self, form):
+        try:
+            self.object = editorial_service.save_editorial_form(
+                actor=self.request.user, form=form, stage_draft=self.request.POST.get("editorial_action") == "stage",
+            )
+        except editorial_service.StaleDraft as exc:
+            form.add_error(None, exc)
+            return self.render_to_response(self.get_context_data(form=form), status=409)
+        messages.success(self.request, "Maqola saqlandi.")
+        return redirect(self.get_success_url())
+
 
 class BlogPostCreateView(BlogStudioFormCopyMixin, BlogStaffRequiredMixin, CreateView):
     model = BlogPost
     form_class = BlogPostForm
     template_name = "blog/studio_form.html"
-
-    def form_valid(self, form):
-        form.instance.author = self.request.user
-        messages.success(self.request, "Blog posti saqlandi.")
-        return super().form_valid(form)
 
     def get_success_url(self):
         if self.object.is_live:
@@ -246,12 +253,43 @@ class BlogPostUpdateView(BlogStudioFormCopyMixin, BlogStaffRequiredMixin, Update
             return queryset
         return queryset.filter(author=self.request.user)
 
-    def form_valid(self, form):
-        messages.success(self.request, "Blog posti yangilandi.")
-        return super().form_valid(form)
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = editorial_service.working_copy(kwargs["instance"])
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        history = self.object.versions.select_related("actor").defer("snapshot")
+        context["versions"] = Paginator(history, 30).get_page(self.request.GET.get("history"))
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get("editorial_action") != "restore":
+            return super().post(request, *args, **kwargs)
+        self.object = self.get_object()
+        try:
+            revision = int(request.POST.get("edit_revision", ""))
+            version_number = int(request.POST.get("version_number", ""))
+        except ValueError:
+            raise Http404 from None
+        if not 0 <= revision <= 2147483647 or not 0 <= version_number <= 2147483647:
+            raise Http404
+        try:
+            editorial_service.restore_version(
+                actor=request.user, post_id=self.object.pk, expected_revision=revision, version_number=version_number,
+            )
+        except BlogPostVersion.DoesNotExist:
+            raise Http404 from None
+        except editorial_service.StaleDraft as exc:
+            form = self.form_class(instance=editorial_service.working_copy(self.object))
+            context = self.get_context_data(form=form, editorial_error=exc.messages[0])
+            return self.render_to_response(context, status=409)
+        messages.success(request, "Tarixdagi versiya qoralamaga tiklandi.")
+        return redirect("blog:studio_edit", slug=self.object.slug)
 
     def get_success_url(self):
-        if self.object.is_live:
+        if self.object.is_live and self.request.POST.get("editorial_action") != "stage":
             return self.object.get_absolute_url()
         return reverse("blog:studio_edit", kwargs={"slug": self.object.slug})
 
