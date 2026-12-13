@@ -224,6 +224,8 @@ class LandingPage(SingletonModel):
     hero_kicker_left = models.CharField(max_length=140, default="Turk tili · A1—C1 · Onlayn platforma", verbose_name="Hero kicker (chap)")
     hero_kicker_right = models.CharField(max_length=60, default="EST. 2024", verbose_name="Hero kicker (o'ng)")
     hero_primary_label = models.CharField(max_length=60, default="Bepul boshlash", verbose_name="Hero asosiy tugma matni")
+    courses_cta_label = models.CharField(max_length=60, default="Kurslarni ko‘rish", verbose_name="Kurslar tugmasi matni")
+    about_cta_label = models.CharField(max_length=60, default="Platforma bilan tanishish", verbose_name="Platforma tugmasi matni")
     hero_secondary_label = models.CharField(max_length=60, default="Daraja yo'lini ko'rish", verbose_name="Hero ikkinchi tugma matni")
 
     # --- Demo dashboard (hero ostidagi mock brauzer) ---
@@ -456,6 +458,16 @@ class LandingPortalListItem(models.Model):
 
     def __str__(self):
         return self.text
+
+
+class LandingRevision(models.Model):
+    """Owner-only evidence and reversible snapshots of the landing editor."""
+
+    kind = models.CharField(max_length=12, default="content", choices=(("content", "Content"), ("media", "Media")))
+
+    before = models.JSONField()
+    after = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class LandingProcessStep(models.Model):

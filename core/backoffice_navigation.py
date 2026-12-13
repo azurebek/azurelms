@@ -14,7 +14,7 @@ COURSE_ROUTES = {
     'backoffice_workspace_assignment_new', 'backoffice_workspace_assignment_edit',
     'backoffice_workspace_quiz_new', 'backoffice_workspace_quiz_edit',
 }
-DESIGN_ROUTES = {'backoffice_brand', 'backoffice_landing', 'backoffice_site_settings', 'backoffice_design', 'backoffice_workspace_site'}
+DESIGN_ROUTES = {'backoffice_brand', 'backoffice_landing', 'backoffice_landing_media', 'backoffice_site_settings', 'backoffice_design', 'backoffice_workspace_site'}
 PAYMENT_ROUTES = {'backoffice_receipts', 'backoffice_plan_edit', 'backoffice_workspace_payments', 'backoffice_workspace_plans'}
 SETTINGS_ROUTES = {
     'backoffice_control', 'backoffice_feature_flags', 'backoffice_runtime_settings',

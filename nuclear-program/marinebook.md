@@ -16,6 +16,13 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-13 [Codex] — B3.5 Bosh sahifa va PUB1.8b2 sozlamalari
+
+- `5fe16d0` matn, tugma matni va qadam uchun yozuvsiz namuna, sabab, tasdiq, audit, parallel tahrirni tekshirish va qaytarishni qo‘shdi. Legacy, V1 va Editorial manzillari saqlandi.
+- `f8fa418` hero media tekshiruvi, namunasi va xavfsiz qaytarish yo‘lini qo‘shdi. Eski fayl joyida qoladi. Edge’da PNG va WebM ko‘rildi, video V1 va Editorial sahifalarda yuklandi. Media yozish darvozasi owner uchun.
+- `python manage.py test core.test_landing_media core.test_landing_editor frontend.tests frontend.test_public_content_policy frontend.test_public_route_registry core.test_backoffice_capabilities core.test_backoffice_navigation core.test_backoffice_acceptance core.test_upload_validation frontend.test_release_readiness --noinput` (157 ta). Fayl turi va takror saqlash yakuniy tuzatishidan keyin `python manage.py test core.test_landing_media core.test_upload_validation --noinput` (23 ta). `python manage.py check --fail-level WARNING`, `python manage.py makemigrations --check --dry-run --noinput`.
+- To‘lov va aloqa [PR #270](https://github.com/azurebek/azurelms/pull/270) orqali `d3bb856`ga qo‘shildi. `a7bc385`dan so‘ng ruxsatlar va chek oqimi bo‘yicha 78 ta sinovdan 73 tasi o‘tdi, 5 tasi o‘tkazildi. Ikkala checkout sahifasi brauzerda tekshirildi. Productionda rekvizit yoki kontent almashtirilmadi.
+
 ## 2026-12-13 [Codex] — PUB1.8b2 Aloqa va to‘lov sozlamalari
 
 - `0fdce62` owner telefon, email va karta ma’lumotlarini tasdiq bilan saqlaydigan sahifa qo‘shdi. Checkout, bot va reliz tekshiruvi bir xil rekvizitni oladi. Eski namuna va to‘liq bo‘lmagan rekvizitlar xaridorga ko‘rinmaydi.

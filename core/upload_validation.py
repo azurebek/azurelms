@@ -69,6 +69,8 @@ PROFILES = {
     "image": {"kinds": IMAGE_KINDS, "max_bytes": 5 * MB, "label": "rasm"},
     # Chat biriktirmasi va vazifa fayli — rasm, PDF yoki office hujjati.
     "document": {"kinds": DOCUMENT_KINDS, "max_bytes": 12 * MB, "label": "hujjat yoki rasm"},
+    # Bosh sahifa oldindan boshqariladigan, hajmi chegaralangan video.
+    "video": {"kinds": ("mp4", "webm"), "max_bytes": 20 * MB, "label": "video"},
     # Imtihon speaking yozuvi — brauzer MediaRecorder chiqaradigan konteynerlar.
     "audio": {"kinds": AUDIO_KINDS, "max_bytes": 25 * MB, "label": "audio yozuv"},
     # Material kutubxonasi — ichki ombor, shu sabab eng keng ro'yxat: hujjat,
