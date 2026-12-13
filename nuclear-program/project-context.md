@@ -331,6 +331,13 @@ tasdiqlanadi; buyruqning mavjudligi xabar yetkazilganini isbotlamaydi.
 
 ### `classbook`
 
+2026-12-14. Yangi Classbook sessiyasi mashqlar tartibi, yakun sozlamalari va o‘quvchilar
+ro‘yxatini start tranzaksiyasida mahkamlaydi. Faol ruxsat qo‘shilish va javob vaqtida
+qayta tekshiriladi. Qatnashgan o‘quvchining dalili qoladi. Kutilgan ro‘yxatdagi va
+yakunda faol bo‘lgan o‘quvchiga qatnashmaganlik belgisi qo‘yiladi. CSV boshlang‘ich
+ro‘yxat, check-in va yakuniy belgini ko‘rsatadi. Eski sessiyalarning boshlang‘ich
+ro‘yxati mavjud bo‘lmasa, ekranda shu holat ko‘rsatiladi.
+
 Frontend V1 preparation (2026-09-26): default-OFF `frontend_v1_classbook_preparation`
 teacher home, mashq banki/create/edit va playbook rendererlarini tanlaydi.
 V1 GET playbook yaratmaydi; native POST/CSRF/HMAC snapshot va explicit consent.
@@ -369,6 +376,11 @@ crash/reload recovery va durable exact-operation receipt emas.
 - `/dars` va `/dars tugadi` tayyor Classbook playbook bo'lsa aynan shu orchestratorni chaqiradi; davomat posti adapter tomonidan bevosita yuborilganda duplicate group delivery yaratilmaydi.
 
 ### `cohorts`
+
+Chekni tasdiqlashda delivery qoidasi guruhga yangi qabul ochiqligini, a’zolik
+muzlatilganini, tarif mosligini va bo‘sh joyni amaldagi locklar ichida tekshiradi.
+Qaror rad etilsa chek ko‘rib chiqish uchun saqlanadi. Kursga kirish va bildirishnoma
+faqat muvaffaqiyatli qaror tranzaksiyasida paydo bo‘ladi.
 
 **Mas'uliyat:** Cohort va guruhlar, enrollment status va payment lifecycle, checkout, attendance.
 
@@ -522,11 +534,23 @@ amaldagi sahifa komponentlaridan foydalaniladi.
 
 ### `blog`
 
+`blog.editorial_service` post egasi yoki superuserning tahririni post qulfida
+saqlaydi va reviziyani tekshiradi. Ishchi qoralama public sahifadan alohida.
+Nashr harakati, qoralama va tiklash `BlogPostVersion` jadvaliga yoziladi.
+Eski maqolaning mavjud matni birinchi tahrirda tarixga olinadi.
+
 **Mas'uliyat:** Public blog list/detail, staff-only blog studio, tags, views/read tracking, claps, comments va likes.
 
 **Asosiy modellar:** `BlogHomeSettings`, `BlogTag`, `BlogPost`, `BlogPostRead`, `BlogPostClap`, `BlogComment`, `BlogCommentLike`
 
 ### `sit`
+
+`sit.inquiry_service` nashrdagi universitet va ixtiyoriy faol dastur bo‘yicha
+murojaat oladi. 24 soat ichidagi bir xil ochiq murojaat qaytariladi. Alohida yuborish
+kaliti, holat hodisalari va bildirishnomalar bir tranzaksiyada yoziladi.
+So‘rovchi o‘z murojaati va javoblarini ko‘radi hamda ochiq murojaatini bekor
+qilishi mumkin. Egasi boshqaruv panelida holatni o‘zgartiradi va javob yozadi.
+Universitet va dastur nomlari murojaat paytidagi shaklda saqlanadi.
 
 **Mas'uliyat:** Study in Turkey public portali — Turkiya universitetlari katalogi, fakultet/dastur/kontrakt ma'lumotlari, qabul holati, hujjatlar, e'lonlar va bilim bazasi.
 
