@@ -16,7 +16,9 @@
     <div class="d2-editor-columns">{% include 'blog/studio_field.html' with field=form.status label='Nashr holati' %}{% include 'blog/studio_field.html' with field=form.published_at label='Nashr vaqti' %}</div>
     <p class="c-caption">Nashr vaqti bo‘sh bo‘lsa, «Nashr etilgan» holatidagi maqola hozir ochiladi.</p>
     {% include 'blog/studio_field.html' with field=form.featured label='Bosh sahifada ajratib ko‘rsatish' %}{% include 'blog/studio_field.html' with field=form.allow_comments label='O‘quvchilar izoh qoldira olsin' %}
-    <button type="submit" class="ws-button ws-button-primary">Maqolani saqlash</button>
+    {% if form.instance.pk %}<button type="submit" name="editorial_action" value="stage" class="ws-button ws-button-primary">Qoralamani saqlash</button>{% endif %}
+    <button type="submit" name="editorial_action" value="apply" class="ws-button {% if form.instance.pk %}ws-button-secondary{% else %}ws-button-primary{% endif %}">{% if form.instance.pk %}Nashr holatini qo‘llash{% else %}Maqolani saqlash{% endif %}</button>
   </section>
 </form>
+{% if form.instance.pk %}{% include 'blog/studio_history.html' %}{% endif %}
 {% endblock %}

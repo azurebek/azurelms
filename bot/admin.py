@@ -1,4 +1,5 @@
 from django.contrib import admin
+from core.admin_policy import ReadOnlyAdminMixin
 
 from bot.models import (
     BotRuntimeSettings,
@@ -8,15 +9,16 @@ from bot.models import (
 
 
 @admin.register(TelegramLessonSession)
-class TelegramLessonSessionAdmin(admin.ModelAdmin):
+class TelegramLessonSessionAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("cohort", "lesson", "attendance_date", "status", "chat_id", "started_by", "started_at")
     list_filter = ("status", "attendance_date")
     search_fields = ("cohort__name", "lesson__title", "chat_title")
     raw_id_fields = ("cohort", "lesson", "started_by", "closed_by")
+    readonly_fields = ("classbook_start", "classbook_attendance")
 
 
 @admin.register(TelegramLessonCheckIn)
-class TelegramLessonCheckInAdmin(admin.ModelAdmin):
+class TelegramLessonCheckInAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("session", "enrollment", "telegram_user_id", "checked_in_at")
     list_filter = ("checked_in_at",)
     search_fields = ("enrollment__student__username", "telegram_username")

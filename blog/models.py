@@ -135,6 +135,8 @@ class BlogPost(models.Model):
     published_at = models.DateTimeField(blank=True, null=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    edit_revision = models.PositiveIntegerField(default=0, editable=False)
+    working_draft = models.JSONField(null=True, blank=True, editable=False)
 
     objects = BlogPostQuerySet.as_manager()
 
@@ -187,6 +189,29 @@ class BlogPost(models.Model):
             self.published_at = timezone.now()
 
         super().save(*args, **kwargs)
+
+
+class BlogPostVersion(models.Model):
+    class Event(models.TextChoices):
+        BASELINE = "baseline", "Avval saqlangan holat"
+        DRAFT = "draft", "Qoralama saqlandi"
+        PUBLISHED = "published", "Nashr etildi"
+        SCHEDULED = "scheduled", "Nashr rejalashtirildi"
+        UNPUBLISHED = "unpublished", "Nashrdan olindi"
+        RESTORED = "restored", "Qoralamaga tiklandi"
+
+    post = models.ForeignKey(BlogPost, on_delete=models.CASCADE, related_name="versions")
+    number = models.PositiveIntegerField()
+    event = models.CharField(max_length=12, choices=Event)
+    snapshot = models.JSONField(editable=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["post", "number"], name="blog_version_unique_number"),
+        ]
 
 
 class BlogPostRead(models.Model):

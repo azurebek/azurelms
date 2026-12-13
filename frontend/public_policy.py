@@ -158,6 +158,7 @@ PRIVATE_ROUTES = frozenset({
     # Blog studiyasi va interaktivlik (kirish kerak).
     "blog:studio", "blog:studio_create", "blog:studio_edit", "blog:clap", "blog:comment_create",
     "blog:comment_like",
+    "sit:inquiry_create", "sit:inquiry_list", "sit:inquiry_detail",
     # Mini App ichki sahifalari.
     "bot:miniapp_home", "bot:miniapp_courses", "bot:miniapp_ai", "bot:miniapp_profile",
     # Backoffice.

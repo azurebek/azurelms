@@ -1821,6 +1821,33 @@
   "differences": []
  },
  {
+  "name": "sit:inquiry_create",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "200",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "sit:inquiry_detail",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "200",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "sit:inquiry_list",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "200",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "sit:knowledge_detail",
   "class": "public",
   "anonymous": "200",
@@ -1909,6 +1936,24 @@
   "class": "private",
   "anonymous": "302>login",
   "authenticated": "302>login",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "sit_backoffice:inquiries",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "302>backoffice_workspace_home",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
+  "name": "sit_backoffice:inquiry_detail",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "302>backoffice_workspace_home",
   "deactivated": "302>login",
   "head": "302>login",
   "post": "302>login"

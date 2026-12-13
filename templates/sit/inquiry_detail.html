@@ -1,0 +1,27 @@
+{% extends "sit/base.html" %}
+{% block title %}SIT murojaati{% endblock %}
+{% block content %}
+<section class="section"><div class="wrap">
+  <a class="btn btn-ghost" href="{% url 'sit:inquiry_list' %}">Murojaatlarim</a>
+  <article class="panel">
+    <h1>{{ inquiry.university_snapshot.name }}</h1>
+    {% if inquiry.university_snapshot.program %}<p>{{ inquiry.university_snapshot.program }}</p>{% endif %}
+    <p role="status">{{ inquiry.get_status_display }}</p>
+    <p>{{ inquiry.goal|linebreaksbr }}</p>
+    <p>{{ inquiry.get_channel_display }} · {{ inquiry.created_at|date:"d.m.Y H:i" }}</p>
+    {% if replies %}
+      <h2>SIT jamoasidan javob</h2>
+      {% for reply in replies %}
+        <p>{{ reply.body|linebreaksbr }}<br><time datetime="{{ reply.event.occurred_at|date:'c' }}">{{ reply.event.occurred_at|date:"d.m.Y H:i" }}</time></p>
+      {% endfor %}
+    {% endif %}
+    {% if can_withdraw %}
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-ghost" type="submit">Murojaatni bekor qilish</button>
+      </form>
+    {% elif form.errors %}<p role="alert">Murojaat allaqachon yopilgan.</p>{% endif %}
+  </article>
+</div></section>
+{% endblock %}

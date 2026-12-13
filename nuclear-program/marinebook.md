@@ -16,6 +16,32 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-14 [Codex] — Dars tarixi, kursga kirish, blog va SIT
+
+- `52b08c8` Classbook’da dars boshlanganda amaldagi reja va ro‘yxatni saqlaydi.
+  Web va Telegram yakunda shu sozlamalarni ishlatadi. CSV boshlang‘ich ro‘yxat,
+  check-in va yakuniy belgini ko‘rsatadi. Eski darslarda avvalgi moslik oqimi saqlanadi.
+- `0992888` chek tasdiqlanganda qabul va a’zolik holatini tekshiradi. Sinov chek
+  tasdiqlanishidan oldin bloklangan kurs darsi tasdiqdan so‘ng ochilishini tekshiradi.
+- `cc79736` blog studiyasiga tahrir reviziyasi, nashr tarixi, mustaqil qoralama va
+  tarixdagi matnni qoralamaga tiklash imkonini qo‘shdi.
+- `774fb9d` SIT’da universitet va dastur bo‘yicha murojaat, yuborish dublikatlarini
+  yig‘ish, shaxsiy holat sahifasi, egasining javobi, bekor qilish va bildirishnomalarni qo‘shdi.
+- Messenger’da `core.test_websocket_security`, `messenger.test_socket_access_recheck`,
+  `messenger.test_message_transport` va `messenger.test_writer` origin, joriy ruxsat va
+  qayta yuborish invariantlarini tekshirdi.
+- `python manage.py test classbook.test_session_history sit.test_inquiries frontend.test_public_route_registry --noinput`
+  16 ta sinovdan 15 tasi o‘tdi, PostgreSQL race testi SQLite’da o‘tkazib yuborildi.
+  `node --test --test-reporter=dot tests/frontend_v1/*.test.mjs` 247/247.
+  `manage.py check --fail-level WARNING` va `manage.py makemigrations --check --dry-run --noinput` toza.
+- Edge’da 390 px va 1280 px da SIT murojaati, javob, bekor qilish va blog qoralamasini
+  saqlash tekshirildi. Lokal SQLite nusxasi tekshirildi, so‘ng `blog.0003`, `bot.0011`
+  va `sit.0003–0004` qo‘llandi.
+- Classbook bosh sahifasidan yakunlangan dars hisobotiga qaytish uchta shablonda tekshirildi.
+  `python manage.py test classbook.test_session_history classbook.test_frontend_v1 frontend.test_public_route_registry --noinput`
+  38 ta sinovdan 36 tasi o‘tdi, 2 tasi SQLite’da o‘tkazib yuborildi. Edge’da 390 px va
+  1280 px da hisobot va CSV havolasi ochildi.
+
 ## 2026-12-13 [Codex] — Faqat hero uchun fon
 
 - `084fad1` bosh sahifaning to‘rtta ko‘rinishida fon rasmi yoki ovozsiz videoni birinchi bo‘lim ichida

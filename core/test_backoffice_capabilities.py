@@ -281,7 +281,8 @@ HUB = "hub"                # faqat o'qiladigan bo'lim; kartalar ruxsatga qarab
 ROUTE_POLICY = {
     **{f"sit_backoffice:{name}": OWNER for name in (
         "dashboard", "universities", "university_create", "university_edit", "announcements",
-        "announcement_create", "announcement_edit", "guides", "guide_create", "guide_edit")},
+        "announcement_create", "announcement_edit", "guides", "guide_create", "guide_edit",
+        "inquiries", "inquiry_detail")},
     **{name: OWNER for name in (
         "backoffice_ai_kill_switch", "backoffice_ai_circuit_reset", "backoffice_feature_flags",
         "backoffice_runtime_settings", "backoffice_ai_cost", "backoffice_dead_letter", "backoffice_brand",

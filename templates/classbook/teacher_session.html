@@ -12,7 +12,7 @@
     <div class="cb-actions"><a class="cb-btn cb-btn-secondary" href="{% url 'classbook:teacher_session_export' session.id %}"><i class="bi bi-download"></i> CSV</a>{% if session.status == 'open' %}<form method="post" action="{% url 'classbook:session_finish' session.id %}" data-confirm="Darsni yakunlaysizmi? Davomat yoziladi, dars ochiladi va uyga vazifa yuboriladi.">{% csrf_token %}<button class="cb-btn cb-btn-danger" type="submit"><i class="bi bi-stop-fill"></i> Darsni yakunlash</button></form>{% endif %}</div>
   </header>
   <div class="cb-stat-grid">
-    <div class="cb-stat"><span>Davomat</span><strong><b data-attendance-count>{{ attendance_count }}</b>/{{ roster_count }}</strong><small>check-in yoki mashq</small></div>
+    <div class="cb-stat"><span>Qatnashganlar</span><strong data-attendance-count>{{ attendance_count }}</strong><small>{% if incomplete_roster %}Dars boshidagi ro‘yxat saqlanmagan{% else %}Dars boshidagi ro‘yxat: {{ start_roster_count }}{% endif %}</small></div>
     <div class="cb-stat"><span>Joriy mashq</span><strong>{% if current_activity %}{{ current_activity.order }}{% else %}—{% endif %}</strong><small>{% if current_activity %}{{ current_activity.snapshot.title }}{% else %}ochiq mashq yo'q{% endif %}</small></div>
     <div class="cb-stat"><span>Telegram navbati</span><strong data-delivery-pending>{{ delivery_counts.queued|default:0 }}</strong><small>{{ delivery_counts.failed|default:0 }} xato</small></div>
   </div>

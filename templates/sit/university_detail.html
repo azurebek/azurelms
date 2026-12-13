@@ -163,7 +163,7 @@
         {# To'lov da'vosi, ustoz xonasi va umumiy AI'ga yo'llash SIT-01 so'rov oqimigacha olib tashlangan (PUB1.6b, SIT1.0a). #}
         <div class="help-card" id="help">
           <div class="eyebrow">Hujjat topshirish</div>
-          <h3>Hujjat topshirish bo'yicha savol</h3>
+          <h3>Hujjat topshirish bo'yicha savol</h3>{% if university.is_published %}<a class="btn btn-primary" href="{% url 'sit:inquiry_create' university.slug %}">Murojaat yuborish</a>{% endif %}
           {% if site_settings.public_contact_phone or site_settings.public_contact_email %}
             <p>Savolingizni platformaga yuboring:</p>
             <p data-sit-help-contact>
@@ -171,7 +171,7 @@
               {% if site_settings.public_contact_email %}<a href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}
             </p>
           {% else %}
-            <p data-sit-help-unavailable>Onlayn ariza hozircha qabul qilinmaydi. Talab va hujjatlarni shu sahifadan hamda rasmiy manbadan tekshiring.</p>
+            <p data-sit-help-unavailable>Qabul talablari va hujjatlarni rasmiy universitet saytidan tekshiring.</p>
           {% endif %}
         </div>
         {% endif %}

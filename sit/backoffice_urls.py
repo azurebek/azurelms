@@ -1,12 +1,14 @@
 from django.urls import path
 
-from . import backoffice_views
+from . import backoffice_views, inquiry_views
 
 
 app_name = "sit_backoffice"
 
 urlpatterns = [
     path("", backoffice_views.dashboard, name="dashboard"),
+    path("inquiries/", inquiry_views.owner_queue, name="inquiries"),
+    path("inquiries/<uuid:public_id>/", inquiry_views.owner_detail, name="inquiry_detail"),
     path("universities/", backoffice_views.university_list, name="universities"),
     path(
         "universities/new/",

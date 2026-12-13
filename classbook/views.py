@@ -7,6 +7,7 @@ import uuid
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.db.models.fields.files import FieldFile
@@ -18,7 +19,7 @@ from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from bot.models import TelegramLessonSession
-from cohorts.models import Enrollment, enrollment_active_access_q
+from cohorts.models import Attendance, Enrollment, enrollment_active_access_q
 from core.access import teacher_cohort_queryset, teacher_course_queryset
 from core.private_media_views import serve_private_file
 from courses.models import Lesson
@@ -81,8 +82,9 @@ def _teacher_activity(user, activity_id):
 @user_passes_test(_is_teacher)
 def teacher_home(request):
     context = _teacher_context(request.user)
+    scoped_cohorts = teacher_cohort_queryset(request.user)
     cohorts = list(
-        teacher_cohort_queryset(request.user)
+        scoped_cohorts
         .filter(is_active=True)
         .select_related("course")
         .annotate(
@@ -103,11 +105,18 @@ def teacher_home(request):
         }
         for lesson in cohort.classbook_lessons:
             lesson.classbook_playbook = playbooks.get(lesson.id)
+    closed_sessions = TelegramLessonSession.objects.filter(
+        cohort__in=scoped_cohorts, status=TelegramLessonSession.STATUS_CLOSED,
+    ).select_related("cohort", "lesson").only(
+        "cohort__name", "lesson__title", "started_at", "closed_at",
+    ).order_by("-started_at", "-pk")
     context.update({
         "cohorts": cohorts,
         "open_sessions": TelegramLessonSession.objects.filter(
-            cohort__in=teacher_cohort_queryset(request.user), status=TelegramLessonSession.STATUS_OPEN
+            cohort__in=scoped_cohorts, status=TelegramLessonSession.STATUS_OPEN
         ).select_related("cohort", "lesson"),
+        "closed_sessions": Paginator(closed_sessions, 8).get_page(request.GET.get("history")),
+        "history_requested": "history" in request.GET,
         "exercise_count": Exercise.objects.filter(course__in=context["teacher_courses"], is_active=True).count(),
     })
     return v1.render_page(request, "teacher_home", context)
@@ -364,6 +373,16 @@ def session_start(request, cohort_id, lesson_id):
 
 def _session_context(session):
     current = current_activity_for_session(session)
+    recorded = session.classbook_attendance
+    checkin_ids = (set(map(int, recorded["checkins"])) if recorded is not None
+                   else set(session.checkins.values_list("enrollment_id", flat=True)))
+    start_roster = session.classbook_start["roster"] if session.classbook_start is not None else None
+    if start_roster is not None:
+        roster_count = len(checkin_ids.union(start_roster))
+    elif session.status == TelegramLessonSession.STATUS_OPEN:
+        roster_count = Enrollment.objects.filter(enrollment_active_access_q(), cohort=session.cohort).count()
+    else:
+        roster_count = None
     delivery_counts = {
         row["status"]: row["total"]
         for row in session.classbook_group_deliveries.values("status").annotate(total=Count("id"))
@@ -376,8 +395,10 @@ def _session_context(session):
         ).order_by("order", "id"),
         "current_activity": current,
         "next_activity": next_activity_for_session(session),
-        "attendance_count": session.checkins.count(),
-        "roster_count": Enrollment.objects.filter(enrollment_active_access_q(), cohort=session.cohort).count(),
+        "attendance_count": len(checkin_ids),
+        "roster_count": roster_count,
+        "start_roster_count": len(start_roster) if start_roster is not None else None,
+        "incomplete_roster": start_roster is None,
         "leaderboard": session_leaderboard(session, limit=10),
         "delivery_counts": delivery_counts,
     }
@@ -422,8 +443,19 @@ def _csv_response(filename):
 def teacher_session_export(request, session_id):
     session = _teacher_session(request.user, session_id)
     activities = list(session.classbook_activities.select_related("exercise").order_by("order", "id"))
+    checkins = {item.enrollment_id: item for item in session.checkins.all()}
+    start_roster = set(session.classbook_start["roster"]) if session.classbook_start is not None else None
+    recorded = session.classbook_attendance
+    final_marks = recorded["marks"] if recorded is not None else {}
+    checkin_times = (recorded["checkins"] if recorded is not None else {
+        str(pk): timezone.localtime(row.checked_in_at).isoformat() for pk, row in checkins.items()
+    })
+    roster_ids = set(start_roster or ()).union(map(int, checkin_times), map(int, final_marks))
+    in_report = Q(pk__in=roster_ids)
+    if start_roster is None and session.status == TelegramLessonSession.STATUS_OPEN:
+        in_report |= enrollment_active_access_q()
     enrollments = list(
-        Enrollment.objects.filter(enrollment_active_access_q(), cohort=session.cohort)
+        Enrollment.objects.filter(in_report, cohort=session.cohort)
         .select_related("student")
         .order_by("student__first_name", "student__last_name", "student__username")
     )
@@ -431,7 +463,6 @@ def teacher_session_export(request, session_id):
         (item.enrollment_id, item.activity_id): item
         for item in StudentResponse.objects.filter(activity__session=session)
     }
-    checkins = {item.enrollment_id: item for item in session.checkins.all()}
     ranking = {row["student"].id: row for row in session_leaderboard(session)}
     late_cutoff = session.started_at + datetime.timedelta(minutes=session.late_after_minutes)
 
@@ -443,6 +474,8 @@ def teacher_session_export(request, session_id):
         "Ism",
         "Username",
         "Email",
+        "Dars boshidagi ro‘yxat",
+        "Check-in vaqti",
         "Davomat",
         "O'rin",
         "Jami ball",
@@ -451,7 +484,17 @@ def teacher_session_export(request, session_id):
     ])
     for enrollment in enrollments:
         checkin = checkins.get(enrollment.id)
-        attendance = "Kelmadi" if not checkin else ("Kech" if checkin.checked_in_at > late_cutoff else "Keldi")
+        mark = final_marks.get(str(enrollment.pk))
+        if mark:
+            attendance = dict(Attendance.STATUS_CHOICES)[mark]
+        elif session.status == TelegramLessonSession.STATUS_OPEN and checkin:
+            attendance = "Kech" if checkin.checked_in_at > late_cutoff else "Keldi"
+        elif session.status == TelegramLessonSession.STATUS_OPEN:
+            attendance = "Yakunlanmagan"
+        elif session.classbook_attendance is not None:
+            attendance = "Belgilanmagan"
+        else:
+            attendance = "Yakuniy belgi saqlanmagan"
         leader = ranking.get(enrollment.student_id)
         scores = []
         for activity in activities:
@@ -461,11 +504,23 @@ def teacher_session_export(request, session_id):
             _csv_safe(enrollment.student.get_full_name() or enrollment.student.username),
             _csv_safe(enrollment.student.username),
             _csv_safe(enrollment.student.email),
+            "Saqlanmagan" if start_roster is None else ("Ha" if enrollment.pk in start_roster else "Yo‘q"),
+            checkin_times.get(str(enrollment.pk), ""),
             attendance,
             leader["rank"] if leader else "",
             leader["score"] if leader else 0,
             leader["max_score"] if leader else 0,
             *scores,
+        ])
+    for enrollment_id in sorted(roster_ids.difference(row.pk for row in enrollments)):
+        # Preserve the evidence count when a membership/account is removed.
+        # The session never stores an extra copy of the learner's identity.
+        writer.writerow([
+            "A’zolik topilmadi", "", "",
+            "Saqlanmagan" if start_roster is None else ("Ha" if enrollment_id in start_roster else "Yo‘q"),
+            checkin_times.get(str(enrollment_id), ""),
+            dict(Attendance.STATUS_CHOICES).get(final_marks.get(str(enrollment_id)), "Belgilanmagan"),
+            "", "", "", *[""] * len(activities),
         ])
     return response
 

@@ -73,10 +73,18 @@ def validate_checkout(*, plan, enrollment):
     from subscriptions.catalog import validate_purchase_plan
 
     validate_purchase_plan(plan=plan, enrollment=enrollment)
-    if not enrollment.cohort.is_active and enrollment.status == "pending":
-        raise DeliveryUnavailable("Bu guruhga yangi qabul yopilgan.", code="cohort_closed")
+    validate_admission(enrollment)
     validate_plan_cohort(plan=plan, cohort=enrollment.cohort)
     validate_seat(cohort=enrollment.cohort, enrollment=enrollment)
+
+
+def validate_admission(enrollment):
+    from .models import Enrollment
+
+    if enrollment.status == Enrollment.STATUS_FROZEN:
+        raise DeliveryUnavailable("A’zolik muzlatilgan. Avval a’zolik holatini ko‘rib chiqing.", code="enrollment_frozen")
+    if not enrollment.cohort.is_active and enrollment.status == Enrollment.STATUS_PENDING:
+        raise DeliveryUnavailable("Bu guruhga yangi qabul yopilgan.", code="cohort_closed")
 
 
 def lock_cohorts(*cohort_ids):
