@@ -1,17 +1,49 @@
 {% extends "backoffice/base.html" %}
-{% block title %}Sayt sozlamalari{% endblock %}
+{% block bo_title %}Aloqa va to‘lov{% endblock %}
+{% block bo_icon %}bi-sliders{% endblock %}
 {% block bo_content %}
-<section class="bo-editor-section">
-  <h1>Aloqa va to‘lov rekvizitlari</h1>
-  <p>Telefon va email ochiq sahifalarda ko‘rinadi. To‘lov sahifasi va Telegram bot shu karta hamda izohdan foydalanadi.</p>
-  <p>{% if payment_ready %}Amaldagi karta …{{ payment_ready.number|slice:"-4:" }}{% else %}To‘lov rekvizitlari hozir ko‘rsatilmayapti.{% endif %}</p>
-  <form method="post" class="bo-editor-form">
+<div class="bo-editor bo-site-editor">
+  <header class="bo-editor-heading">
+    <h1>Aloqa va to‘lov rekvizitlari</h1>
+    <p>Aloqa ma’lumotlari ochiq sahifalarda ko‘rinadi. Checkout va Telegram bot shu yerda saqlangan rekvizitlardan foydalanadi.</p>
+  </header>
+  <form method="post" class="bo-form">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="lc-btn lc-btn-primary">Saqlash</button>
+    {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+    {{ form.non_field_errors }}
+
+    <section class="bo-editor-section" aria-labelledby="site-contact-title">
+      <h2 id="site-contact-title">Aloqa</h2>
+      <div class="bo-editor-fields">
+        {% include "backoffice/editor_field.html" with field=form.contact_phone %}
+        {% include "backoffice/editor_field.html" with field=form.contact_email %}
+      </div>
+    </section>
+
+    <section class="bo-editor-section" aria-labelledby="site-payment-title">
+      <h2 id="site-payment-title">To‘lov</h2>
+      <p class="bo-editor-help">{% if payment_ready %}Amaldagi karta oxiri …{{ payment_ready.number|slice:"-4:" }}{% else %}To‘lov rekvizitlari hozir ko‘rsatilmayapti.{% endif %}</p>
+      <div class="bo-editor-fields">
+        {% include "backoffice/editor_field.html" with field=form.payment_card_number %}
+        {% include "backoffice/editor_field.html" with field=form.payment_card_holder %}
+        {% include "backoffice/editor_field.html" with field=form.payment_provider_label %}
+        {% include "backoffice/editor_field.html" with field=form.payment_instruction %}
+      </div>
+    </section>
+
+    <section class="bo-editor-section" aria-labelledby="site-approval-title">
+      <h2 id="site-approval-title">O‘zgarishni tasdiqlash</h2>
+      {% include "backoffice/editor_field.html" with field=form.reason %}
+      {% include "backoffice/editor_field.html" with field=form.confirm %}
+      <div class="bo-editor-actions"><button type="submit" class="bo-editor-save">Saqlash</button></div>
+    </section>
   </form>
-</section>
-{% if changes %}<section class="bo-editor-section"><h2>So‘nggi o‘zgarishlar</h2>
-  <ul>{% for change in changes %}<li>{{ change.created_at|date:"d.m.Y H:i" }} · {{ change.actor_label }} · {{ change.reason }}</li>{% endfor %}</ul>
-</section>{% endif %}
+
+  {% if changes %}
+  <details class="bo-editor-details">
+    <summary>So‘nggi o‘zgarishlar</summary>
+    <ul>{% for change in changes %}<li><time datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|date:"d.m.Y H:i" }}</time> · {{ change.actor_label }} · {{ change.reason }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</div>
 {% endblock %}

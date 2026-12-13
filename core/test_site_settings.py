@@ -29,6 +29,11 @@ class SiteSettingsEditorTests(TestCase):
         self.client.force_login(self.owner)
         response = self.client.get(self.url)
         self.assertContains(response, "Aloqa va to‘lov rekvizitlari")
+        self.assertContains(response, "css/form-controls.css")
+        self.assertContains(response, 'class="bo-form"')
+        self.assertContains(response, 'for="id_payment_card_number"')
+        self.assertContains(response, 'id="id_payment_card_number_helptext"')
+        self.assertContains(response, 'class="bo-editor-save"')
         self.assertIn("no-store", response.headers["Cache-Control"])
         self.assertFalse(SiteSettings.objects.exists())
 

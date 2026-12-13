@@ -33,9 +33,11 @@ APP_BUNDLE = ("frontend_v1/css/auth.css", "frontend_v1/css/learning.css", "front
 BUDGETS = {
     ("legacy", "public"): {"css": 22_500, "js": 3_200},
     ("legacy", "auth"): {"css": 19_000, "js": 8_500},
-    ("v1", "public"): {"css": 9_100, "js": 2_600},
+    # Shared native control styles add 754 gzip bytes. Allow 760 bytes
+    # for this stylesheet and preserve the existing JavaScript limits.
+    ("v1", "public"): {"css": 9_860, "js": 2_600},
     # Register ham PE8 dan byudjet to'plamida: 8 245 JS (auth-form + Telegram), ~10% zaxira.
-    ("v1", "auth"): {"css": 9_200, "js": 9_100},
+    ("v1", "auth"): {"css": 9_960, "js": 9_100},
     # PUBLIC-02 editorial ramka (2026-10-31 o'lchovi + ~10%): V1 ochiq + `public-editorial.css` (~3.5 KB).
     ("editorial", "public"): {"css": 13_800, "js": 2_600},
     # PE8 (2026-11-06): public ramka + auth.css; learning.css/shell.js yuklanmaydi.

@@ -31,7 +31,12 @@
 .bo-editor-heading { margin-bottom:1.5rem; }
 .bo-editor-heading h1 { font-size:1.75rem; line-height:1.3; margin:.75rem 0; }
 .bo-editor-heading p { color:var(--ink-3); }
+.bo-site-editor { max-width:60rem; }
 .bo-editor-field { margin-bottom:1rem; }
+.bo-editor-fields > .bo-editor-field { margin:0; }
+.bo-editor-field > :where(input:not([type=hidden],[type=checkbox],[type=radio],[type=range]),select,textarea) { inline-size:100%; }
+.bo-editor-field > .bo-help { margin-bottom:0; }
+.bo-editor .bo-editor-check :where(input[type=checkbox]) { inline-size:1.125rem; block-size:1.125rem; margin: .2em 0 0; }
 .bo-editor-field > label { display:block; margin-bottom:.5rem; }
 .bo-editor-field > .bo-editor-check { display:flex; align-items:flex-start; gap:.65rem; }
 .bo-editor-check input { margin-top:.4em; }

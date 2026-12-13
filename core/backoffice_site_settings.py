@@ -46,9 +46,8 @@ class SiteContactsPaymentForm(forms.ModelForm):
         )
         self.fields["payment_card_number"].help_text = "16 raqam. Bo‘sh qoldirilsa karta ko‘rsatilmaydi."
         self.fields["reason"].help_text = "Sabab maydoniga karta raqamini yozmang."
-        for field in self.visible_fields():
-            if not isinstance(field.field.widget, forms.CheckboxInput):
-                field.field.widget.attrs["class"] = "lc-input"
+        self.fields["contact_phone"].widget.attrs["inputmode"] = "tel"
+        self.fields["payment_card_number"].widget.attrs["inputmode"] = "numeric"
 
     def clean_contact_phone(self):
         value = self.cleaned_data["contact_phone"]

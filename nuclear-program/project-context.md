@@ -511,6 +511,13 @@ qaytarish uchun saqlanadi. `/backoffice/site-settings/` aloqa va to‘lovni
 `SiteSettings`ga yozadi. Legacy checkout, V1 checkout, Telegram va reliz
 tekshiruvi `frontend/payment_details.py`dan bir xil rekvizit oladi.
 
+**Forma elementlari (2026-12-13).** Web sahifalari, imtihon va Telegram
+Mini App shablonlari `static/css/form-controls.css`dagi umumiy uslubdan
+foydalanadi. Sahifaning maxsus klasslari ustun turadi. Yangi backoffice
+formalarida yorliq, yordam matni va xatolar uchun
+`templates/backoffice/editor_field.html` ishlatiladi. Tugmalar uchun
+amaldagi sahifa komponentlaridan foydalaniladi.
+
 **Brend assetlari (2026-07-22):** `SiteSettings` to'rtta rasm maydonini saqlaydi — `logo_image` (yorug' fon wordmark), `logo_dark_image` (qorong'i fon wordmark), `logo_mark_image` (ixcham kvadrat belgi), `favicon_image`. Rasm bo'lmasa `logo_mark_text` + `brand_name` matnli fallback ishlaydi. Barcha logo yuzalari `templates/components/brand_logo.html` canonical adapteri orqali o'qiydi (`use_wordmark`, `dark`, `mark_only`, `mark_class`, `name_class`, `image_class` parametrlari); favicon uchun `templates/components/brand_favicon.html`. Qiymatlar global `frontend.context_processors.site_settings_context` orqali `site_settings` nomida yetkaziladi. `core.test_brand_control.BrandSurfaceContractTests` yangi shell canonical komponentni chetlab o'tsa testni yiqitadi.
 
 ### `blog`
