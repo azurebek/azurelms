@@ -15,8 +15,9 @@
   </form>{% endif %}
   {% if promo_quote and quote_token and not pending_receipt %}
   <section class="c-card p-panel f-records-stack"><h2>2. To‘lov ma’lumotlari</h2>
-    {% if site_settings.payment_card_number %}<dl class="f-records-facts"><div><dt>Karta raqami</dt><dd>{{ site_settings.payment_card_number }}</dd></div>{% if site_settings.payment_card_holder %}<div><dt>Qabul qiluvchi</dt><dd>{{ site_settings.payment_card_holder }}</dd></div>{% endif %}{% if site_settings.payment_provider_label %}<div><dt>To‘lov usuli</dt><dd>{{ site_settings.payment_provider_label }}</dd></div>{% endif %}</dl>{% else %}<p class="c-alert c-alert--info">To‘lov rekvizitlari hali ko‘rsatilmagan. To‘lov qilishdan oldin yordam bo‘limi orqali aniqlashtiring.</p>{% endif %}
-    {% if site_settings.payment_instruction %}<p>{{ site_settings.payment_instruction|linebreaksbr }}</p>{% endif %}
+    {% with payment=site_settings.checkout_payment %}{% if payment %}<dl class="f-records-facts"><div><dt>Karta raqami</dt><dd>{{ payment.number }}</dd></div>{% if payment.holder %}<div><dt>Qabul qiluvchi</dt><dd>{{ payment.holder }}</dd></div>{% endif %}{% if payment.provider %}<div><dt>To‘lov usuli</dt><dd>{{ payment.provider }}</dd></div>{% endif %}</dl>
+    {% if payment.instruction %}<p>{{ payment.instruction|linebreaksbr }}</p>{% endif %}
+    {% else %}<p class="c-alert c-alert--info">To‘lov rekvizitlari sozlanmagan. Pul o‘tkazishdan oldin yordam bo‘limiga murojaat qiling.</p>{% endif %}{% endwith %}
   </section>
   <form method="post" action="{{ request.path }}" enctype="multipart/form-data" class="c-card p-panel f-records-stack" data-library-form>
     {% csrf_token %}<input type="hidden" name="frontend_v1_checkout" value="1"><input type="hidden" name="quote_token" value="{{ quote_token }}"><input type="hidden" name="plan_id" value="{{ selected_plan.pk }}"><input type="hidden" name="promo_code" value="{{ submitted_promo_code }}">

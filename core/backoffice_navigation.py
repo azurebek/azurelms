@@ -14,7 +14,7 @@ COURSE_ROUTES = {
     'backoffice_workspace_assignment_new', 'backoffice_workspace_assignment_edit',
     'backoffice_workspace_quiz_new', 'backoffice_workspace_quiz_edit',
 }
-DESIGN_ROUTES = {'backoffice_brand', 'backoffice_landing', 'backoffice_design', 'backoffice_workspace_site'}
+DESIGN_ROUTES = {'backoffice_brand', 'backoffice_landing', 'backoffice_site_settings', 'backoffice_design', 'backoffice_workspace_site'}
 PAYMENT_ROUTES = {'backoffice_receipts', 'backoffice_plan_edit', 'backoffice_workspace_payments', 'backoffice_workspace_plans'}
 SETTINGS_ROUTES = {
     'backoffice_control', 'backoffice_feature_flags', 'backoffice_runtime_settings',
@@ -123,7 +123,7 @@ def section_links(request, section):
         if owner:
             if enabled['backoffice_design_workspace']:
                 rows += [('Ko‘rinish', 'backoffice_design')]
-            rows += [('Logo va brend', 'backoffice_brand'), ('Sayt bosh sahifasi', 'backoffice_landing')]
+            rows += [('Logo va brend', 'backoffice_brand'), ('Sayt bosh sahifasi', 'backoffice_landing'), ('Aloqa va to‘lov', 'backoffice_site_settings')]
         rows += [('Blog', 'blog:studio')]
         if owner:
             rows += [('Turkiyada o‘qish', 'sit_backoffice:dashboard')]

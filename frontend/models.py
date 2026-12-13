@@ -706,19 +706,28 @@ class SiteSettings(SingletonModel):
     contact_email = models.EmailField(default="info@azurelms.uz", verbose_name="Email")
     contact_address = models.CharField(max_length=255, blank=True, verbose_name="Manzil")
     support_url = models.URLField(blank=True, verbose_name="Qo'llab-quvvatlash havolasi")
+    @property
+    def checkout_payment(self):
+        from .payment_details import configured_payment
+
+        return configured_payment(self)
+
     payment_card_number = models.CharField(
         max_length=32,
-        default="8600 1234 5678 9012",
+        blank=True,
+        default="",
         verbose_name="To'lov karta raqami",
     )
     payment_card_holder = models.CharField(
         max_length=120,
-        default="Azizbek Sirojiddinov",
+        blank=True,
+        default="",
         verbose_name="Karta egasi",
     )
     payment_provider_label = models.CharField(
         max_length=120,
-        default="Uzcard / Humo",
+        blank=True,
+        default="",
         verbose_name="To'lov turi yoki bank",
     )
     payment_instruction = models.CharField(

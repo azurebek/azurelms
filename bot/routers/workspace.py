@@ -688,13 +688,15 @@ async def cb_enroll_plan(callback: types.CallbackQuery, lms_user):
         await callback.message.answer(result.message)
         return
     price = f"{result.amount:,}".replace(",", " ")
-    card_holder = f"\nKarta egasi: <b>{html.escape(result.card_holder)}</b>" if result.card_holder else ""
+    card_holder = f"\nKarta egasi: <b>{html.escape(result.card_holder)}</b>"
+    provider = f"\nTo‘lov usuli: {html.escape(result.payment_provider)}" if result.payment_provider else ""
+    instruction = f"\n{html.escape(result.payment_instruction)}\n" if result.payment_instruction else ""
     await callback.message.answer(
         f"✅ Tanlandi: <b>{html.escape(result.course_title)}</b> · "
         f"{html.escape(result.plan_name)} tarifi\n\n"
         f"💳 <b>To'lov:</b> {price} so'm\n"
-        f"Karta: <code>{html.escape(result.card_number)}</code>{card_holder}\n"
-        f"Davr: {result.period_start} — {result.period_end}\n\n"
+        f"Karta: <code>{html.escape(result.card_number)}</code>{card_holder}{provider}\n"
+        f"Davr: {result.period_start} — {result.period_end}\n{instruction}\n"
         f"To'lovni amalga oshirib, <b>chek rasmini (skrinshot) shu chatga yuboring</b> 📸\n"
         f"Administrator tasdiqlagach kursga kirish ochiladi.",
         parse_mode=HTML_MODE,

@@ -31,6 +31,9 @@ from users.models import CustomUser, Notification
 class PaymentFixture:
     def setUp(self):
         super().setUp()
+        from frontend.models import SiteSettings
+
+        SiteSettings.objects.create(pk=1, payment_card_number="8600 1111 2222 3333", payment_card_holder="Sinov Qabul")
         media = tempfile.TemporaryDirectory(prefix="azurelms-payment-test-")
         self.addCleanup(media.cleanup)
         override = override_settings(PRIVATE_MEDIA_ROOT=media.name)

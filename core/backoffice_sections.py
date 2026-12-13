@@ -75,6 +75,8 @@ def site(request):
                            'backoffice_design', 'Dizayn ustaxonasini ochish', primary=True)]
         cards += [card('Logo va brend', 'Platforma nomi, logotipi va brend ma’lumotlarini yangilang.', 'backoffice_brand', 'Brendni tahrirlash'),
                   card('Sayt bosh sahifasi', 'Tashrif buyuruvchilar ko‘radigan bosh sahifa matni va bo‘limlarini tahrirlang.', 'backoffice_landing', 'Bosh sahifani tahrirlash'),
+                  card('Aloqa va to‘lov', 'Ochiq aloqa kanallari va to‘lov rekvizitlarini boshqaring.',
+                       'backoffice_site_settings', 'Sozlamalarni tahrirlash'),
                   card('Da’volar dalili', 'Talaba soni, foiz, reyting va o‘quvchi fikrlari faqat dalil va rozilik bilan saytda chiqadi.',
                        'backoffice_claim_evidence', 'Dalillarni ko‘rish'),
                   card('Huquqiy hujjatlar', 'Maxfiylik siyosati va foydalanish shartlari: versiya, tasdiq, kuchga kirish sanasi va oldingisiga qaytish.',

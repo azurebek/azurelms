@@ -36,6 +36,9 @@ def receipt_file(name="bot-receipt.png"):
 
 class BotReceiptLandsOnTheChosenCourseTests(TestCase):
     def setUp(self):
+        from frontend.models import SiteSettings
+
+        SiteSettings.objects.create(pk=1, payment_card_number="8600 1111 2222 3333", payment_card_holder="Sinov Qabul")
         self.student = User.objects.create_user(
             username="two-course-student",
             email="two-course@example.com",

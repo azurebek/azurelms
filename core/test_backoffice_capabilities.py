@@ -286,6 +286,7 @@ ROUTE_POLICY = {
         "backoffice_ai_kill_switch", "backoffice_ai_circuit_reset", "backoffice_feature_flags",
         "backoffice_runtime_settings", "backoffice_ai_cost", "backoffice_dead_letter", "backoffice_brand",
         "backoffice_design", "backoffice_design_state", "backoffice_design_command", "backoffice_landing",
+        "backoffice_site_settings",
         "backoffice_claim_evidence", "backoffice_legal_documents", "backoffice_legal_new", "backoffice_legal_edit",
         "backoffice_legal_preview", "backoffice_release_readiness", "backoffice_catalog", "backoffice_plan_edit",
         "backoffice_cohort_create", "backoffice_cohort_edit", "backoffice_cohort_members", "backoffice_control",

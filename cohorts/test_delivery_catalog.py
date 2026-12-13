@@ -31,6 +31,9 @@ from users.models import CustomUser, Notification
 class DeliveryFixture:
     def setUp(self):
         super().setUp()
+        from frontend.models import SiteSettings
+
+        SiteSettings.objects.create(pk=1, payment_card_number="8600 1111 2222 3333", payment_card_holder="Sinov Qabul")
         self.owner = CustomUser.objects.create_superuser(username="delivery-owner", email="owner@example.test", password="test")
         self.student = CustomUser.objects.create_user(username="delivery-user", email="user@example.test")
         self.course = Course.objects.create(title="Delivery", description="d", level="beginner", instructor=self.owner)

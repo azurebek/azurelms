@@ -1331,6 +1331,8 @@ class EnrollBeginResult(ActionResult):
     amount: int = 0
     card_number: str = ""
     card_holder: str = ""
+    payment_provider: str = ""
+    payment_instruction: str = ""
     period_start: str = ""
     period_end: str = ""
 
@@ -1361,8 +1363,7 @@ def begin_course_enrollment(user, course_id, plan_id):
         resolve_checkout_enrollment,
     )
     from cohorts.models import PaymentReceipt, PendingReceiptExists
-    from frontend.models import SiteSettings
-    from subscriptions.models import Plan
+    from frontend.payment_details import configured_payment, UNAVAILABLE_MESSAGE
     from subscriptions.catalog import purchase_plans
     from django.core.exceptions import ValidationError
 
@@ -1372,6 +1373,10 @@ def begin_course_enrollment(user, course_id, plan_id):
     plan = purchase_plans(student=user, course=course).filter(id=plan_id).first()
     if not plan:
         return EnrollBeginResult(ok=False, code="plan_missing", message="Tarif topilmadi.")
+
+    details = configured_payment()
+    if not details:
+        return EnrollBeginResult(ok=False, code="payment_unavailable", message=UNAVAILABLE_MESSAGE)
 
     try:
         enrollment, _created, _cohort = resolve_checkout_enrollment(student=user, course=course, plan=plan)
@@ -1398,7 +1403,6 @@ def begin_course_enrollment(user, course_id, plan_id):
         return EnrollBeginResult(ok=False, code="unavailable", message=" ".join(exc.messages))
 
     start, end = _checkout_period(enrollment)
-    site = SiteSettings.current()
     return EnrollBeginResult(
         ok=True,
         code="begun",
@@ -1406,8 +1410,10 @@ def begin_course_enrollment(user, course_id, plan_id):
         course_title=course.title,
         plan_name=plan.name,
         amount=int(plan.price),
-        card_number=site.payment_card_number or "",
-        card_holder=site.payment_card_holder or "",
+        card_number=details.number,
+        card_holder=details.holder,
+        payment_provider=details.provider,
+        payment_instruction=details.instruction,
         period_start=start.strftime("%d.%m.%Y"),
         period_end=end.strftime("%d.%m.%Y"),
     )

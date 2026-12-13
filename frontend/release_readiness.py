@@ -174,25 +174,21 @@ def _contact_item():
         return _item("support_contact", "Aloqa kanali", GREEN, True, f"Saytda ko'rinadi: {', '.join(channels)}.")
     return _item("support_contact", "Aloqa kanali", RED, True,
                  "Telefon ham, email ham sozlanmagan (namuna qiymatlar ko'rsatilmaydi).",
-                 "Admin → Platforma sozlamalari (ENABLE_LEGACY_ADMIN=True): telefon yoki email kiriting.",
-                 "admin:frontend_sitesettings_changelist")
+                 "Sayt sozlamalariga telefon yoki email kiriting.",
+                 "backoffice_site_settings")
 
 
 def _payment_item():
-    from frontend.models import SiteSettings
+    from .payment_details import configured_payment
 
-    site = SiteSettings.current()
-    card = (site.payment_card_number or "").strip()
-    fix = "Admin → Platforma sozlamalari (ENABLE_LEGACY_ADMIN=True): haqiqiy karta raqami va egasini kiriting."
-    if not card:
-        return _item("payment_details", "To'lov rekvizitlari", RED, True,
-                     "Karta raqami kiritilmagan — checkout qayerga to'lashni ko'rsatmaydi.", fix,
-                     "admin:frontend_sitesettings_changelist")
-    if card == SiteSettings._meta.get_field("payment_card_number").default:
-        return _item("payment_details", "To'lov rekvizitlari", RED, True,
-                     "Namuna karta raqami turibdi — xaridor checkout va botda shu raqamni ko'radi.", fix,
-                     "admin:frontend_sitesettings_changelist")
-    return _item("payment_details", "To'lov rekvizitlari", GREEN, True, f"Karta …{card[-4:]} ko'rsatiladi.")
+    details = configured_payment()
+    if not details:
+        return _item("payment_details", "To‘lov rekvizitlari", RED, True,
+                     "Amaldagi karta raqami va egasi sozlanmagan.",
+                     "Sayt sozlamalarida karta raqami va egasini kiriting.",
+                     "backoffice_site_settings")
+    return _item("payment_details", "To‘lov rekvizitlari", GREEN, True,
+                 f"Karta …{details.number[-4:]} ko‘rsatiladi.")
 
 
 def _email_item():

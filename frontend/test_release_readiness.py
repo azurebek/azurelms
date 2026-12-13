@@ -68,7 +68,7 @@ class ReadyWorld(TestCase):
             legal.publish(row, actor=self.owner, reason="Nashr", effective_at=timezone.now(),
                           expected_document_revision=LegalDocument.objects.get(kind=kind).revision)
         SiteSettings.objects.update_or_create(pk=1, defaults={"contact_phone": "+998 90 000 00 00",
-                                                              "payment_card_number": "8600 5555 6666 7777"})
+                                                              "payment_card_number": "8600 5555 6666 7777", "payment_card_holder": "Sinov Qabul"})
         Plan.objects.create(name="Oddiy", price=Decimal("200000"), order=1)
         self.course = Course.objects.create(title="Turk tili A1", description="<p>d</p>", level="beginner")
         Cohort.objects.create(course=self.course, name="Guruh 1", start_date=timezone.localdate())
@@ -126,7 +126,7 @@ class SelectorTests(ReadyWorld):
         self.assertEqual(by_key(gate.release_readiness())["support_contact"].status, gate.RED)
 
     def test_a_sample_or_empty_card_number_blocks_the_pilot(self):
-        sample = SiteSettings._meta.get_field("payment_card_number").default
+        sample = "8600-1234-5678-9012"
         for card in (sample, "", "   "):
             with self.subTest(card=card):
                 SiteSettings.objects.filter(pk=1).update(payment_card_number=card)
