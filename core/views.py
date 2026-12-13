@@ -149,7 +149,7 @@ def backoffice_brand(request):
             changed_fields = form.changed_brand_fields
             if changed_fields:
                 with transaction.atomic():
-                    brand_settings = form.save()
+                    brand_settings.save(update_fields=changed_fields)
                     field_labels = [form.fields[name].label for name in changed_fields]
                     reason = form.cleaned_data["change_reason"].strip()
                     record_audit_event(

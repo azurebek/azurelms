@@ -336,6 +336,8 @@ class TeamMemberAdmin(admin.ModelAdmin):
 
 @admin.register(SiteSettings)
 class SiteSettingsAdmin(admin.ModelAdmin):
+    readonly_fields = ("contact_phone", "contact_email", "payment_card_number",
+                       "payment_card_holder", "payment_provider_label", "payment_instruction")
     fieldsets = (
         (
             "Brend va logo",
@@ -384,7 +386,14 @@ class SiteSettingsAdmin(admin.ModelAdmin):
     )
 
     def has_add_permission(self, request):
-        return not SiteSettings.objects.exists()
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        if form.changed_data:
+            obj.save(update_fields=form.changed_data)
 
 
 @admin.register(LandingNavItem)

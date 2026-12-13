@@ -757,6 +757,9 @@ class EnrollmentFlowTests(TestCase):
     """F3.5 — botdan kursga yozilish: tarif tanlash → chek yuborish."""
 
     def setUp(self):
+        from frontend.models import SiteSettings
+
+        SiteSettings.objects.create(pk=1, payment_card_number="8600 1111 2222 3333", payment_card_holder="Sinov Qabul")
         from subscriptions.models import Plan
 
         self.teacher = User.objects.create_user(

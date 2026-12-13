@@ -1,0 +1,17 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Sayt sozlamalari{% endblock %}
+{% block bo_content %}
+<section class="bo-editor-section">
+  <h1>Aloqa va to‘lov rekvizitlari</h1>
+  <p>Telefon va email ochiq sahifalarda ko‘rinadi. To‘lov sahifasi va Telegram bot shu karta hamda izohdan foydalanadi.</p>
+  <p>{% if payment_ready %}Amaldagi karta …{{ payment_ready.number|slice:"-4:" }}{% else %}To‘lov rekvizitlari hozir ko‘rsatilmayapti.{% endif %}</p>
+  <form method="post" class="bo-editor-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="lc-btn lc-btn-primary">Saqlash</button>
+  </form>
+</section>
+{% if changes %}<section class="bo-editor-section"><h2>So‘nggi o‘zgarishlar</h2>
+  <ul>{% for change in changes %}<li>{{ change.created_at|date:"d.m.Y H:i" }} · {{ change.actor_label }} · {{ change.reason }}</li>{% endfor %}</ul>
+</section>{% endif %}
+{% endblock %}
