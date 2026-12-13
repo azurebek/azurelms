@@ -28,6 +28,12 @@ from .models import (
 
 @admin.register(LandingPage)
 class LandingPageAdmin(admin.ModelAdmin):
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
     fieldsets = (
         (
             "Yon panel (rail)",
@@ -198,7 +204,7 @@ class LandingPageAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         # Yagona (Singleton) model uchun faqat 1 ta yozuv yaratishga ruxsat beramiz.
-        return not LandingPage.objects.exists()
+        return False
 
 
 class LandingHeroSlideMetricInline(admin.TabularInline):
@@ -272,7 +278,14 @@ class LandingPortalListItemAdmin(admin.ModelAdmin):
 @admin.register(LandingProcessStep)
 class LandingProcessStepAdmin(admin.ModelAdmin):
     list_display = ("title", "icon_class", "is_visible", "order")
-    list_editable = ("icon_class", "is_visible", "order")
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 @admin.register(AboutPage)
 class AboutPageAdmin(admin.ModelAdmin):

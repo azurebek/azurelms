@@ -52,8 +52,8 @@ def _visible(model):
     return list(model.objects.filter(is_visible=True).order_by("order", "id"))
 
 
-def _how_it_works(page):
-    steps = _visible(LandingProcessStep)
+def _how_it_works(page, steps=None):
+    steps = _visible(LandingProcessStep) if steps is None else [step for step in steps if step.is_visible]
     if steps:
         return steps
     texts = (
@@ -92,13 +92,13 @@ def home_courses():
     )
 
 
-def home_projection(renderer=None):
+def home_projection(renderer=None, *, page=None, steps=None):
     renderer = renderer or current_renderer()
-    page = LandingPage.current()
+    page = LandingPage.current() if page is None else page
     data = {
         "page": page,
         "statistics": verified_landing_statistics(),
-        "how_it_works_steps": _how_it_works(page),
+        "how_it_works_steps": _how_it_works(page, steps),
     }
     if renderer == LEGACY:
         data.update(

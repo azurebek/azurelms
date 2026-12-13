@@ -18,7 +18,7 @@ from core import student_support_views as student_support
 from core import design_views
 from core import backoffice_claims
 from core import backoffice_legal
-from core import backoffice_release, backoffice_site_settings
+from core import backoffice_release, backoffice_site_settings, landing_editor
 from subscriptions import backoffice_views as catalog_views
 
 handler404 = "core.views.page_not_found"
@@ -88,7 +88,7 @@ urlpatterns = [
     path('backoffice/control/design/state/', design_views.state, name='backoffice_design_state'),
     path('backoffice/control/design/command/', design_views.command, name='backoffice_design_command'),
     path('design/theme.css', design_views.theme_css, name='design_theme_css'),
-    path('backoffice/landing/', core_views.backoffice_landing, name='backoffice_landing'),
+    path('backoffice/landing/', landing_editor.landing, name='backoffice_landing'),
     path('backoffice/claims/', backoffice_claims.claim_evidence, name='backoffice_claim_evidence'),
     # Huquqiy hujjat versiyalari (PUB1.5a).
     path('backoffice/legal/', backoffice_legal.legal_documents, name='backoffice_legal_documents'),

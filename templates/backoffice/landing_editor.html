@@ -15,35 +15,35 @@
     <h1>Bosh sahifa matnlari</h1>
     <p>Bo‘limni tanlang va uning matnlarini o‘zgartiring. Saqlaganingizda barcha bo‘limlardagi o‘zgarishlar bosh sahifada darhol ko‘rinadi.</p>
   </div>
-  <a class="lc-back" href="/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Saytni ko'rish</a>
 </section>
 
 <div class="lc-layout">
   <section class="lc-panel lc-nav-jump" aria-label="Tahrirlanadigan bo‘lim">
     <label class="lc-mobile-nav" for="lc-section-picker">Qaysi bo‘limni tahrirlaysiz?
       <select id="lc-section-picker" class="lc-input" data-lc-picker>
-        {% for section in form.sections %}<option value="{{ section.key }}">{{ section.title }}{% if section.has_error %} — xatoni tuzating{% endif %}</option>{% endfor %}
+        {% for section in form.sections %}<option value="{{ section.key }}">{{ section.title }}{% if section.has_error or section.key == "how" and steps.total_error_count %} — xatoni tuzating{% endif %}</option>{% endfor %}
       </select>
     </label>
     <nav class="lc-toc" aria-label="Bosh sahifa bo‘limlari">
       {% for section in form.sections %}
-      <button type="button" class="lc-toc-item" data-lc-target="{{ section.key }}" aria-controls="lc-{{ section.key }}"{% if section.has_error %} data-lc-error="1"{% endif %}><span class="lc-toc-num">{{ section.number }}</span><span class="lc-toc-label">{{ section.title }}</span>{% if section.has_error %}<span class="lc-toc-dot" title="Xatolik bor"></span>{% endif %}</button>
+      <button type="button" class="lc-toc-item" data-lc-target="{{ section.key }}" aria-controls="lc-{{ section.key }}"{% if section.has_error or section.key == "how" and steps.total_error_count %} data-lc-error="1"{% endif %}><span class="lc-toc-num">{{ section.number }}</span><span class="lc-toc-label">{{ section.title }}</span>{% if section.has_error or section.key == "how" and steps.total_error_count %}<span class="lc-toc-dot" title="Xatolik bor"></span>{% endif %}</button>
       {% endfor %}
     </nav>
   </section>
-  <form class="lc-form" method="post" onsubmit="return confirm('Bosh sahifa o‘zgarishlarini saqlaysizmi? Sayt darhol yangilanadi.');">
+  <form class="lc-form" method="post">
     {% csrf_token %}
+    {{ form.base }}
+    <input type="hidden" name="preview_key" value="{% if not restore %}{{ preview.key }}{% endif %}">
     {% if form.non_field_errors %}<div class="lc-errors">{{ form.non_field_errors }}</div>{% endif %}
 
     {% for section in form.sections %}
-    <section class="lc-panel lc-section" data-lc-section="{{ section.key }}"{% if section.has_error %} data-lc-error="1"{% endif %} id="lc-{{ section.key }}">
+    <section class="lc-panel lc-section" data-lc-section="{{ section.key }}"{% if section.has_error or section.key == "how" and steps.total_error_count %} data-lc-error="1"{% endif %} id="lc-{{ section.key }}">
       <div class="lc-panel-head">
         <span class="lc-num">{{ section.number }}</span>
         <div class="lc-panel-title">
           <h2>{{ section.title }}</h2>
           <p>{{ section.desc }}</p>
         </div>
-        <a class="lc-jump" href="/{% if section.anchor %}#{{ section.anchor }}{% endif %}" target="_blank" rel="noopener" title="Sahifada ko'rish"><i class="bi bi-arrow-up-right-circle"></i> Ko'rish</a>
       </div>
       <div class="lc-fields">
         {% for field in section.fields %}
@@ -55,6 +55,16 @@
         </label>
         {% endfor %}
       </div>
+      {% if section.key == "how" %}
+      <h3>Jarayon qadamlari</h3>
+      <p>Kichik tartib raqami oldin chiqadi. Oxirgi qadam yashirilsa, sahifa amaldagi namunaviy qadamlarni qayta ko‘rsatadi. Yangi qadam uchun oxirgi qatorni to‘ldiring.</p>
+      {{ steps.management_form }}{{ steps.non_form_errors }}
+      {% for step in steps %}
+      <fieldset class="lc-step"><legend>{% if step.instance.pk %}{{ step.instance.title }}{% else %}Yangi qadam{% endif %}</legend>
+        {{ step.as_p }}
+      </fieldset>
+      {% endfor %}
+      {% endif %}
     </section>
     {% endfor %}
 
@@ -63,6 +73,9 @@
         <span class="lc-num">✓</span>
         <div class="lc-panel-title"><h2>O‘zgarishlarni saqlash</h2><p>Barcha bo‘limlar birga saqlanadi va sayt darhol yangilanadi. Kim, qachon va nima sababdan o‘zgartirgani tarixda qoladi.</p></div>
       </div>
+      <label class="lc-field">{{ form.renderer.label }} {{ form.renderer }} {{ form.renderer.errors }}</label>
+      <button class="lc-save" name="action" value="preview" type="submit">Saqlashdan oldin ko‘rish</button>
+      {% if not restore %}{% include "backoffice/landing_preview_frame.html" %}{% endif %}
       <label class="lc-field">
         <span class="lc-label">{{ form.change_reason.label }}</span>
         {{ form.change_reason }}
@@ -71,12 +84,37 @@
       </label>
       <label class="lc-confirm">{{ form.confirm_change }} <span>{{ form.confirm_change.label }}</span></label>
       {% for error in form.confirm_change.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
-      <button class="lc-save" type="submit"><i class="bi bi-check2-circle"></i> Bosh sahifani saqlash</button>
+      {% if preview.key and not restore %}
+      <button class="lc-save" name="action" value="publish" type="submit">Bosh sahifani saqlash</button>
+      {% endif %}
     </section>
   </form>
 
-    <details class="lc-panel lc-audit bo-editor-details">
+    {% if restore %}
+    {% include "backoffice/landing_preview_frame.html" %}
+    <form class="lc-panel" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="base" value="{{ base }}">
+      <input type="hidden" name="revision" value="{{ rollback_id }}">
+      <input type="hidden" name="renderer" value="{{ renderer }}">
+      <input type="hidden" name="preview_key" value="{{ preview.key }}">
+      {{ restore.non_field_errors }}
+      <p>{{ restore.change_reason.label_tag }} {{ restore.change_reason }} {{ restore.change_reason.errors }}</p>
+      <p>{{ restore.confirm_change }} {{ restore.confirm_change.label_tag }} {{ restore.confirm_change.errors }}</p>
+      {% if preview.key %}<button class="lc-save" name="action" value="rollback" type="submit">Oldingi holatga qaytarish</button>{% endif %}
+    </form>
+    {% endif %}
+    <details class="lc-panel lc-audit bo-editor-details"{% if restore %} open{% endif %}>
       <summary>So‘nggi o‘zgarishlar</summary>
+      {% for revision in revisions %}
+      <form method="post" class="lc-revision">
+        {% csrf_token %}
+        <input type="hidden" name="base" value="{{ base }}">
+        <input type="hidden" name="renderer" value="{{ renderer }}">
+        <input type="hidden" name="revision" value="{{ revision.pk }}">
+        <button name="action" value="preview_rollback" type="submit">{{ revision.created_at|date:"d.m.Y H:i" }} dan oldingi sahifani ko‘rish</button>
+      </form>
+      {% endfor %}
       {% for entry in recent_landing_changes %}
         <article><strong>{{ entry.actor_label|default:"tizim" }}</strong><time>{{ entry.created_at|date:"d.m.Y H:i" }}</time><p>{{ entry.display_message }}</p></article>
       {% empty %}<p class="lc-empty">Hali bosh sahifa o'zgarishi yozilmagan.</p>{% endfor %}

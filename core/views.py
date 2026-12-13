@@ -24,7 +24,7 @@ from courses.models import Course, Exam, ExamSection, Lesson, LessonProgress, Mo
 from messenger.models import ChatRoom
 from messenger.rag import get_rag_index_status
 from subscriptions.models import PromoCode
-from frontend.models import LandingPage, SiteSettings
+from frontend.models import SiteSettings
 
 from .backoffice_forms import (
     CourseBackofficeForm,
@@ -33,7 +33,6 @@ from .backoffice_forms import (
     LessonBackofficeForm,
 )
 from .brand_forms import BrandSettingsForm
-from .landing_forms import LandingPageForm
 from .control_center import build_control_center_snapshot
 from . import frontend_v1_editors as editor_v1
 from . import system_states
@@ -714,45 +713,6 @@ def backoffice_dead_letter(request):
     response = render(request, "backoffice/dead_letter.html", context)
     patch_cache_control(response, private=True, no_store=True)
     return response
-
-
-@login_required
-@user_passes_test(_is_control_center_owner)
-def backoffice_landing(request):
-    """Owner-only bosh sahifa (landing) matn editori."""
-    landing = LandingPage.load()
-    if request.method == "POST":
-        form = LandingPageForm(request.POST, instance=landing)
-        if form.is_valid():
-            changed_fields = form.changed_landing_fields
-            if changed_fields:
-                with transaction.atomic():
-                    landing = form.save()
-                    field_labels = [form.fields[name].label for name in changed_fields]
-                    reason = form.cleaned_data["change_reason"].strip()
-                    record_audit_event(
-                        action="landing.update",
-                        request=request,
-                        target=landing,
-                        target_label="Bosh sahifa",
-                        reason=reason,
-                        after={"changed_fields": ", ".join(field_labels)},
-                    )
-                messages.success(request, "Bosh sahifa yangilandi. O'zgarishlar saytda darhol ko'rinadi.")
-            else:
-                messages.info(request, "Bosh sahifa qiymatlarida o'zgarish topilmadi; hech narsa yozilmadi.")
-            return redirect("backoffice_landing")
-    else:
-        form = LandingPageForm(instance=landing)
-
-    context = {
-        "active_nav": "backoffice",
-        "bo_active": "landing",
-        "counts": {},
-        "form": form,
-        "recent_landing_changes": audit_trail_for(landing),
-    }
-    return render(request, "backoffice/landing_editor.html", context)
 
 
 def _private_support_handoff(view):
