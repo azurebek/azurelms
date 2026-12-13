@@ -1,0 +1,19 @@
+.s-calm .d2-attendance-body .p-page-heading .c-eyebrow,
+.s-calm .d2-attendance-body .p-page-heading .c-lead:empty { display: none; }
+.s-calm .d2-attendance-filter { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.25fr) auto; align-items: end; gap: var(--az-space-3); }
+.s-calm .d2-attendance-filter .c-field { width: 100%; }
+.s-calm .d2-attendance-filter p { grid-column: 1 / -1; }
+.s-calm .d2-attendance-month { display: grid; grid-template-columns: var(--az-control) minmax(0, 1fr) var(--az-control); align-items: center; gap: var(--az-space-2); text-align: center; }
+.s-calm .d2-attendance-month .c-button { padding: 0; font-size: var(--az-text-xl); }
+.s-calm .d2-attendance-body .f-attendance-calendar { border-collapse: separate; border-spacing: var(--az-space-1); margin-top: var(--az-space-2); }
+.s-calm .d2-attendance-body .f-attendance-calendar td { padding: 0; }
+.s-calm .d2-attendance-body .f-attendance-day { width: 100%; min-height: 3.25rem; border: 1px solid var(--az-border); border-radius: var(--az-radius-sm); }
+.s-calm .d2-attendance-summary { display: flex; flex-wrap: wrap; gap: var(--az-space-4); padding-block: var(--az-space-3); border-block: 1px solid var(--az-border); }
+.s-calm .d2-attendance-summary div { display: flex; gap: var(--az-space-2); }
+.s-calm .d2-attendance-summary dd { order: -1; margin: 0; font-weight: 600; }
+.s-calm .d2-attendance-days { margin-top: var(--az-space-3); padding: 0; list-style: none; }
+.s-calm .d2-attendance-days li { display: flex; justify-content: space-between; gap: var(--az-space-2); padding-block: var(--az-space-3); border-top: 1px solid var(--az-border); }
+@media (width < 560px) {
+  .s-calm .d2-attendance-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-calm .d2-attendance-filter > :first-child, .s-calm .d2-attendance-filter .c-button { grid-column: 1 / -1; }
+}

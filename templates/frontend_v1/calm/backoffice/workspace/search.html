@@ -1,0 +1,17 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_section %}Qidiruv{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-search">
+  <header class="d2-admin-title"><h1>Kerakli joyni toping</h1></header>
+  <form method="get" class="d2-admin-filters" role="search" aria-label="Boshqaruvda qidirish">
+    <label for="workspace-query">Qidiruv<input type="search" id="workspace-query" name="q" value="{{ q }}" maxlength="200" placeholder="Kurs, dars yoki o‘quvchi ismi"></label><input type="hidden" name="kind" value="{{ kind }}"><button class="ws-button ws-button-primary" type="submit">Qidirish</button>
+  </form>
+  {% if search_error %}<div class="ws-notice ws-notice-error" role="alert" tabindex="-1" data-form-errors>{{ search_error }}</div>{% endif %}
+  <nav class="d2-admin-tabs" aria-label="Qidiruv turi">{% for tab in search_tabs %}<a href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>
+  <section class="d2-admin-section" aria-labelledby="admin-search-results">
+    <div class="d2-admin-section-head"><h2 id="admin-search-results">{% if q and not search_error %}Qidiruv natijalari{% else %}Ko‘p kerak bo‘ladigan bo‘limlar{% endif %}</h2>{% if q and not search_error %}<span class="d2-admin-note">{{ page_obj.paginator.count }} ta natija</span>{% endif %}</div>
+    <div class="d2-admin-rows">{% for item in search_rows %}<a href="{{ item.url }}"><span><strong>{{ item.title }}</strong><small>{{ item.subtitle }}</small></span><span>{{ item.label }} →</span></a>{% empty %}<p class="d2-admin-empty">{% if q %}Mos natija topilmadi. <a class="ws-link" href="{% url 'backoffice_workspace_search' %}">Qidiruvni tozalash</a>{% else %}Nom yozib qidiring.{% endif %}</p>{% endfor %}</div>
+  </section>
+  {% if page_obj.has_other_pages %}<nav class="ws-pagination" aria-label="Qidiruv sahifalari">{% if page_obj.has_previous %}<a class="ws-button" href="?{{ pagination_query }}&amp;page={{ page_obj.previous_page_number }}">Oldingi</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="ws-button" href="?{{ pagination_query }}&amp;page={{ page_obj.next_page_number }}">Keyingi</a>{% endif %}</nav>{% endif %}
+</div>
+{% endblock %}

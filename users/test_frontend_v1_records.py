@@ -1,14 +1,18 @@
 """Records V1 consumes canonical data; synthetic DB, no live services."""
 import datetime
+import re
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from cohorts.models import Attendance, Cohort, Enrollment, PaymentReceipt
 from core.flags import flag_by_slug, set_flag
 from courses.models import Certificate, Course, Lesson, LessonProgress, Module
+from frontend.a11y_probe import probe
 from frontend.models import LegalPage, SiteSettings
 from gamification.models import Badge, EarnedBadge
 from subscriptions.models import Plan
@@ -54,6 +58,158 @@ class RecordsV1Tests(TestCase):
                 self.assertNotContains(response, '/_preview/')
                 self.assertNotContains(response, '/static/js/app.js')
                 self.assertNotContains(response, 'FOREIGN PRIVATE')
+
+    def test_calm_notification_page_keeps_safe_targets_and_renderer_boundary(self):
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S3 notifications regression')
+        response = self.client.get(reverse('notifications'))
+        self.assertTemplateUsed(response, 'frontend_v1/calm/records/notifications.html')
+        self.assertContains(response, 'd2-records-body')
+        self.assertContains(response, '/static/frontend_v1/css/calm-pages.css')
+        self.assertContains(response, f'href="{self.notice.url}"')
+        self.assertNotContains(response, 'FOREIGN PRIVATE NOTICE')
+
+    def test_calm_results_routes_keep_canonical_records(self):
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S4 records regression')
+        for name, template, marker in (
+            ('certificates', 'certificates', 'd2-certificates-body'),
+            ('attendance_calendar', 'attendance', 'd2-attendance-body'),
+            ('leaderboard', 'leaderboard', 'd2-leaderboard-body'),
+        ):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name))
+                self.assertTemplateUsed(response, f'frontend_v1/calm/records/{template}.html')
+                self.assertContains(response, marker)
+                self.assertContains(response, '/static/frontend_v1/css/calm-pages.css')
+                self.assertContains(response, '<h1>Natijalarim</h1>', html=True)
+                self.assertEqual([item['name'] for item in response.context['records_tabs']],
+                                 ['attendance_calendar', 'leaderboard', 'certificates'])
+                self.assertNotContains(response, 'FOREIGN PRIVATE')
+
+        set_flag('platform_calm_v1', enabled=False, reason='DESIGN-02 S4 renderer boundary')
+        response = self.client.get(reverse('attendance_calendar'))
+        self.assertTemplateUsed(response, 'frontend_v1/records/attendance.html')
+        self.assertTemplateNotUsed(response, 'frontend_v1/calm/records/attendance.html')
+        self.assertNotContains(response, '/static/frontend_v1/css/calm-pages.css')
+
+    def test_calm_certificates_preserve_owned_document_and_appendix(self):
+        certificate = Certificate.objects.create(student=self.user, course=self.course, final_score=82, certificate_id='CALM-CERT')
+        url = reverse('certificates')
+        with CaptureQueriesContext(connection) as original:
+            off = self.client.get(url)
+        self.assertTemplateNotUsed(off, 'frontend_v1/calm/records/certificates.html')
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 certificates')
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(url)
+        self.assertEqual(len(current), len(original))
+        self.assertContains(response, 'data-calm-page="certificates"')
+        self.assertContains(response, '82')
+        for route in ('certificate_detail', 'certificate_appendix'):
+            self.assertContains(response, reverse(route, args=[certificate.certificate_id]))
+
+    def test_calm_attendance_keeps_calendar_filter_and_scoped_day_totals(self):
+        Attendance.objects.create(enrollment=self.enrollment, lesson=self.lesson, date=self.today, status=Attendance.STATUS_PARTIAL)
+        Attendance.objects.create(enrollment=self.other_enrollment, lesson=self.lesson, date=self.today, status=Attendance.STATUS_PRESENT)
+        url = reverse('attendance_calendar')
+        query = {'year': self.today.year, 'month': self.today.month, 'cohort': self.cohort.pk}
+        with CaptureQueriesContext(connection) as original:
+            off = self.client.get(url, query)
+        self.assertTemplateNotUsed(off, 'frontend_v1/calm/records/attendance.html')
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 attendance')
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(url, query)
+        self.assertEqual(len(current), len(original))
+        self.assertContains(response, 'data-calm-page="attendance"')
+        for field in ('year', 'month', 'cohort'):
+            self.assertContains(response, f'name="{field}"')
+        self.assertEqual(response.context['attendance_summary'], {'present': 0, 'partial': 1, 'absent': 0})
+        self.assertNotContains(response, self.foreign.name)
+
+    def test_calm_help_and_payments_leave_results_tabs_and_keep_owned_data(self):
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S5 support and payment regression')
+        help_response = self.client.get(reverse('help_center'))
+        self.assertTemplateUsed(help_response, 'frontend_v1/calm/records/help.html')
+        self.assertContains(help_response, 'd2-help-body')
+        self.assertContains(help_response, '/static/frontend_v1/css/calm-account.css')
+        self.assertEqual([(finding.rule, finding.detail) for finding in probe(help_response.content.decode())], [])
+
+        payment = self.client.get(reverse('subscriptions'))
+        self.assertTemplateUsed(payment, 'frontend_v1/calm/records/subscriptions.html')
+        self.assertContains(payment, 'd2-payments-body')
+        self.assertContains(payment, '<h1>To‘lovlar</h1>', html=True)
+        self.assertFalse(payment.context['records_has_tabs'])
+        self.assertNotContains(payment, 'aria-label="O‘quv yozuvlari"')
+        self.assertNotContains(payment, 'FOREIGN PRIVATE')
+        self.assertEqual([(finding.rule, finding.detail) for finding in probe(payment.content.decode())], [])
+
+        set_flag('platform_calm_v1', enabled=False, reason='DESIGN-02 S5 payment boundary')
+        old = self.client.get(reverse('subscriptions'))
+        self.assertTemplateUsed(old, 'frontend_v1/records/subscriptions.html')
+        self.assertTemplateNotUsed(old, 'frontend_v1/calm/records/subscriptions.html')
+        self.assertTrue(old.context['records_has_tabs'])
+        self.assertContains(old, '<h1>Obunalar</h1>', html=True)
+
+    def test_calm_payments_follow_k4_without_new_queries_or_foreign_receipts(self):
+        plan = Plan.objects.create(code='k4-plan', name='K4 Standard', price=10000)
+        self.enrollment.plan = plan
+        self.enrollment.save(update_fields=['plan'])
+        pending = PaymentReceipt.objects.create(
+            enrollment=self.enrollment,
+            plan=plan,
+            amount=10000,
+            receipt_image='receipts/k4-own.png',
+        )
+        difference = PaymentReceipt.objects.create(
+            enrollment=self.enrollment2,
+            kind='difference',
+            amount=5000,
+        )
+        foreign = PaymentReceipt.objects.create(
+            enrollment=self.other_enrollment,
+            amount=9000,
+            receipt_image='receipts/k4-foreign.png',
+        )
+        set_flag('frontend_v1_checkout', enabled=True, reason='K4 canonical actions')
+
+        set_flag('platform_calm_v1', enabled=False, reason='K4 byte baseline')
+        self.client.get(reverse('subscriptions'))
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(reverse('subscriptions'))
+
+        set_flag('platform_calm_v1', enabled=True, reason='K4 sketch regression')
+        self.client.get(reverse('subscriptions'))
+        with CaptureQueriesContext(connection) as calm_queries:
+            calm = self.client.get(reverse('subscriptions'))
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/records/subscriptions.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/records/subscriptions.html')
+        self.assertNotContains(baseline, 'data-calm-page="payments"')
+        self.assertTemplateUsed(calm, 'frontend_v1/calm/records/subscriptions.html')
+        self.assertContains(calm, 'data-calm-page="payments"')
+        self.assertContains(calm, 'K4 Standard')
+        self.assertContains(calm, '<span class="d2-status d2-status--active">Faol</span>', html=True)
+        self.assertNotContains(calm, 'Faol (To&#x27;lov qilingan)')
+        self.assertNotContains(calm, '10000.00 so‘m')
+        self.assertNotContains(calm, '5000.00 so‘m')
+        self.assertContains(calm, self.course.title)
+        self.assertContains(calm, self.cohort.name)
+        for label in ('Navbatdagi to‘lov', 'Kirish huquqi', 'Qo‘shilgan sana'):
+            self.assertContains(calm, label)
+        self.assertContains(calm, 'Chekingiz tekshirilmoqda')
+        self.assertContains(calm, reverse('cohorts:checkout_pending', args=[pending.pk]))
+        self.assertContains(calm, reverse('cohorts:receipt_file', args=[pending.pk]))
+        self.assertContains(calm, f'action="{reverse("cohorts:difference_upload", args=[difference.pk])}"')
+        self.assertContains(calm, 'enctype="multipart/form-data"')
+        self.assertContains(calm, 'name="receipt_image" accept="image/*"')
+        self.assertNotContains(calm, reverse('cohorts:checkout_pending', args=[foreign.pk]))
+        self.assertNotContains(calm, reverse('cohorts:receipt_file', args=[foreign.pk]))
+        self.assertNotContains(calm, 'FOREIGN PRIVATE GROUP')
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        set_flag('platform_calm_v1', enabled=False, reason='K4 byte rollback')
+        rollback = self.client.get(reverse('subscriptions'))
+        csrf = rb'name="csrfmiddlewaretoken" value="[^"]+"'
+        self.assertEqual(re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', rollback.content),
+                         re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', baseline.content))
 
     def test_default_off_and_independent_rollback(self):
         self.assertFalse(flag_by_slug('frontend_v1_records').default)

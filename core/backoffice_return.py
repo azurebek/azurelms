@@ -45,8 +45,14 @@ def _params(source, values):
     return result
 
 
+def _unified(request):
+    # Navigatsiya bayroqlari so'rov davomida bir marta o'qiladi (menyu bilan bitta natija).
+    from core.backoffice_navigation import FLAG, flags
+    return flags(request)[FLAG]
+
+
 def make_return(request, source, **params):
-    if not flag_enabled('backoffice_unified_navigation'):
+    if not _unified(request):
         return ''
     try:
         params = _params(source, params)
@@ -61,7 +67,7 @@ def _read(request):
         return request._workspace_return
     result = {}
     tokens = request.GET.getlist('return_to')
-    if (flag_enabled('backoffice_unified_navigation') and len(tokens) == 1
+    if (_unified(request) and len(tokens) == 1
             and len(tokens[0]) <= 2048 and request.user.is_authenticated):
         try:
             data = signing.loads(tokens[0], salt=SALT)

@@ -1,0 +1,24 @@
+{% extends "frontend_v1/exams/attempt.html" %}
+{% load static %}
+{% block frame_class %}d2-focus-shell{% endblock %}
+{% block body_class %}d2-exam-attempt-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-exam-focus.css' %}"><script defer src="{% static 'frontend_v1/js/exam-focus.js' %}"></script>{% endblock %}
+{% block attempt_heading %}
+<header class="d2-exam-head" data-calm-page="exam-attempt">
+  <div><p class="c-caption">{{ course.title }}</p><h1>{{ exam.title }}</h1></div>
+  <div class="d2-exam-actions"><span role="timer" aria-label="Qolgan vaqt" data-clock>Server vaqti tekshirilmoqda</span><button class="c-button c-button--quiet" type="button" data-refresh>Holatni tekshirish</button>{% if attempt_started %}<button type="button" class="c-button c-button--secondary" data-prepare disabled>Yakunlash</button>{% else %}<a class="c-button c-button--secondary" href="{% url 'exam_center' %}">Imtihonlar ro‘yxati</a>{% endif %}</div>
+</header>
+{% if attempt_started %}<p class="c-caption d2-exam-submit-hint" data-submit-hint></p>{% endif %}
+{% endblock %}
+{% block attempt_map %}
+<nav class="d2-exam-map" aria-label="Savollar xaritasi">
+  <div class="d2-exam-map-meta"><p class="c-caption" data-focus-position aria-live="polite"></p><p class="c-caption" data-counts></p></div>
+  <ol>{% for section in attempt_state.sections %}{% for question in section.questions %}<li><a href="#{{ question.anchor }}" class="d2-exam-marker"><span>{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span><small data-map="{{ question.key }}">Javobsiz</small></a></li>{% endfor %}{% endfor %}</ol>
+</nav>
+{% endblock %}
+{% block attempt_finish %}
+<nav class="d2-exam-step-actions" aria-label="Savollar navigatsiyasi" data-focus-navigation hidden>
+  <button type="button" class="c-button c-button--secondary" data-focus-previous>Oldingi savol</button>
+  <button type="button" class="c-button c-button--primary" data-focus-next>Keyingi savol</button>
+</nav>
+{% endblock %}

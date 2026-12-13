@@ -1,0 +1,6 @@
+  <form method="post" class="lc-form" data-release-signoff>{% csrf_token %}
+    <input type="hidden" name="digest" value="{{ readiness.digest }}">
+    <label class="lc-field"><span>Sabab va izoh</span><textarea name="reason" rows="2" class="lc-input" maxlength="240" required></textarea></label>
+    <label class="lc-check"><input type="checkbox" name="confirm" required> <span>Majburiy bandlarni o‘zim tekshirdim; ochiq sahifalarni pilotga ochishga roziman</span></label>
+    <button class="lc-save" type="submit">Tasdiqlash</button>
+  </form>

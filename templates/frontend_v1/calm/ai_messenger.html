@@ -1,0 +1,18 @@
+{% extends "frontend_v1/ai_messenger.html" %}
+{% load static %}
+{% block body_class %}{{ block.super }} d2-messenger{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-messenger.css' %}">{% endblock %}
+{% block initial_view %}{% if active_context_lesson or request.resolver_match.url_name == 'ai_room' %}chat{% else %}rooms{% endif %}{% endblock %}
+{% block chat_attributes %}{{ block.super }} data-calm-page="ai-messenger"{% endblock %}
+{% block room_heading %}
+  <header class="s-mw-rooms-heading"><h1 id="rooms-title" tabindex="-1">Xabarlar</h1>
+    <form method="post" action="{% url 'messenger:new_ai_chat' %}" data-new-chat>{% csrf_token %}{% if active_context_lesson %}<input type="hidden" name="lesson" value="{{ active_context_lesson.pk }}">{% endif %}<button type="submit" class="c-icon-button" aria-label="Yangi AI suhbat">＋</button></form>
+  </header>
+{% endblock %}
+{% block room_list %}
+  {% for room in v1_ai_rooms %}<a class="s-mw-room" href="{{ room.v1_url }}#chat" data-room-link data-ai-room="{{ room.pk }}"{% if room.pk == active_chat_room.pk %} aria-current="page"{% endif %}>
+    <span class="c-avatar d2-chat-ai">AI</span><span class="s-mw-room-copy"><strong>{{ room.name|default:'Azure AI' }}</strong><span class="s-mw-preview">{{ room.last_message_text|default:'Suhbatni boshlang' }}</span></span><span class="d2-chat-room-meta">{% if room.last_message_at %}<time class="c-caption" datetime="{{ room.last_message_at|date:'c' }}">{{ room.last_message_at|date:'H:i' }}</time>{% endif %}{% include "frontend_v1/messenger_unread.html" %}</span>
+  </a>{% endfor %}
+  {% if human_v1_enabled %}{% include "frontend_v1/calm/messenger_rooms.html" %}{% endif %}
+{% endblock %}
+{% block room_footer %}{% if not human_v1_enabled %}{{ block.super }}{% endif %}{% endblock %}

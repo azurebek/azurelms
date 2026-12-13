@@ -1,0 +1,37 @@
+{% extends "frontend_v1/calm/platform.html" %}
+{% load static %}
+{% block body_class %}{{ block.super }} d2-results-body d2-exam-center-body{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'frontend_v1/css/exams.css' %}">{% include "frontend_v1/calm/page_assets.html" %}{% endblock %}
+{% block content %}
+<div class="d2-page" data-calm-page="exam-center" data-exam-center>
+  <header class="d2-sketch-head"><div><h1>Imtihonlar</h1><p>Ro‘yxatni ochish urinishni boshlamaydi. Taymer faqat imtihonni boshlaganingizda yuradi.</p></div></header>
+  <div class="d2-exam-list">
+    {% for exam in exams %}
+      <article class="d2-exam-card" aria-labelledby="exam-{{ exam.id }}-title" data-exam-id="{{ exam.id }}">
+        <header class="d2-exam-card__head">
+          <div><p>{{ exam.course.title }}</p><h2 id="exam-{{ exam.id }}-title">{{ exam.title }}</h2><p>{{ exam.get_exam_type_display }} · {{ exam.section_count }} bo‘lim · {% with minutes=exam.total_time_limit_minutes %}{% if minutes %}{{ minutes }} daqiqa{% else %}Umumiy vaqt cheklanmagan{% endif %}{% endwith %} · O‘tish bali {{ exam.passing_score }}%</p></div>
+          {% if exam.latest_result.is_reviewed %}<span class="d2-status{% if exam.latest_result.passed %} d2-status--active{% else %} d2-status--danger{% endif %}">{% if exam.latest_result.passed %}O‘tdingiz{% else %}O‘tmadingiz{% endif %} · {{ exam.latest_result.score|floatformat:"-2" }}%</span>{% elif exam.latest_attempt.is_completed %}<span class="d2-status">Tekshiruv kutilmoqda</span>{% elif exam.latest_attempt %}<span class="d2-status">Davom etmoqda</span>{% endif %}
+        </header>
+        <footer class="d2-exam-card__foot">
+          <p>{{ exam.attempts_used }} / {{ exam.max_attempts }} urinish ishlatildi</p>
+          <div class="d2-exam-card__actions">
+            {% if exam.latest_attempt.is_completed %}
+              <a class="c-button c-button--secondary" href="{% url 'exam_result' exam.course_id exam.id %}" aria-describedby="exam-{{ exam.id }}-title">Natijani ko‘rish</a>
+            {% elif exam.latest_attempt %}
+              <a class="c-button c-button--primary" href="{% url 'exam_detail' exam.course_id exam.id %}" aria-describedby="exam-{{ exam.id }}-title exam-{{ exam.id }}-handoff">Davom etish</a>
+            {% elif exam.attempts_left > 0 %}
+              <a class="c-button c-button--primary" href="{% url 'exam_detail' exam.course_id exam.id %}" aria-describedby="exam-{{ exam.id }}-title exam-{{ exam.id }}-handoff">Imtihonni ochish</a>
+            {% else %}
+              <p class="d2-exam-card__limit">Urinishlar limiti tugagan. Ustozingizga murojaat qiling.</p>
+            {% endif %}
+          </div>
+        </footer>
+        {% if not exam.latest_attempt.is_completed %}{% if exam.latest_attempt or exam.attempts_left > 0 %}<p class="d2-exam-card__note" id="exam-{{ exam.id }}-handoff">{% if frontend_v1_exam_attempt_ready %}Javoblar har savolda alohida saqlanadi.{% else %}Urinish sahifasi hozircha avvalgi ko‘rinishda ochiladi.{% endif %}</p>{% endif %}{% endif %}
+      </article>
+    {% empty %}
+      <section class="c-card c-empty d2-exam-empty"><h2>Hozircha imtihon yo‘q</h2><p>Faol kirishingiz bor kurslarning imtihonlari shu yerda ko‘rinadi.</p><a class="c-button c-button--secondary" href="{% url 'my_courses' %}">Kurslarimga o‘tish</a></section>
+    {% endfor %}
+  </div>
+  {% if exams %}<a class="d2-back" href="{% url 'my_courses' %}">Kurslarimga qaytish</a>{% endif %}
+</div>
+{% endblock %}

@@ -26,17 +26,7 @@
   {% if resource %}
     <section class="c-card p-panel f-records-stack"><h2>Saqlangan fayl</h2><p>{{ resource.original_filename|default:'—' }}</p><p class="c-caption">{{ resource.file_kind_label }} · {{ resource.size_display }} · v{{ resource.version }}</p><a class="c-button c-button--secondary" href="{% url 'library_backoffice:resource_file' resource.pk %}">Faylni ochish</a></section>
     <section class="c-card p-panel f-records-stack"><h2>Qayerda ishlatilgan ({{ usage|length }})</h2>{% for link in usage %}<div class="f-library-row"><p>{{ link.lesson.title }}</p><p class="c-caption">{{ link.lesson.module.course.title }} · {{ link.get_audience_display }}{% if not link.is_visible %} · Yashirin{% endif %}</p></div>{% empty %}<p>Hali darsga biriktirilmagan.</p>{% endfor %}</section>
-    <details class="c-card p-panel f-library-details"><summary>Arxivlash yoki o‘chirish</summary><div class="f-records-stack">
-      <form method="post" action="{% url 'library_backoffice:resource_archive' resource.pk %}" class="f-records-stack" data-library-form>{% csrf_token %}<input type="hidden" name="frontend_v1_library" value="1"><input type="hidden" name="library_revision" value="{{ archive_revision }}">
-        <label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>{% if resource.is_archived %}Yangi darslarga yana tanlash mumkin bo‘lishini tasdiqlayman.{% else %}Arxivlashni tasdiqlayman. Mavjud dars bog‘lanishlari ishlashda qoladi.{% endif %}</span></label>
-        <button class="c-button c-button--secondary" type="submit">{% if resource.is_archived %}Arxivdan qaytarish{% else %}Arxivlash{% endif %}</button>
-      </form>
-      {% if resource.is_in_use %}<p class="c-caption">Ishlatilayotgan materialni o‘chirib bo‘lmaydi. Arxivlash mumkin.</p>{% else %}
-      <form method="post" action="{% url 'library_backoffice:resource_delete' resource.pk %}" class="f-records-stack" data-library-form>{% csrf_token %}<input type="hidden" name="frontend_v1_library" value="1"><input type="hidden" name="library_revision" value="{{ delete_revision }}">
-        <label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>“{{ resource.title }}” yozuvi va fayli butunlay o‘chishini tasdiqlayman. Amal qaytarilmaydi.</span></label><button class="c-button c-button--secondary" type="submit">Butunlay o‘chirish</button>
-      </form>{% endif %}
-    </div></details>
-    {% if audit_events %}<details class="c-card p-panel f-library-details"><summary>O‘zgarishlar tarixi</summary><div class="f-records-stack">{% for event in audit_events %}<div class="f-library-row"><p>{{ event.action }}</p><p class="c-caption">{{ event.created_at|date:'d.m.Y H:i' }} · {{ event.actor_label|default:'—' }}</p></div>{% endfor %}</div></details>{% endif %}
+{% include 'frontend_v1/library/resource_actions.html' %}    {% if audit_events %}<details class="c-card p-panel f-library-details"><summary>O‘zgarishlar tarixi</summary><div class="f-records-stack">{% for event in audit_events %}<div class="f-library-row"><p>{{ event.action }}</p><p class="c-caption">{{ event.created_at|date:'d.m.Y H:i' }} · {{ event.actor_label|default:'—' }}</p></div>{% endfor %}</div></details>{% endif %}
   {% else %}<section class="c-card p-panel f-records-stack"><h2>Fayl haqida</h2><p>Chegara: {{ max_upload_mb }} MB. PDF, Office/ZIP, matn, rasm, audio va video tekshiruvdan o‘tadi.</p><p class="c-caption">Fayl umumiy ochiq havola bilan tarqatilmaydi. O‘quvchi unga faqat ruxsat berilgan dars orqali kiradi.</p></section>{% endif %}
   </aside>
 </div>

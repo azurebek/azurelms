@@ -1,0 +1,19 @@
+.s-calm body[data-frontend="v1"].d2-exam-attempt-body .s-main.s-calm-main { width: 100%; margin-inline: 0; padding: 0; background: var(--az-surface); }
+.s-calm .d2-exam-attempt-body [data-exam-attempt] { padding-bottom: var(--az-space-8); }
+.s-calm .d2-exam-attempt-body [data-exam-attempt] > :not(.d2-exam-head) { width: min(calc(100% - var(--az-space-8)), 42.5rem); margin-inline: auto; }
+.s-calm .d2-exam-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--az-space-3); min-height: 4rem; padding: var(--az-space-2) var(--az-space-10); border-bottom: 1px solid var(--az-border); }
+.s-calm .d2-exam-head h1 { font-size: var(--az-text-md); font-weight: var(--az-weight-bold); }
+.s-calm .d2-exam-actions, .s-calm .d2-exam-map-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--az-space-2) var(--az-space-4); }
+.s-calm .d2-exam-actions [data-clock] { font-variant-numeric: tabular-nums; font-weight: var(--az-weight-bold); }
+.s-calm .d2-exam-attempt-body .f-exam-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+.s-calm .d2-exam-map-meta { justify-content: space-between; }
+.s-calm .d2-exam-map ol { display: flex; gap: var(--az-space-1); overflow: auto; list-style: none; margin: 0; padding: var(--az-space-2); }
+.s-calm .d2-exam-marker { display: grid; justify-items: center; min-width: var(--az-control); padding: var(--az-space-2); border-radius: var(--az-radius); color: var(--az-muted); font-size: var(--az-text-sm); }
+.s-calm .d2-exam-marker[aria-current="step"] { background: var(--az-action-soft); color: var(--az-action); }
+.s-calm .d2-exam-marker small { white-space: nowrap; }
+.s-calm .d2-exam-attempt-body .f-exam-question { padding: 0; border: 0; }
+.s-calm .d2-exam-attempt-body .f-exam-prompt { font-size: var(--az-text-title); }
+.s-calm .d2-exam-attempt-body .c-choice { padding-inline: var(--az-space-3); }
+.s-calm .d2-exam-attempt-body .c-choice:has(input:checked) { border-color: var(--az-action-border); background: var(--az-action-soft); }
+.s-calm .d2-exam-step-actions:not([hidden]) { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--az-space-2); }
+@media (width < 900px) { .s-calm .d2-exam-head { padding-inline: var(--az-space-4); } }

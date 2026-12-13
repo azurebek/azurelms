@@ -1,0 +1,63 @@
+  <form class="lc-form" method="post"{% if first_section %} data-landing-first-section="{{ first_section }}"{% endif %}>
+    {% csrf_token %}
+    {{ form.base }}
+    <input type="hidden" name="preview_key" value="{% if not restore %}{{ preview.key }}{% endif %}">
+    {% if form.non_field_errors %}<div class="lc-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+    {% for section in form.sections %}
+    <section class="lc-panel lc-section" data-lc-section="{{ section.key }}"{% if section.has_error or section.key == "how" and steps.total_error_count %} data-lc-error="1"{% endif %} id="lc-{{ section.key }}">
+      <div class="lc-panel-head">
+        <span class="lc-num">{{ section.number }}</span>
+        <div class="lc-panel-title">
+          <h2>{{ section.title }}</h2>
+          <p>{{ section.desc }}</p>
+        </div>
+      </div>
+      <div class="lc-fields">
+        {% for field in section.fields %}
+        <label class="lc-field{% if field.field.widget.input_type == 'checkbox' %} lc-field--check{% endif %}">
+          <span class="lc-label">{{ field.label }}</span>
+          {{ field }}
+          {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
+        </label>
+        {% endfor %}
+      </div>
+      {% if section.key == "how" %}
+      <h3>Jarayon qadamlari</h3>
+      <p>Kichik tartib raqami oldin chiqadi. Oxirgi qadam yashirilsa, sahifa amaldagi namunaviy qadamlarni qayta ko‘rsatadi. Yangi qadam uchun oxirgi qatorni to‘ldiring.</p>
+      {{ steps.management_form }}{{ steps.non_form_errors }}
+      {% for step in steps %}
+      <fieldset class="lc-step"><legend>{% if step.instance.pk %}{{ step.instance.title }}{% else %}Yangi qadam{% endif %}</legend>
+        {{ step.non_field_errors }}
+        {% for field in step.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+        <div class="bo-form bo-editor-fields">
+          {% for field in step.visible_fields %}{% include "backoffice/editor_field.html" with field=field %}{% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <section class="lc-panel lc-approval">
+      <div class="lc-panel-head">
+        <span class="lc-num">✓</span>
+        <div class="lc-panel-title"><h2>O‘zgarishlarni saqlash</h2><p>Barcha bo‘limlar birga saqlanadi va sayt darhol yangilanadi. Kim, qachon va nima sababdan o‘zgartirgani tarixda qoladi.</p></div>
+      </div>
+      <div class="bo-form">{% include "backoffice/editor_field.html" with field=form.renderer %}</div>
+      <button class="lc-save" name="action" value="preview" type="submit">Saqlashdan oldin ko‘rish</button>
+      {% if not restore %}{% include "backoffice/landing_preview_frame.html" %}{% endif %}
+      <label class="lc-field">
+        <span class="lc-label">{{ form.change_reason.label }}</span>
+        {{ form.change_reason }}
+        <small id="{{ form.change_reason.auto_id }}_helptext">{{ form.change_reason.help_text }}</small>
+        {% for error in form.change_reason.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
+      </label>
+      <label class="lc-confirm">{{ form.confirm_change }} <span>{{ form.confirm_change.label }}</span></label>
+      {% for error in form.confirm_change.errors %}<em class="lc-error">{{ error }}</em>{% endfor %}
+      {% if preview.key and not restore %}
+      <button class="lc-save" name="action" value="publish" type="submit">Bosh sahifani saqlash</button>
+      {% endif %}
+    </section>
+  </form>

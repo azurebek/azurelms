@@ -1,0 +1,113 @@
+{% extends "frontend_v1/calm/public/base.html" %}
+{% load static public_content %}
+{% block public_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-course-detail.css' %}">{% endblock %}
+{% block content %}
+<div class="d2-course-detail" data-calm-page="course-detail">
+  <a class="c-text-link p-public-back" href="{{ public_back_url }}">‹ Katalogga qaytish</a>
+  <section class="d2-course-hero" aria-labelledby="course-title">
+    <div>
+      <p class="c-eyebrow">KURS TAFSILOTI · {{ course.get_level_display }}</p>
+      <h1 id="course-title">{{ course.title }}</h1>
+      {% if course.description %}<div class="p-public-rich">{{ course.description|public_rich }}</div>{% endif %}
+      <div class="p-public-facts">
+        {% if facts.lessons %}<span class="c-badge">{{ facts.lessons }} dars</span>{% endif %}
+        {% if facts.modules %}<span class="c-badge">{{ facts.modules }} modul</span>{% endif %}
+        {% if facts.exams %}<span class="c-badge">{{ facts.exams }} imtihon</span>{% endif %}
+        {% if facts.certificate %}<span class="c-badge">Sertifikat</span>{% endif %}
+      </div>
+    </div>
+    <aside class="d2-course-summary" aria-label="Qisqa taklif">
+      {% if offer_cta.destination == "study" %}
+        <p>Kursga qayting</p>
+        <a class="c-button c-button--primary" href="{% url 'course_study' course_id=course.pk %}">Darsni davom ettirish</a>
+      {% else %}
+        {% if offer.lowest_price is not None %}<p><strong>{{ offer.lowest_price|public_som }} so‘mdan</strong> / {{ offer.period_days }} kun</p>{% endif %}
+        <p>{{ offer.reason_label }}{% if offer.starts_later %} · keyingi guruh {{ offer.next_start|date:"d.m.Y" }}{% endif %}</p>
+        <a class="c-button c-button--primary" href="#kurs-taklifi">{% if offer.available %}Tariflar va yozilish{% else %}Batafsil{% endif %}</a>
+      {% endif %}
+    </aside>
+  </section>
+  {% if facts.preview_video_url %}
+    <section class="d2-course-section" aria-labelledby="course-video-title">
+      <h2 id="course-video-title">Tanishtiruv videosi</h2>
+      <video class="p-public-video" controls preload="none" src="{{ facts.preview_video_url }}">Brauzeringiz videoni ko‘rsata olmaydi.</video>
+    </section>
+  {% endif %}
+  {% if modules %}
+    <section class="d2-course-section" aria-labelledby="course-program-title">
+      <h2 id="course-program-title">Dastur</h2>
+      {% for module in modules %}
+        {% with lessons=module.lessons.all %}
+          <details class="d2-course-module"{% if forloop.first %} open{% endif %}>
+            <summary><span class="c-caption">{{ forloop.counter }}-modul{% if lessons %} · {{ lessons|length }} dars{% endif %}</span><strong>{{ module.title }}</strong></summary>
+            {% if lessons %}<ol>{% for lesson in lessons %}<li>{{ lesson.title }}</li>{% endfor %}</ol>{% endif %}
+          </details>
+        {% endwith %}
+      {% endfor %}
+    </section>
+  {% endif %}
+  {% if facts.certificate or facts.exams or course.instructor %}
+    <div class="d2-course-section d2-course-columns">
+      {% if facts.certificate or facts.exams %}
+        <section>
+          {% if facts.certificate %}
+            <h2>Baholash va sertifikat</h2>
+            <p>Oraliq va yakuniy imtihondan o‘tganingizdan so‘ng sertifikat beriladi.</p>
+            {% if facts.certificate_conditions %}<p>Qo‘shimcha shartlar:</p><ul class="p-public-list">{% for condition in facts.certificate_conditions %}<li>{{ condition }}</li>{% endfor %}</ul>{% endif %}
+          {% else %}<h2>Baholash</h2><p>Kursda {{ facts.exams }} ta imtihon bor.</p>{% endif %}
+        </section>
+      {% endif %}
+      {% if course.instructor %}
+        <section>
+          <h2>O‘qituvchi</h2><p><strong>{{ course.instructor|public_person:"teacher" }}</strong></p>
+          {% if course.instructor.bio %}<p>{{ course.instructor.bio }}</p>{% endif %}
+        </section>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if offer_plan_links %}
+    <section class="d2-course-section" id="kurs-taklifi" aria-labelledby="course-plans-title">
+      <h2 id="course-plans-title">Tariflar</h2>
+      <div class="d2-course-columns">
+        {% for plan, link in offer_plan_links %}
+          <article class="d2-course-plan">
+            <h3>{{ plan.name }}</h3>
+            <p><strong>{{ plan.price|public_som }} so‘m</strong> / {{ plan.period_days }} kun</p>
+            {% if plan.group_size_claim %}<p class="c-caption">{{ plan.group_size_claim }}</p>{% endif %}
+            {% if plan.included or plan.excluded %}<ul class="p-public-plan__features">{% for name in plan.included %}<li><span aria-hidden="true">✓</span> {{ name }}</li>{% endfor %}{% for name in plan.excluded %}<li class="is-excluded"><span aria-hidden="true">—</span> {{ name }} (kiritilmagan)</li>{% endfor %}</ul>{% endif %}
+            <a class="c-button c-button--secondary" href="{{ link }}">{{ plan.name }} bilan davom etish</a>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+  <section class="d2-course-section" {% if not offer_plan_links %}id="kurs-taklifi" {% endif %}aria-labelledby="course-next-title">
+    <p class="c-eyebrow">KEYINGI QADAM</p>
+    {% if offer_cta.destination == "study" %}
+      <h2 id="course-next-title">Kursga qayting</h2>
+      <a class="c-button c-button--primary" href="{% url 'course_study' course_id=course.pk %}">Darsni davom ettirish</a>
+    {% elif offer_cta.destination == "checkout" and user.is_authenticated %}
+      <h2 id="course-next-title">Kursga yozilish</h2>
+      <p>Keyingi sahifada mavjud guruh va tariflar bilan tanishing.{% if offer.starts_later %} Keyingi guruh: {{ offer.next_start|date:"d.m.Y" }}.{% endif %}</p>
+      <a class="c-button c-button--primary" href="{% url 'cohorts:checkout' course_id=course.pk %}">Kursga yozilish</a>
+    {% elif offer_cta.destination == "checkout" %}
+      <h2 id="course-next-title">Hisobga kirish</h2>
+      <p>Kirishdan keyin shu kursga qaytasiz.{% if offer.starts_later %} Keyingi guruh: {{ offer.next_start|date:"d.m.Y" }}.{% endif %}</p>
+      <div class="c-actions">
+        <a class="c-button c-button--primary" href="{% url 'login' %}?next={{ intent_next|urlencode }}">Kirish</a>
+        {% if public_registration_open %}<a class="c-button c-button--secondary" href="{% url 'register' %}?next={{ intent_next|urlencode }}">Ro‘yxatdan o‘tish</a>{% endif %}
+      </div>
+    {% else %}
+      <h2 id="course-next-title">{{ offer.reason_label }}</h2><p role="status">{{ offer.reason_text }}</p>
+      <a class="c-button c-button--secondary" href="{% url 'courses' %}">Boshqa kurslar</a>
+    {% endif %}
+    <p><a class="c-text-link" href="{% url 'subscriptions:pricing' %}">Tariflarni ko‘rish</a></p>
+    {% if site_settings.public_contact_phone or site_settings.public_contact_email %}
+      <p>Savolingiz bormi?
+        {% if site_settings.public_contact_phone %}<a class="c-text-link" href="tel:{{ site_settings.public_contact_phone|cut:" " }}">{{ site_settings.public_contact_phone }}</a>{% endif %}
+        {% if site_settings.public_contact_email %}<a class="c-text-link" href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}
+      </p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

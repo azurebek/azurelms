@@ -62,7 +62,8 @@ class HeroMediaTests(TestCase):
         self.assertRedirects(self.publish(current, self.preview(current, picture()), picture()), self.url)
         self.assertEqual(LandingRevision.objects.count(), 1)
         self.client.logout()
-        for v1, editorial in ((False, False), (True, False), (True, True)):
+        for v1, editorial, calm in ((False, False, False), (True, False, False), (True, True, False), (True, True, True)):
+            FeatureFlag.objects.update_or_create(slug="platform_calm_v1", defaults={"enabled": calm})
             FeatureFlag.objects.update_or_create(slug="frontend_v1_public", defaults={"enabled": v1})
             FeatureFlag.objects.update_or_create(slug="public_editorial_v1", defaults={"enabled": editorial})
             result = self.client.get("/")

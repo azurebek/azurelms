@@ -1,0 +1,3 @@
+<div class="d2-editor-rows" data-release-{{ kind }}>
+  {% for item in items %}<div data-release-item="{{ item.key }}" data-status="{{ item.status }}"><div><strong>{{ item.label }}</strong><p class="c-caption">{{ item.summary }}</p>{% if item.fix and item.status != 'green' %}<p class="c-caption">{{ item.fix }}{% if item.href %} <a href="{{ item.href }}" class="ws-link" aria-label="Tuzatishga o‘tish: {{ item.label }}" data-release-fix>Tuzatishga o‘tish</a>{% endif %}</p>{% endif %}</div><span class="d2-admin-chip{% if item.status == 'green' %} d2-admin-chip--active{% elif item.status == 'red' %} d2-admin-chip--inactive{% endif %}">{% if item.status == 'green' %}Yashil{% elif item.status == 'amber' %}Sariq{% else %}Qizil{% endif %}</span></div>{% endfor %}
+</div>

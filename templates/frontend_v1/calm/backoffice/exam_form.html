@@ -1,0 +1,16 @@
+{% extends "backoffice/workspace/base.html" %}
+{% load static %}
+{% block workspace_section %}Imtihonni tayyorlash{% endblock %}
+{% block workspace_media %}{{ exam_form.media }}{{ section_form.media }}<link rel="stylesheet" href="{% static 'backoffice/legacy-workspace.css' %}"><link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% include 'backoffice/editor_assets.html' %}{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-editor bo-editor bo-exam-editor" data-calm-page="admin-exam">
+  <header class="d2-editor-head"><div><a class="ws-link" href="{{ back_url }}">Kursga qaytish</a><p class="d2-admin-note">{{ course.title }}</p><h1>{{ exam.title|default:'Yangi imtihon' }}</h1></div><a class="ws-button" href="{{ list_url }}">Imtihonlar</a></header>
+  {% if exam %}<p>{{ exam.get_publication_status_display }}</p>{% endif %}
+  {% include 'backoffice/exam_workflow.html' %}
+  {% if action_error %}<div class="ws-notice ws-notice-error" role="alert" tabindex="-1"><strong>{{ action_error }}</strong><p>Hech narsa saqlanmadi. Matningizni olib, <a href="{{ request.get_full_path }}">so‘nggi holatni oching</a>.</p></div>{% endif %}
+  {% if in_use %}<p class="ws-notice" role="status">Bu imtihonni o‘quvchilar boshlagan. Ularning ishlarini saqlash uchun tahrirlash yopilgan.</p>{% endif %}
+  {% if sections %}<nav class="d2-admin-tabs" aria-label="Imtihon bo‘limlari">{% for item in sections %}<a href="{{ item.editor_url }}"{% if section.pk == item.pk %} aria-current="page"{% endif %}>{{ item.title }} · {{ item.max_score }} ball</a>{% endfor %}</nav>{% endif %}
+  {% include 'backoffice/exam_editor_fields.html' %}
+  <section class="d2-editor-part" aria-labelledby="exam-outline"><h2 id="exam-outline">Bo‘limlar</h2><p class="d2-admin-note">{{ sections|length }} ta bo‘lim · {{ total_score }} ball · {{ total_time }} daqiqa</p><div class="d2-admin-rows">{% for item in sections %}<a href="{{ item.editor_url }}"><strong>{{ item.title|default:item.get_section_type_display }}</strong><span>{{ item.max_score }} ball</span></a>{% empty %}<p class="d2-admin-empty">Hali bo‘lim qo‘shilmagan.</p>{% endfor %}</div></section>
+</div>
+{% endblock %}

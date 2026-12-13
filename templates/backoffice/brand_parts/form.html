@@ -1,0 +1,38 @@
+  <form class="brand-form" method="post" enctype="multipart/form-data" onsubmit="return confirm('Brend va logo o‘zgarishlarini barcha platforma yuzalariga qo‘llaysizmi?');">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="brand-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+    <section class="brand-panel">
+      <div class="brand-panel-head"><span>01</span><div><h2>Platforma nomi</h2><p>Logo rasmi yuklanmasa, uning o‘rnida nom va qisqa belgi ko‘rinadi.</p></div></div>
+      <div class="brand-fields brand-fields--three">
+        {% for field in form %}{% if field.name == "brand_name" or field.name == "brand_tagline" or field.name == "logo_mark_text" %}
+          <label class="brand-field"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small{% if platform_calm_v1 %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<em>{{ error }}</em>{% endfor %}</label>
+        {% endif %}{% endfor %}
+      </div>
+    </section>
+
+    <section class="brand-panel">
+      <div class="brand-panel-head"><span>02</span><div><h2>Asosiy logo</h2><p>PNG, JPG yoki WebP, 5 MB gacha. Shaffof fonli rasm tanlashingiz mumkin.</p></div></div>
+      <div class="brand-upload-grid">
+        {% for field in form %}{% if field.name == "logo_image" %}
+          <div class="brand-upload"><label for="{{ field.id_for_label }}"><strong>{{ field.label }}</strong></label><span{% if platform_calm_v1 and field.help_text %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text }}</span>{{ field }}{% for error in field.errors %}<em>{{ error }}</em>{% endfor %}</div>
+        {% endif %}{% endfor %}
+      </div>
+      <details class="bo-editor-details"{% if form.logo_dark_image.errors or form.logo_mark_image.errors or form.favicon_image.errors %} open{% endif %}>
+        <summary>Qo‘shimcha logolar va brauzer belgisi <span>Ixtiyoriy: qorong‘i fon va kichik joylar uchun alohida rasmlar.</span></summary>
+        <div class="brand-upload-grid">
+          {% for field in form %}{% if field.name == "logo_dark_image" or field.name == "logo_mark_image" or field.name == "favicon_image" %}
+            <div class="brand-upload"><label for="{{ field.id_for_label }}"><strong>{{ field.label }}</strong></label><span{% if platform_calm_v1 and field.help_text %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text }}</span>{{ field }}{% for error in field.errors %}<em>{{ error }}</em>{% endfor %}</div>
+          {% endif %}{% endfor %}
+        </div>
+      </details>
+    </section>
+
+    <section class="brand-panel brand-approval">
+      <div class="brand-panel-head"><span>03</span><div><h2>O‘zgarishlarni saqlash</h2><p>Nom va logolar platformada darhol yangilanadi. Kim, qachon va nima sababdan o‘zgartirgani tarixda qoladi.</p></div></div>
+      <label class="brand-field"><span>{{ form.change_reason.label }}</span>{{ form.change_reason }}<small{% if platform_calm_v1 %} id="{{ form.change_reason.auto_id }}_helptext"{% endif %}>{{ form.change_reason.help_text }}</small>{% for error in form.change_reason.errors %}<em>{{ error }}</em>{% endfor %}</label>
+      <label class="brand-confirm">{{ form.confirm_change }} <span>{{ form.confirm_change.label }}</span></label>
+      {% for error in form.confirm_change.errors %}<em class="brand-check-error">{{ error }}</em>{% endfor %}
+      <button class="brand-save" type="submit"><i class="bi bi-check2-circle"></i> Brend va logolarni saqlash</button>
+    </section>
+  </form>

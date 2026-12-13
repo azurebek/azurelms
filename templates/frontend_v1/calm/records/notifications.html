@@ -1,0 +1,27 @@
+{% extends "frontend_v1/records/notifications.html" %}
+{% load static %}
+{% block body_class %}d2-records-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-learner-records.css' %}">{% endblock %}
+{% block records_header %}
+<header class="p-page-heading d2-record-heading"><h1>Bildirishnomalar</h1>
+  <form method="post" action="{% url 'notifications_read_all' %}" data-record-write>{% csrf_token %}<input type="hidden" name="frontend_v1" value="records"><input type="hidden" name="page" value="{{ notice_page.number }}"><button class="c-button c-button--quiet" type="submit"{% if not unread_notifications_count %} disabled{% endif %}>Hammasini o‘qilgan deb belgilash</button></form>
+</header>
+{% endblock %}
+{% block records_body %}
+<div data-calm-page="notifications">
+  <p class="c-caption">{{ unread_notifications_count }} ta o‘qilmagan</p>
+  <div class="d2-sketch-list d2-notices">{% for item in notice_page %}
+    <article class="d2-sketch-row d2-notice" id="notice-{{ item.id }}" aria-labelledby="notice-title-{{ item.id }}">
+      <div>
+        <h2 id="notice-title-{{ item.id }}">{{ item.title|default:'Bildirishnoma' }}</h2>
+        <p class="p-notice__message">{{ item.message }}</p>
+        <p class="c-caption">{% if not item.is_read %}<strong>O‘qilmagan</strong> · {% endif %}<time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'d.m.Y H:i' }}</time></p>
+      </div>
+      <div class="c-actions">{% if item.v1_target %}<a class="c-text-link" href="{{ item.v1_target }}" aria-describedby="notice-title-{{ item.id }}">Ochish</a>{% endif %}
+        {% if not item.is_read %}<form method="post" action="{% url 'notification_open' item.id %}" data-record-write>{% csrf_token %}<input type="hidden" name="page" value="{{ notice_page.number }}"><button class="c-button c-button--quiet" type="submit" aria-describedby="notice-title-{{ item.id }}">O‘qilgan deb belgilash</button></form>{% endif %}
+      </div>
+    </article>
+  {% empty %}<div class="d2-empty-row"><h2>Hozircha bildirishnoma yo‘q</h2><p>Yangi xabarlar shu yerda paydo bo‘ladi.</p></div>{% endfor %}</div>
+  {% if notice_page.has_other_pages %}<nav class="c-actions d2-record-pager" aria-label="Bildirishnoma sahifalari">{% if notice_page.has_previous %}<a class="c-button c-button--secondary" href="?page={{ notice_page.previous_page_number }}">Oldingi sahifa</a>{% endif %}<span class="c-caption">{{ notice_page.number }} / {{ notice_page.paginator.num_pages }}</span>{% if notice_page.has_next %}<a class="c-button c-button--secondary" href="?page={{ notice_page.next_page_number }}">Keyingi sahifa</a>{% endif %}</nav>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+    <details class="brand-panel brand-audit bo-editor-details">
+      <summary>So‘nggi o‘zgarishlar</summary>
+      {% for entry in recent_brand_changes %}
+        <article><strong>{{ entry.actor_label|default:"tizim" }}</strong><time>{{ entry.created_at|date:"d.m.Y H:i" }}</time><p>{{ entry.display_message }}</p></article>
+      {% empty %}<p class="brand-empty">Hali markaziy brend o'zgarishi yozilmagan.</p>{% endfor %}
+    </details>

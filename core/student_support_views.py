@@ -10,6 +10,7 @@ from django.db.models import Prefetch, Q
 from django.http import Http404, HttpResponseBadRequest, HttpResponseForbidden, HttpResponseNotFound
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.cache import patch_cache_control
 from django.views.decorators.http import require_GET
 
@@ -69,8 +70,21 @@ def _course_filter(actor, raw):
         raise Http404 from None
 
 
+#: DESIGN-02 ro'yxat belgisi: hisob holati yoki eng yangi a'zolikning amaldagi holati.
+STATUS_CHIPS = {
+    'inactive': 'Hisob o‘chirilgan', 'none': 'Kursga yozilmagan',
+    Enrollment.STATUS_ACTIVE: 'Faol', Enrollment.STATUS_PENDING: 'To‘lov kutilmoqda',
+    Enrollment.STATUS_EXPIRED: 'Muddati tugagan', Enrollment.STATUS_FROZEN: 'Muzlatilgan',
+}
+
+
 def _render(request, page, context):
-    return render(request, f'backoffice/workspace/{page}.html', {
+    from core.backoffice_navigation import CALM_FLAG, flags
+    from core.frontend_v1 import calm_template_names
+
+    # Bayroqlar so'rov davomida bir marta o'qiladi; context processor shu natijani qayta ishlatadi.
+    template = calm_template_names(f'backoffice/workspace/{page}.html', enabled=flags(request)[CALM_FLAG])
+    return render(request, template, {
         'workspace_nav': _nav(request, 'students'), 'frontend_v1_title': 'O‘quvchiga yordam', **context,
     })
 
@@ -94,13 +108,23 @@ def students(request):
         to_attr='support_enrollments')).order_by('first_name', 'last_name', 'username', 'pk')
     page = Paginator(rows, 20).get_page(request.GET.get('page'))
     student_rows = []
+    today = timezone.localdate()
     for student in page:
         labels = list(dict.fromkeys(item.cohort.course.title for item in student.support_enrollments))
+        # Yangi so'rovsiz: prefetch qilingan a'zoliklardan guruh nomi va amaldagi holat.
+        newest = student.support_enrollments[0] if student.support_enrollments else None
+        other_groups = len({item.cohort_id for item in student.support_enrollments}) - 1 if newest else 0
+        if not student.is_active:
+            status_key = 'inactive'
+        else:
+            status_key = newest.get_effective_status(today=today) if newest else 'none'
         student_rows.append({
             'name': student.get_full_name().strip() or student.username,
             'identity_hint': student.email or student.username,
             'courses_label': ', '.join(labels[:3]) + (' …' if len(labels) > 3 else '') if labels else 'Kursga yozilmagan',
             'account_label': 'Hisob faol' if student.is_active else 'Hisobga kirish yopilgan',
+            'group_label': (newest.cohort.name + (f' va yana {other_groups} ta' if other_groups else '')) if newest else '',
+            'status_key': status_key, 'status_label': STATUS_CHIPS.get(status_key, ''),
             'detail_url': _url('backoffice_workspace_student', kwargs={'student_id': student.pk},
                 q=query, page=page.number, filter_course=selected_course.pk if selected_course else '',
                 course=selected_course.pk if selected_course else ''),

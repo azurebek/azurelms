@@ -16,19 +16,21 @@
   {% include "components/brand_favicon.html" %}
   <link rel="stylesheet" href="{% static 'css/system-states.css' %}">
 </head>
-<body class="sys" data-system-state="{{ state }}">
+<body class="sys" data-system-state="{{ state }}" data-calm-page="system-state">
   <a class="sys-skip" href="#main">Asosiy mazmunga o‘tish</a>
   <header class="sys-head">
-    <a class="sys-brand" href="/">{% include "components/brand_logo.html" %}</a>
+    <div class="sys-head-inner"><a class="sys-brand" href="/">{% include "components/brand_logo.html" %}</a></div>
   </header>
   <main id="main" class="sys-main" tabindex="-1">
-    <p class="sys-code" aria-hidden="true">{% block err_code %}!{% endblock %}</p>
-    <h1>{% block err_heading %}Xatolik yuz berdi{% endblock %}</h1>
-    <p class="sys-message">{% block err_message %}Kutilmagan xatolik yuz berdi.{% endblock %}</p>
-    {% block err_note %}{% endblock %}
-    <nav class="sys-actions" aria-label="Davom etish">
-      {% block err_actions %}<a class="sys-button sys-button--primary" href="/">Bosh sahifaga</a>{% endblock %}
-    </nav>
+    <div class="sys-content">
+      <p class="sys-code" aria-hidden="true">{% block err_code %}!{% endblock %}</p>
+      <h1>{% block err_heading %}Xatolik yuz berdi{% endblock %}</h1>
+      <p class="sys-message">{% block err_message %}Kutilmagan xatolik yuz berdi.{% endblock %}</p>
+      {% block err_note %}{% endblock %}
+      <nav class="sys-actions" aria-label="Davom etish">
+        {% block err_actions %}<a class="sys-button sys-button--primary" href="/">Bosh sahifaga</a>{% endblock %}
+      </nav>
+    </div>
   </main>
 </body>
 </html>

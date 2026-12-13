@@ -3,7 +3,7 @@ from django import forms
 from frontend.models import LandingPage, LandingProcessStep
 
 
-RENDERERS = (("legacy", "Avvalgi ko‘rinish"), ("v1", "Yangi ko‘rinish"), ("editorial", "Editorial"))
+RENDERERS = (("legacy", "Avvalgi ko‘rinish"), ("v1", "Yangi ko‘rinish"), ("editorial", "Editorial"), ("calm", "Sokin"))
 
 
 # Landing bo'limlari — template shu tuzilma bo'yicha panellarni render qiladi.

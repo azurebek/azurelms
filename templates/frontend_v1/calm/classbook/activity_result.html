@@ -1,0 +1,17 @@
+{% extends "frontend_v1/calm/classbook/learner_live_base.html" %}
+{% block live_heading %}{{ activity.session.lesson.title }}{% endblock %}
+{% block live_intro %}{{ activity.session.cohort.name }}{% endblock %}
+{% block live_back %}<a class="c-button c-button--secondary" href="{% url 'classbook:live_session' activity.session_id %}">Darsga qaytish</a>{% endblock %}
+{% block live_body %}
+<section class="d2-live-question f-classbook-stack" aria-labelledby="live-result-heading">
+  <p class="c-eyebrow">Mashq {{ activity.order }} · {{ activity.snapshot.title }}</p>
+  <h2 id="live-result-heading">{% if response and activity.snapshot.kind != 'poll' %}{{ response.score }} / {{ response.max_score }} ball{% else %}Mashq natijasi{% endif %}</h2>
+  <p class="c-muted">{{ activity.snapshot.prompt|linebreaksbr }}</p>
+  {% if response %}<div class="d2-live-result">
+    {% if activity.snapshot.kind == 'poll' %}<p>So‘rov baholanmaydi.</p>{% else %}<p class="c-caption">{{ response.accuracy_percent|floatformat:0 }}% aniqlik</p>{% endif %}
+    <dl><div><dt>Sizning javobingiz</dt><dd>{{ breakdown.submitted|default:'—' }}</dd></div>{% if activity.snapshot.kind != 'poll' %}<div><dt>To‘g‘ri javob</dt><dd>{{ breakdown.correct|default:'—' }}</dd></div>{% endif %}</dl>
+  </div>{% else %}<p>Siz bu mashqda javob yubormagansiz.</p>{% endif %}
+  {% if activity.snapshot.explanation %}<section><h3>Tushuntirish</h3><p>{{ activity.snapshot.explanation|linebreaksbr }}</p></section>{% endif %}
+</section>
+{% if activity.snapshot.kind != 'poll' %}<section class="d2-live-section"><h2>Mashq reytingi</h2>{% include 'frontend_v1/classbook/leaderboard.html' %}</section>{% endif %}
+{% endblock %}

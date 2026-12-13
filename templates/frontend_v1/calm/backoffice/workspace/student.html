@@ -1,0 +1,58 @@
+{% extends "backoffice/workspace/base.html" %}
+{% load static %}
+{% block workspace_media %}{% if support_topic != 'access' %}<link rel="stylesheet" href="{% static 'backoffice/student-support.css' %}"><link rel="stylesheet" href="{% static 'backoffice/student-evidence.css' %}">{% endif %}{% endblock %}
+{% block workspace_section %}O‘quvchilar{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-student">
+  {% if not workspace_return_url %}<a class="d2-admin-back" href="{{ back_url }}"><span aria-hidden="true">‹</span> O‘quvchilar</a>{% endif %}
+  <header class="d2-person-head">
+    <span class="d2-person-avatar" aria-hidden="true">{{ display_name|first|upper }}</span>
+    <div><h1>{{ display_name }}</h1><p class="d2-admin-note">@{{ student.username }}{% if student.email %} · {{ student.email }}{% endif %}{% if contact_phone %} · {{ contact_phone }}{% endif %}{% if not student.is_active %} · <span class="d2-admin-chip d2-admin-chip--inactive">Hisob o‘chirilgan</span>{% endif %}</p></div>
+  </header>
+  <nav class="d2-admin-tabs" aria-label="Yordam turi">{% for item in support_topics %}<a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}</nav>
+  {% if support_topic != 'delivery' %}
+  <div class="d2-admin-pickers">
+    <form method="get" class="d2-admin-filters d2-admin-filters--auto" data-auto-submit>{% if workspace_return_token %}<input type="hidden" name="return_to" value="{{ workspace_return_token }}">{% endif %}
+      <input type="hidden" name="topic" value="{{ support_topic }}"><input type="hidden" name="result_kind" value="{{ result_kind }}">
+      <input type="hidden" name="q" value="{{ list_context.q }}"><input type="hidden" name="page" value="{{ list_context.page }}"><input type="hidden" name="filter_course" value="{{ list_context.filter_course }}">
+      <label>Kurs<select name="course" required><option value="">Kursni tanlang</option>{% for course in course_options %}<option value="{{ course.pk }}"{% if selected_course.pk == course.pk %} selected{% endif %}>{{ course.title }}</option>{% endfor %}</select></label>
+      <button type="submit" class="ws-sr-only"{% if not course_options %} disabled{% endif %}>Tanlash</button>
+    </form>
+    {% if selected_course and lessons %}
+    <form method="get" class="d2-admin-filters d2-admin-filters--auto" data-auto-submit>{% if workspace_return_token %}<input type="hidden" name="return_to" value="{{ workspace_return_token }}">{% endif %}
+      <input type="hidden" name="topic" value="{{ support_topic }}"><input type="hidden" name="result_kind" value="{{ result_kind }}">
+      <input type="hidden" name="q" value="{{ list_context.q }}"><input type="hidden" name="page" value="{{ list_context.page }}"><input type="hidden" name="filter_course" value="{{ list_context.filter_course }}"><input type="hidden" name="course" value="{{ selected_course.pk }}">
+      <label>{% if support_topic == 'access' %}Qaysi darsga kira olmayapti?{% else %}Qaysi darsni tekshiramiz?{% endif %}<select name="lesson" required><option value="">Darsni tanlang</option>{% regroup lessons by module as module_groups %}{% for group in module_groups %}<optgroup label="{{ group.grouper.title }}">{% for lesson in group.list %}<option value="{{ lesson.pk }}"{% if selected_lesson.pk == lesson.pk %} selected{% endif %}>{{ lesson.title }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+      <button type="submit" class="ws-sr-only">Tekshirish</button>
+    </form>
+    {% elif selected_course %}<p class="d2-admin-note">Bu kursda tekshirish uchun dars yo‘q.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if support_topic == 'results' %}
+    {% include "backoffice/workspace/student_results.html" %}
+  {% elif support_topic == 'delivery' %}
+    {% include "backoffice/workspace/student_delivery.html" %}
+  {% else %}
+  <section class="d2-diagnosis d2-diagnosis--{{ diagnosis.state|default:'empty' }}" aria-labelledby="diagnosis-title">
+    <div class="d2-diagnosis__head"><span class="d2-diagnosis__icon" aria-hidden="true">{% if diagnosis.state == 'open' %}✓{% elif diagnosis.state == 'blocked' %}!{% else %}–{% endif %}</span><div><h2 id="diagnosis-title">{{ diagnosis.title|default:"Tekshirish uchun kursni tanlang" }}</h2>{% if diagnosis.message %}<p>{{ diagnosis.message }}</p>{% endif %}</div></div>
+    {% if selected_course %}<dl class="d2-admin-facts"><div><dt>Kurs</dt><dd>{{ selected_course.title }}</dd></div>{% if selected_lesson %}<div><dt>Dars</dt><dd>{{ selected_lesson.title }}</dd></div>{% endif %}{% if effective_enrollment %}<div><dt>Guruh</dt><dd>{{ effective_enrollment.cohort.name }}</dd></div>{% elif relevant_enrollment %}<div><dt>Bog‘langan guruh</dt><dd>{{ relevant_enrollment.cohort.name }}</dd></div>{% endif %}</dl>{% endif %}
+    {% if diagnosis.code == 'sequence' and previous_assignments_missing %}<div class="d2-diagnosis__part"><h3>Hali yuborilmagan topshiriqlar</h3><ul>{% for assignment in previous_assignments_missing %}<li>{{ assignment.title }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if next_steps %}<div class="d2-diagnosis__part"><h3>Keyingi qadam</h3>{% for step in next_steps %}{% if step.note %}<p class="d2-admin-note">{{ step.note }}</p>{% endif %}<a class="ws-button{% if forloop.first %} ws-button-primary{% endif %}" href="{{ step.url }}" target="_blank" rel="noopener">{{ step.label }}<span class="ws-sr-only"> — yangi oynada ochiladi</span></a>{% endfor %}</div>{% endif %}
+    {% if support_guidance %}<p class="d2-diagnosis__part d2-diagnosis__guidance">{{ support_guidance }}</p>{% endif %}
+    <footer class="d2-diagnosis__foot"><span>{% if checked_at %}Tekshirildi: <time datetime="{{ checked_at|date:'c' }}">{{ checked_at|date:'d.m.Y, H:i' }}</time>{% endif %}</span><a class="ws-link" href="{{ recheck_url }}">Qayta tekshirish</a></footer>
+  </section>
+
+  {% if enrollment_rows %}
+  <section aria-labelledby="student-memberships"><h2 id="student-memberships" class="d2-admin-subtitle">A’zolik</h2>
+    <div class="d2-admin-rows d2-admin-rows--plain">{% for row in enrollment_rows %}<div><span><strong>{{ row.cohort_name }}</strong> <small>· {{ row.plan_name|default:"Tarif ko‘rsatilmagan" }} · keyingi to‘lov: {% if row.deadline %}{{ row.deadline|date:'d.m.Y' }}{% else %}ko‘rsatilmagan{% endif %}</small></span><span>{{ row.status_label }}{% if row.membership_url %} · <a class="ws-link" href="{{ row.membership_url }}" target="_blank" rel="noopener">A’zolikni ko‘rish<span class="ws-sr-only"> — yangi oynada ochiladi</span></a>{% endif %}</span></div>{% endfor %}</div>
+  </section>
+  {% endif %}
+  {% if receipt_rows %}
+  <section aria-labelledby="student-receipts"><h2 id="student-receipts" class="d2-admin-subtitle">Tekshirishni kutayotgan cheklar</h2>
+    <div class="d2-admin-rows d2-admin-rows--plain">{% for row in receipt_rows %}<div><span><strong>Chek #{{ row.id }}</strong> <small>· {{ row.amount|floatformat:'0g' }} so‘m · {{ row.label }} · {{ row.submitted_at|date:'d.m.Y, H:i' }}</small></span><span>{% if row.action_url %}<a class="ws-link" href="{{ row.action_url }}" target="_blank" rel="noopener">Chekni tekshirish<span class="ws-sr-only"> — yangi oynada ochiladi</span></a>{% else %}Qaror kutilmoqda{% endif %}</span></div>{% endfor %}</div>
+  </section>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

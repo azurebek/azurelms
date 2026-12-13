@@ -1,0 +1,44 @@
+{% extends "frontend_v1/calm/public/content_base.html" %}
+{% load static public_v1 %}
+{% block public_page_assets %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-public-sit.css' %}"><script defer src="{% static 'frontend_v1/js/sit-programs.js' %}"></script>{% endblock %}
+{% block content %}
+<div data-calm-page="sit-university">
+  <a class="c-text-link p-public-back" href="{{ public_back_url }}">Universitetlarga qaytish</a>
+  <header class="d2-public-intro d2-public-intro--compact"><p class="c-eyebrow">{{ university.city }} · {{ university.get_university_type_display }}</p><h1>{{ university.name }}</h1></header>
+  <div class="d2-sit-university">
+    <div>
+      {% if university.description %}<p class="c-lead">{{ university.description|linebreaksbr }}</p>{% endif %}
+      {% if program_sections %}<section class="d2-public-section d2-sit-programs" aria-labelledby="programs-title" data-sit-programs>
+        <h2 id="programs-title">Dasturlar</h2>
+        <nav class="p-public-legal-nav" aria-label="Daraja" data-sit-tab-list>{% for section in program_sections %}<a id="program-tab-{{ section.value }}" href="#program-{{ section.value }}" data-sit-tab>{{ section.label }}</a>{% endfor %}</nav>
+        {% for section in program_sections %}<section class="d2-sit-program-group" id="program-{{ section.value }}" aria-labelledby="program-tab-{{ section.value }}" data-sit-panel>
+          {% for group in section.faculty_groups %}<h3>{{ group.faculty.name }}</h3><ul class="d2-public-rows">{% for program in group.programs %}<li><strong>{{ program.name }}</strong><span class="c-caption">{{ program.get_language_display }} · {{ program.duration }}</span><span>{{ program.display_tuition }} / yil</span></li>{% endfor %}</ul>{% endfor %}
+        </section>{% endfor %}
+      </section>{% endif %}
+      {% if university.visible_preparation_courses %}<section class="d2-public-section" aria-labelledby="sit-prep-title"><h2 id="sit-prep-title">Til tayyorlov kursi</h2>{% for course in university.visible_preparation_courses %}<p>{{ course.language }} · {{ course.duration }} · {{ course.display_tuition }}</p>{% endfor %}<a class="c-text-link" href="{% url 'courses' %}">Turk tili kurslari</a></section>{% endif %}
+      {% if university.visible_requirements or university.visible_required_documents %}<div class="d2-public-section d2-public-columns">
+        {% if university.visible_requirements %}<section><h2>Qabul talablari</h2><ul class="p-public-list">{% for item in university.visible_requirements %}<li>{{ item.text }}</li>{% endfor %}</ul></section>{% endif %}
+        {% if university.visible_required_documents %}<section><h2>Kerakli hujjatlar</h2><ul class="p-public-list">{% for item in university.visible_required_documents %}<li>{{ item.text }}</li>{% endfor %}</ul></section>{% endif %}
+      </div>{% endif %}
+      {% if university.visible_service_items %}<section class="d2-public-section"><h2>Yordam xizmati</h2><ul class="p-public-list">{% for item in university.visible_service_items %}<li>{{ item.text }}</li>{% endfor %}</ul></section>{% endif %}
+      {% if university.cover_image or university.visible_media_items %}<section class="d2-public-section"><h2>Galereya</h2><div class="d2-public-columns">
+        {% if university.cover_image %}<img class="p-public-image" src="{{ university.cover_image.url }}" alt="" loading="lazy" decoding="async">{% endif %}
+        {% for media in university.visible_media_items %}{% if media.media_type == 'image' and media.image %}<figure><img class="p-public-image" src="{{ media.image.url }}" alt="{{ media.caption }}" loading="lazy" decoding="async">{% if media.caption %}<figcaption>{{ media.caption }}</figcaption>{% endif %}</figure>{% else %}{% with href=media.video_url|public_url %}{% if href %}<p><a class="c-text-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ media.caption|default:"Videoni ochish" }}</a></p>{% endif %}{% endwith %}{% endif %}{% endfor %}
+      </div></section>{% endif %}
+    </div>
+
+    <aside class="d2-sit-admission" id="qabul" aria-labelledby="sit-admission-title">
+      <h2 id="sit-admission-title">Qabul ma’lumotlari</h2>
+      <p><span class="c-badge {{ university.admission_badge_class }}">{{ university.get_admission_status_display }}</span></p>
+      {% if university.admission_deadline %}<p class="d2-sit-deadline"><time datetime="{{ university.admission_deadline|date:'Y-m-d' }}">{{ university.admission_deadline|date:"d.m.Y" }}</time> gacha</p>{% endif %}
+      <dl>
+        {% if university.academic_year %}<div><dt>O‘quv yili</dt><dd>{{ university.academic_year }}</dd></div>{% endif %}
+        <div><dt>Kontrakt</dt><dd>{{ university.display_tuition_from }}</dd></div>
+        {% if university.last_verified_on %}<div><dt>Tekshirilgan</dt><dd>{{ university.last_verified_on|date:"d.m.Y" }}</dd></div>{% endif %}
+      </dl>
+      {% if university.application_help_enabled %}<h3>Hujjat topshirish bo‘yicha savol</h3>{% if site_settings.public_contact_phone or site_settings.public_contact_email %}<p data-sit-help-contact>{% if site_settings.public_contact_phone %}<a class="c-text-link" href="tel:{{ site_settings.public_contact_phone|cut:' ' }}">{{ site_settings.public_contact_phone }}</a>{% endif %}{% if site_settings.public_contact_email %} <a class="c-text-link" href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}</p>{% else %}<p class="c-muted" data-sit-help-unavailable>Onlayn ariza hozircha qabul qilinmaydi. Talab va hujjatlarni shu sahifadan hamda rasmiy manbadan tekshiring.</p>{% endif %}{% endif %}
+      <div class="c-actions">{% with href=university.source_url|public_url %}{% if href %}<a class="c-text-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">Rasmiy manba</a>{% endif %}{% endwith %}{% with href=university.official_website|public_url %}{% if href %}<a class="c-text-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">Universitet sayti</a>{% endif %}{% endwith %}</div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

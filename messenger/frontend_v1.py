@@ -39,7 +39,6 @@ class AIMessengerV1Mixin(HumanMessengerV1Mixin):
             lesson = context.get("active_context_lesson")
             suffix = "?" + urlencode({"lesson": lesson.pk}) if lesson else ""
             context["ai_context_query"] = suffix
-            context["human_v1_enabled"] = flag_enabled("frontend_v1_messenger")
             context["ai_skill_choices"] = self.request.user.effective_ai_skill_choices()
             context["v1_ai_rooms"] = [r for r in context["ai_rooms"] if r.message_count or r.pk == context["active_ai_room_id"]]
             for room in context["v1_ai_rooms"]:
@@ -47,8 +46,7 @@ class AIMessengerV1Mixin(HumanMessengerV1Mixin):
         return context
 
 
-def select_human_room(request, context, active_room, default, *, sort_key):
-    room_type = "group" if active_room == "group" else "private"
+def human_room_links(context, *, sort_key):
     human_rooms = sorted(
         (r for r in context["messenger_rooms"] if r.room_type in {"group", "private"}),
         key=sort_key, reverse=True,
@@ -56,7 +54,12 @@ def select_human_room(request, context, active_room, default, *, sort_key):
     for room in human_rooms:
         name = "messenger:group" if room.room_type == "group" else "messenger:tutor"
         room.v1_url = f"{reverse(name)}?room={room.pk}"
-    context["human_rooms"] = human_rooms
+    return human_rooms
+
+
+def select_human_room(request, context, active_room, default, *, sort_key):
+    room_type = "group" if active_room == "group" else "private"
+    human_rooms = context["human_rooms"] = human_room_links(context, sort_key=sort_key)
     if "room" not in request.GET:
         return default
     values = request.GET.getlist("room")

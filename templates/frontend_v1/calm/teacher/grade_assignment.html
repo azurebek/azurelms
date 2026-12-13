@@ -1,0 +1,23 @@
+{% extends "frontend_v1/teacher/grade_assignment.html" %}
+{% block frame_class %}d2-focus-shell{% endblock %}
+{% block body_class %}{{ block.super }} d2-teacher-body d2-teacher-review-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block content %}
+<div data-practice-scope="{{ practice_scope }}" data-practice-lesson="teacher-review" data-calm-page="teacher-assignment-review">
+  <header class="d2-teacher-focus d2-teacher-focus--assignment">
+    {% if support_return_url %}<a class="c-text-link" href="{{ support_return_url }}">‹ {{ support_return_label }}</a>{% else %}<a class="c-text-link" href="{{ queue_url }}">‹ Navbatga qaytish</a>{% endif %}
+    <span class="c-badge">{{ submission.get_status_display }}</span>
+  </header>
+  <div class="p-page-heading"><div><p class="c-caption">{{ submission.assignment.lesson.module.course.title }} · {{ submission.assignment.lesson.title }}</p><h1>{{ submission.student.get_full_name|default:submission.student.username }}</h1><p class="c-caption">Yuborilgan: {{ submission.submitted_at|date:'d.m.Y H:i' }}</p></div></div>
+  <div class="p-review-layout">
+    <section class="d2-teacher-review-section"><h2>Vazifa</h2><p><strong>{{ submission.assignment.title }}</strong></p><div class="v1-lesson-prose">{{ submission.assignment.description|safe }}</div></section>
+    <section class="d2-teacher-review-section"><h2>Javob</h2><blockquote class="p-answer-text p-preserve-text">{{ submission.answer_text|default:'Matn yuborilmagan.' }}</blockquote>{% if submission.attachment %}<a class="c-text-link" href="{% url 'submission_file' submission.pk %}">Biriktirilgan faylni yuklab olish</a>{% endif %}</section>
+    <section class="d2-teacher-review-section" aria-labelledby="review-title">
+      <h2 id="review-title">Izoh va qaror</h2>
+      <p class="c-muted">Qaror va izoh o‘quvchiga ko‘rinadi.</p>
+      {% include "frontend_v1/teacher/assignment_review_form.html" %}
+    </section>
+    {% if submission.reviewed_at %}<section class="d2-teacher-review-section" aria-label="Saqlangan tekshiruv"><h2>Saqlangan tekshiruv</h2><p>{{ submission.get_status_display }} · {{ submission.awarded_xp }} XP</p><p class="c-caption">{{ submission.reviewed_at|date:'d.m.Y H:i' }} · {{ submission.reviewed_by.get_full_name|default:submission.reviewed_by.username }}</p>{% if submission.teacher_feedback %}<p class="p-preserve-text">{{ submission.teacher_feedback }}</p>{% endif %}</section>{% endif %}
+  </div>
+</div>
+{% endblock %}

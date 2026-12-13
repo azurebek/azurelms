@@ -40,7 +40,8 @@ from .access import (
     user_has_active_enrollment,
 )
 from .models import AIResponseRun, ChatRoom, ChatRoomUserState, Message, AIFeedback
-from .frontend_v1 import AIMessengerV1Mixin, HumanMessengerV1Mixin, select_human_room
+from core.flags import flag_enabled
+from .frontend_v1 import AIMessengerV1Mixin, HumanMessengerV1Mixin, human_room_links, select_human_room
 
 
 logger = logging.getLogger(__name__)
@@ -371,6 +372,10 @@ class _MessengerRoomView(LoginRequiredMixin, TemplateView):
                     raise Http404("AI chat topilmadi")
             else:
                 active_chat_room = context["ai_room"]
+            if self.frontend_v1_enabled:
+                context["human_v1_enabled"] = flag_enabled("frontend_v1_messenger")
+                if self.platform_calm_enabled and context["human_v1_enabled"]:
+                    context["human_rooms"] = human_room_links(context, sort_key=_room_sort_key)
         else:
             active_room_map = {
                 "group": context["group_room"],

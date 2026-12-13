@@ -20,29 +20,4 @@
     {% else %}<a class="brand-back" href="{% url 'backoffice_workspace_groups' %}">Guruhlarga qaytish</a>{% endif %}
   {% else %}<a class="brand-back" href="{% url 'backoffice_catalog' %}">Katalogga qaytish</a>{% endif %}
 </section>
-<form method="post" class="brand-panel catalog-form bo-editor">{% csrf_token %}
-  {% if form.errors %}<div role="alert"><strong>Saqlanmadi.</strong> Belgilangan maydonlarni tekshiring.{{ form.non_field_errors }}</div>{% endif %}
-  <section class="bo-editor-section" aria-labelledby="catalog-main-title">
-    <h2 id="catalog-main-title">{% if request.resolver_match.url_name == 'backoffice_plan_edit' %}Tarif ma’lumotlari{% else %}Guruh ma’lumotlari{% endif %}</h2>
-    <p class="bo-editor-help">* belgisi qo‘yilgan maydonlar kerak.</p>
-    <div class="bo-editor-fields">
-      {% for field in form %}{% if field.name != 'button_text' and field.name != 'order' and field.name != 'is_popular' and field.name != 'is_checkout_default' and field.name != 'telegram_group_link' and field.name != 'change_reason' and field.name != 'confirm_change' %}{% include 'subscriptions/backoffice_catalog_field.html' %}{% endif %}{% endfor %}
-    </div>
-  </section>
-  <details class="bo-editor-details"{% if form.button_text.errors or form.order.errors or form.is_popular.errors or form.is_checkout_default.errors or form.telegram_group_link.errors %} open{% endif %}>
-    <summary>{% if request.resolver_match.url_name == 'backoffice_plan_edit' %}Sotuv sahifasidagi ko‘rinish{% else %}Telegram va to‘lov sahifasi{% endif %}</summary>
-    <div class="bo-editor-fields">
-      {% for field in form %}{% if field.name == 'button_text' or field.name == 'order' or field.name == 'is_popular' or field.name == 'is_checkout_default' or field.name == 'telegram_group_link' %}{% include 'subscriptions/backoffice_catalog_field.html' %}{% endif %}{% endfor %}
-    </div>
-  </details>
-  <section class="bo-editor-section" aria-labelledby="catalog-save-title">
-    <h2 id="catalog-save-title">Saqlash</h2>
-    <p class="bo-editor-help">O‘zgarish sababini yozing va tasdiqlang. Bu ma’lumot tarixda saqlanadi.</p>
-    <div class="bo-editor-fields">
-      {% include 'subscriptions/backoffice_catalog_field.html' with field=form.change_reason %}
-      {% include 'subscriptions/backoffice_catalog_field.html' with field=form.confirm_change %}
-    </div>
-  </section>
-  <button class="catalog-save" type="submit">{% if request.resolver_match.url_name == 'backoffice_plan_edit' %}Tarifni saqlash{% else %}Guruhni saqlash{% endif %}</button>
-</form>
-{% endblock %}
+{% include 'subscriptions/catalog_form_body.html' %}{% endblock %}

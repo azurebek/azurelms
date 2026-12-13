@@ -1,0 +1,8 @@
+.s-calm .d2-about-method { border-top: 2px solid var(--az-action); padding-top: var(--az-space-4); }
+.s-calm .d2-about-person { display: flex; gap: var(--az-space-4); }
+.s-calm .d2-about-person .c-avatar { flex: 0 0 auto; }
+.s-calm .d2-about-stats dd { margin: 0; font-size: var(--az-text-xl); font-weight: var(--az-weight-bold); }
+.s-calm .d2-legal-toc { margin-block: var(--az-space-3) var(--az-space-5); color: var(--az-muted); }
+.s-calm .d2-legal-toc summary { min-height: var(--az-control); padding-block: var(--az-space-2); cursor: pointer; }
+.s-calm .d2-legal-document { font-size: var(--az-text-lg); }
+.s-calm .d2-legal-empty { padding: var(--az-space-4); border-radius: var(--az-radius); background: var(--az-soft); }

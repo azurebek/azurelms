@@ -11,6 +11,8 @@ from django.views.decorators.http import require_http_methods
 
 from core.access import is_control_center_owner
 from core.audit import audit_trail_for
+from core.backoffice_navigation import CALM_FLAG, flags
+from core.frontend_v1 import calm_template_names
 from frontend.models import LandingRevision
 from frontend.public_content import current_renderer, home_projection
 from frontend.public_v1 import render_public
@@ -117,7 +119,8 @@ def landing(request):
                 "key": confirmation,
                 "renderer": dict(RENDERERS)[renderer],
             }
-    return render(request, "backoffice/landing_editor.html", {
+    templates = calm_template_names("backoffice/landing_editor.html", enabled=flags(request)[CALM_FLAG])
+    return render(request, templates, {
         "active_nav": "backoffice", "bo_active": "landing", "counts": {},
         "form": form, "steps": steps, "preview": preview, "restore": restore,
         "rollback_id": rollback_id, "base": base, "renderer": renderer,

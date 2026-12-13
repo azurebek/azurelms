@@ -1,0 +1,28 @@
+{% extends "frontend_v1/library/form.html" %}
+{% load static %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block library_header %}{% endblock %}
+{% block library_body %}
+<div class="d2-admin-editor" data-calm-page="admin-material-editor">
+  <a class="c-text-link" href="{% url 'library_backoffice:resources' %}">Kutubxonaga qaytish</a>
+  <header class="d2-editor-head"><h1>{% if resource %}{{ resource.title }}{% else %}Yangi material{% endif %}</h1><button class="c-button c-button--primary" form="calm-library-resource" type="submit"{% if library_conflict %} disabled{% endif %}>Saqlash</button></header>
+  {% if resource.is_archived %}<p class="c-alert c-alert--info">Material arxivda. Mavjud biriktirmalar saqlanadi.</p>{% endif %}
+  <form id="calm-library-resource" method="post" enctype="multipart/form-data" class="d2-editor-flow" data-library-form{% if form.is_bound %} data-library-unsaved{% endif %}>
+    {% csrf_token %}<input type="hidden" name="frontend_v1_library" value="1"><input type="hidden" name="library_revision" value="{{ library_revision }}">
+    {% if form.errors %}<div class="c-alert v1-error" role="alert" tabindex="-1" data-library-error><h2>Saqlanmadi</h2>{{ form.non_field_errors }}<p>Maydonlarni tekshiring. Fayl tanlangan bo‘lsa, uni qayta tanlang.</p>{% if library_conflict %}<a class="c-text-link" href="{{ request.path }}">Matnimni olib, so‘nggi holatni ochish</a>{% endif %}</div>{% endif %}
+    <section class="d2-editor-part" aria-labelledby="material-file"><h2 id="material-file">Fayl</h2>
+      {% if resource %}<p>{{ resource.original_filename|default:'—' }} · {{ resource.file_kind_label }} · {{ resource.size_display }} · v{{ resource.version }} <a class="c-text-link" href="{% url 'library_backoffice:resource_file' resource.pk %}">Faylni ochish</a></p>{% endif %}
+      {% include 'frontend_v1/library/field.html' with field=form.file %}
+      {% if duplicates %}<p class="c-alert c-alert--info">Shu faylning boshqa nusxasi bor. {% for item in duplicates %}<a class="c-text-link" href="{% url 'library_backoffice:resource_edit' item.pk %}">{{ item.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    </section>
+    <section class="d2-editor-part" aria-labelledby="material-data"><h2 id="material-data">Ma’lumotlar</h2>{% for field in form %}{% if field.name != 'file' %}{% include 'frontend_v1/library/field.html' %}{% endif %}{% endfor %}</section>
+    <label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>{% if resource %}Umumiy materialni o‘zgartirishni tasdiqlayman. Yangi fayl barcha bog‘langan darslarda eskisini almashtiradi.{% else %}Bitta umumiy material yaratishni tasdiqlayman. U darsga avtomatik biriktirilmaydi.{% endif %}</span></label>
+    <button class="c-button c-button--primary" type="submit"{% if library_conflict %} disabled{% endif %}>Materialni saqlash</button>
+  </form>
+  {% if resource %}
+  <section class="d2-editor-part" aria-labelledby="material-usage"><h2 id="material-usage">Qaysi darslarda · {{ usage|length }}</h2>{% for link in usage %}<p>{{ link.lesson.title }} · <span class="c-caption">{{ link.lesson.module.course.title }} · {{ link.get_audience_display }}{% if not link.is_visible %} · Yashirin{% endif %}</span></p>{% empty %}<p class="c-muted">Hali darsga biriktirilmagan.</p>{% endfor %}</section>
+  <section class="d2-editor-part"><h2>Arxiv va o‘chirish</h2>{% include 'frontend_v1/library/resource_actions.html' %}</section>
+  {% if audit_events %}<details class="d2-editor-part"><summary>O‘zgarishlar tarixi</summary>{% for event in audit_events %}<p>{{ event.action }} · <span class="c-caption">{{ event.created_at|date:'d.m.Y H:i' }} · {{ event.actor_label|default:'—' }}</span></p>{% endfor %}</details>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

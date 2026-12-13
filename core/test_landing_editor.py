@@ -80,6 +80,12 @@ class BackofficeLandingEditorTests(TestCase):
         LandingPage.objects.update(hero_title_start="Boshqa saqlangan qiymat")
         self.assertEqual(self.client.post(self.url, payload | {"action": "publish", "preview_key": proof["key"]}).status_code, 409)
 
+    def test_calm_preview_renders_the_proposed_links_before_publication(self):
+        self.client.force_login(self.owner)
+        proof = self.preview(self.payload(renderer="calm", courses_cta_label="Kursni tanlash"))
+        self.assertIn('data-calm-page="landing"', proof["document"])
+        self.assertIn('href="#kurslar">Kursni tanlash', proof["document"])
+
     def test_visible_order_and_cta_destinations_in_all_renderers(self):
         self.client.force_login(self.owner)
         data = self.payload(hero_title_highlight="BENZERSIZ-XYZ",
@@ -90,7 +96,8 @@ class BackofficeLandingEditorTests(TestCase):
         self.assertEqual(SystemAuditEvent.objects.get(action="landing.update").actor_id, self.owner.pk)
         self.assertEqual(LandingProcessStep.objects.count(), 2)
         self.client.logout()
-        for v1, editorial in ((False, False), (True, False), (True, True)):
+        for v1, editorial, calm in ((False, False, False), (True, False, False), (True, True, False), (True, True, True)):
+            FeatureFlag.objects.update_or_create(slug="platform_calm_v1", defaults={"enabled": calm})
             FeatureFlag.objects.update_or_create(slug="frontend_v1_public", defaults={"enabled": v1})
             FeatureFlag.objects.update_or_create(slug="public_editorial_v1", defaults={"enabled": editorial})
             response = self.client.get("/")
@@ -98,7 +105,8 @@ class BackofficeLandingEditorTests(TestCase):
             rendered = response.content.decode()
             self.assertLess(rendered.index("Birinchi qadam"), rendered.index("Dastlabki qadam"))
             if v1:
-                self.assertContains(response, f'href="{reverse("courses")}">Darajamga mos kursni topish')
+                destination = "#kurslar" if calm else reverse("courses")
+                self.assertContains(response, f'href="{destination}">Darajamga mos kursni topish')
                 self.assertContains(response, f'href="{reverse("about")}">Biz bilan tanishing')
             else:
                 self.assertContains(response, 'href="#path"')

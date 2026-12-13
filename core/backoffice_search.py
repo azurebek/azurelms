@@ -16,7 +16,8 @@ from django.views.decorators.http import require_GET
 
 from cohorts.models import Enrollment
 from core.access import teacher_course_queryset
-from core.backoffice_navigation import FLAG, flags, navigation, section_links
+from core.backoffice_navigation import CALM_FLAG, FLAG, flags, navigation, section_links
+from core.frontend_v1 import calm_template_names
 from core.student_support_service import support_student_queryset
 from courses.models import Lesson
 
@@ -202,7 +203,7 @@ def _invalid_search(request, message):
     visible_query = ''.join(character if ord(character) >= 32 and ord(character) != 127 else ' '
                             for character in bounded_query)
     context.update(q=visible_query, search_error=message)
-    return render(request, 'backoffice/workspace/search.html', context, status=400)
+    return render(request, calm_template_names('backoffice/workspace/search.html', enabled=flags(request)[CALM_FLAG]), context, status=400)
 
 
 @search_view
@@ -223,4 +224,4 @@ def search(request):
     for row in context['search_rows']:
         if row['kind'] in {'course', 'lesson', 'student'}:
             row['url'] += ('&' if '?' in row['url'] else '?') + urlencode({'return_to': token})
-    return render(request, 'backoffice/workspace/search.html', context)
+    return render(request, calm_template_names('backoffice/workspace/search.html', enabled=flags(request)[CALM_FLAG]), context)

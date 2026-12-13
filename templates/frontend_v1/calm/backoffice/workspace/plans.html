@@ -1,0 +1,22 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-plans">
+  <header class="d2-admin-title"><h1>Tariflar</h1></header>
+  <p class="d2-admin-lead">Narx o‘zgarsa, eski cheklar va to‘langan oylar o‘zgarmaydi: yangi narx keyingi to‘lovdan amal qiladi.</p>
+  {% for plan in page_obj %}
+  <section class="d2-plan-card" aria-labelledby="plan-{{ plan.pk }}">
+    <header class="d2-plan-card__head">
+      <div><h2 id="plan-{{ plan.pk }}">{{ plan.name }}</h2>{% if plan.description %}<p>{{ plan.description|striptags|truncatechars:140 }}</p>{% endif %}</div>
+      <div class="d2-plan-card__chips">{% if plan.is_popular %}<span class="d2-admin-chip">Ommabop</span>{% endif %}<span class="d2-admin-chip{% if plan.is_available_for_purchase %} d2-admin-chip--active{% endif %}">{% if plan.is_available_for_purchase %}Sotuvda{% else %}Sotuv yopiq{% endif %}</span></div>
+    </header>
+    <p class="d2-plan-card__price"><strong>{{ plan.price|floatformat:"0g" }}</strong> so‘m / oy</p>
+    <p class="d2-admin-note">{% if plan.cohort_capacity_limit %}Guruh: {{ plan.cohort_capacity_limit }} kishigacha{% else %}Guruh sig‘imi bilan cheklanmagan{% endif %}</p>
+    {% if plan.features.all %}<ul class="d2-plan-card__features">{% for feature in plan.features.all %}<li{% if not feature.is_included %} class="is-excluded"{% endif %}><span aria-hidden="true">{% if feature.is_included %}✓{% else %}—{% endif %}</span><span>{{ feature.name }}{% if not feature.is_included %}<span class="ws-sr-only"> — kirmaydi</span>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+    <a class="ws-link d2-plan-card__edit" href="{% url 'backoffice_plan_edit' plan.pk %}" aria-label="{{ plan.name }} tarifini tahrirlash">Tahrirlash</a>
+  </section>
+  {% empty %}
+  <div class="d2-admin-empty"><strong>Tariflar hali yo‘q</strong><p>Tariflar tayyorlangach shu yerda ko‘rinadi.</p></div>
+  {% endfor %}
+  {% include "backoffice/workspace/section_pagination.html" %}
+</div>
+{% endblock %}

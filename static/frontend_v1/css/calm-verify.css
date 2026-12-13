@@ -1,0 +1,16 @@
+.s-calm .d2-verify-body { min-width: 20rem; min-height: 100vh; display: grid; place-items: center; margin: 0; padding: var(--az-space-8) var(--az-space-4); box-sizing: border-box; background: var(--az-surface); color: var(--az-text); font-family: var(--az-font); }
+.s-calm .d2-verify { width: min(100%, 34rem); }
+.s-calm .d2-verify__brand { margin: 0 0 var(--az-space-2); font-size: var(--az-text-md); font-weight: 600; }
+.s-calm .d2-verify h1 { margin: 0 0 var(--az-space-4); font-size: var(--az-text-2xl); font-weight: 600; }
+.s-calm .d2-verify__status { display: inline-flex; min-height: 2rem; align-items: center; margin-bottom: var(--az-space-5); padding-inline: var(--az-space-4); border: 2px solid currentColor; border-radius: var(--az-radius-round); font-weight: 600; }
+.s-calm .d2-verify__status--ok { color: var(--az-success); }
+.s-calm .d2-verify__status--bad { color: var(--az-danger); }
+.s-calm .d2-verify dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--az-space-2) var(--az-space-5); margin: 0 0 var(--az-space-5); }
+.s-calm .d2-verify dt { color: var(--az-faint); }
+.s-calm .d2-verify dd { margin: 0; overflow-wrap: anywhere; font-weight: 500; }
+.s-calm .d2-verify__note { color: var(--az-muted); font-size: var(--az-text-md); line-height: 1.6; }
+
+@media (width < 560px) {
+  .s-calm .d2-verify dl { grid-template-columns: minmax(0, 1fr); gap: var(--az-space-1); }
+  .s-calm .d2-verify dd { margin-bottom: var(--az-space-2); }
+}

@@ -1,0 +1,46 @@
+{% extends "frontend_v1/records/base.html" %}
+{% load static %}
+{% block body_class %}d2-results-body d2-attendance-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/page_assets.html" %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-attendance.css' %}">{% endblock %}
+{% block records_body %}
+<div class="f-records-stack" data-calm-page="attendance">
+  <p class="c-muted">Qaysi kunlarda qatnashganingizni guruh va oy bo‘yicha ko‘ring.</p>
+  {% if records_filter_notice %}<p class="c-alert c-alert--info" role="status">Filtr to‘liq qo‘llanmadi. Quyida joriy ruxsatli tanlov ko‘rsatilgan.</p>{% endif %}
+  {% if attendance_cohort %}
+    <form method="get" class="d2-attendance-filter" data-record-filter>
+      <div><label class="c-field__label" for="records-cohort">Guruh</label><select class="c-field" id="records-cohort" name="cohort">{% for item in records_choices %}<option value="{{ item.cohort_id }}"{% if item.cohort_id == records_selected_cohort %} selected{% endif %}>{{ item.cohort.name }}</option>{% endfor %}</select></div>
+      <div><label class="c-field__label" for="records-year">Yil</label><input class="c-field" id="records-year" name="year" type="number" min="1" max="9999" required value="{{ selected_month.year }}"></div>
+      <div><label class="c-field__label" for="records-month">Oy</label><select class="c-field" id="records-month" name="month">{% for number,label in records_months %}<option value="{{ number }}"{% if number == selected_month.month %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <button class="c-button c-button--primary" type="submit">Qo‘llash</button>
+      <p class="c-caption" role="status" data-record-filter-hint>Tanlashning o‘zi natijani o‘zgartirmaydi. “Qo‘llash”ni bosing.</p>
+    </form>
+    <section aria-labelledby="attendance-title">
+      <nav class="d2-attendance-month" aria-label="Davomat oyi">
+        {% if prev_month %}<a class="c-button c-button--secondary" aria-label="Oldingi oy" href="?year={{ prev_month.year }}&amp;month={{ prev_month.month }}&amp;cohort={{ selected_attendance_cohort_id }}">‹</a>{% else %}<span aria-hidden="true"></span>{% endif %}
+        <h2 id="attendance-title">{{ records_month_label }} {{ selected_month.year }}</h2>
+        {% if next_month %}<a class="c-button c-button--secondary" aria-label="Keyingi oy" href="?year={{ next_month.year }}&amp;month={{ next_month.month }}&amp;cohort={{ selected_attendance_cohort_id }}">›</a>{% else %}<span aria-hidden="true"></span>{% endif %}
+      </nav>
+      <table class="f-attendance-calendar">
+        <caption>{{ attendance_cohort.course.title }} · {{ attendance_cohort.name }}</caption>
+        <thead><tr>{% for day in weekday_labels %}<th scope="col">{{ day }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for week in calendar_weeks %}<tr>{% for cell in week %}<td>{% if cell.day %}<div class="f-attendance-day{% if cell.status %} f-attendance-day--{{ cell.status }}{% endif %}"><span>{{ cell.day }}</span><span class="f-attendance-mark" aria-label="{% if cell.status == 'present' %}Qatnashgan{% elif cell.status == 'partial' %}Qisman{% elif cell.status == 'absent' %}Qatnashmagan{% else %}Yozuv yo‘q{% endif %}">{% if cell.status == 'present' %}Q{% elif cell.status == 'partial' %}~{% elif cell.status == 'absent' %}×{% else %}·{% endif %}</span></div>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      <p class="c-caption">Q — qatnashgan, ~ — qisman, × — qatnashmagan. Nuqta: yozuv yo‘q.</p>
+    </section>
+    <dl class="d2-attendance-summary" aria-label="Oy xulosasi">
+      <div><dt>Qatnashgan</dt><dd>{{ attendance_summary.present }} kun</dd></div>
+      <div><dt>Qisman</dt><dd>{{ attendance_summary.partial }} kun</dd></div>
+      <div><dt>Qatnashmagan</dt><dd>{{ attendance_summary.absent }} kun</dd></div>
+    </dl>
+    {% if attendance_day_status %}
+      <section aria-labelledby="attendance-days-title">
+        <h2 id="attendance-days-title">Kunlar bo‘yicha</h2>
+        <ul class="d2-attendance-days">{% for day,status in attendance_day_status.items %}
+          <li><span>{{ day }} · {{ records_month_label }}</span><span>{% if status == 'present' %}Qatnashgan{% elif status == 'partial' %}Qisman{% else %}Qatnashmagan{% endif %}</span></li>
+        {% endfor %}</ul>
+      </section>
+    {% endif %}
+    <p class="c-caption">Qayd noto‘g‘ri ko‘rinsa, <a class="c-text-link" href="{% url 'messenger:tutor' %}">ustozingizga yozing</a>.</p>
+  {% else %}<section class="c-card c-empty"><h2>Davomat ma’lumoti yo‘q</h2><p>Faol guruhga qo‘shilganingizdan so‘ng davomat shu yerda ko‘rinadi.</p><a class="c-button c-button--secondary" href="{% url 'my_courses' %}">Kurslarim</a></section>{% endif %}
+</div>
+{% endblock %}

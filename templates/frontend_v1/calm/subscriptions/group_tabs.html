@@ -1,0 +1,5 @@
+<nav class="d2-admin-tabs" aria-label="Guruh bo‘limlari">
+  <a href="{% url 'backoffice_cohort_members' group.pk %}"{% if current == 'members' %} aria-current="page"{% endif %}>O‘quvchilar</a>
+  {% if group.is_active %}<a href="{% url 'teacher_release' %}?cohort={{ group.pk }}">Darslar</a><a href="{% url 'teacher_attendance' %}?cohort={{ group.pk }}">Davomat</a>{% endif %}
+  <a href="{% url 'backoffice_cohort_edit' group.pk %}"{% if current == 'settings' %} aria-current="page"{% endif %}>Sozlamalar</a>
+</nav>

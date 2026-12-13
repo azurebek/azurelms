@@ -1,0 +1,11 @@
+<form method="post" class="p-review-form" data-practice-form="review-{{ submission.pk }}" data-revision="{{ revision }}"{% if review_ack %} data-draft-confirmed="true"{% endif %}{% if review_form.is_bound %} data-bound="true"{% endif %}>
+{% csrf_token %}<input type="hidden" name="v1_review" value="1">{{ review_form.revision }}
+<div id="review-errors"{% if review_form.errors %} class="c-alert c-alert--info f-records-stack" role="alert" tabindex="-1" data-form-errors{% endif %}>{% for error in review_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}{% for field in review_form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}</div>
+{{ review_form.action.label_tag }}{{ review_form.action }}
+{{ review_form.teacher_feedback.label_tag }}{{ review_form.teacher_feedback }}<p class="c-caption">Izoh ixtiyoriy. Yaxshi tomonlari va nimani to‘ldirish kerakligini yozing.</p>
+{{ review_form.awarded_xp.label_tag }}{{ review_form.awarded_xp }}
+<p class="c-caption">Tasdiqlashda shu XP belgilanadi; faqat avvalgi bahodan farqi balansga qo‘shiladi. Qayta ishlashga qaytarishda ushbu ishning XPsi 0 bo‘ladi. Keyingi darsga kirish boshqa ruxsat shartlariga ham bog‘liq.</p>
+<label class="c-choice">{{ review_form.confirm_review }}<span>{{ review_form.confirm_review.label }}</span></label>
+{% include 'frontend_v1/practice_draft.html' %}
+<button class="c-button c-button--primary" type="submit">Qarorni saqlash{% include 'frontend_v1/icon.html' with name='check' %}</button>
+</form>

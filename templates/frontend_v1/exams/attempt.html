@@ -3,8 +3,8 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'frontend_v1/css/exams.css' %}"><link rel="stylesheet" href="{% static 'frontend_v1/css/exam-attempt.css' %}">{% endblock %}
 {% block content %}
 <div class="f-exam-stack" data-exam-attempt>
-  <div class="p-page-heading"><div><p class="c-eyebrow">{{ course.title }} / IMTIHON</p><h1>{{ exam.title }}</h1><p class="c-lead">Har javob alohida saqlanadi. Sahifadan chiqish vaqtni to‘xtatmaydi.</p></div><a class="c-text-link" href="{% url 'exam_center' %}">Imtihonlar ro‘yxati</a></div>
-  <div class="c-card p-panel f-exam-summary"><strong data-clock>Server vaqti tekshirilmoqda</strong><button class="c-button c-button--secondary" type="button" data-refresh>Holatni tekshirish</button><span class="c-caption">Vaqt — oxirgi server tekshiruvidagi qoldiq. Qurilma soati bilan topshirilmaydi.</span></div>
+  {% block attempt_heading %}<div class="p-page-heading"><div><p class="c-eyebrow">{{ course.title }} / IMTIHON</p><h1>{{ exam.title }}</h1><p class="c-lead">Har javob alohida saqlanadi. Sahifadan chiqish vaqtni to‘xtatmaydi.</p></div><a class="c-text-link" href="{% url 'exam_center' %}">Imtihonlar ro‘yxati</a></div>
+  <div class="c-card p-panel f-exam-summary"><strong data-clock>Server vaqti tekshirilmoqda</strong><button class="c-button c-button--secondary" type="button" data-refresh>Holatni tekshirish</button><span class="c-caption">Vaqt — oxirgi server tekshiruvidagi qoldiq. Qurilma soati bilan topshirilmaydi.</span></div>{% endblock %}
   <p class="p-status-region" role="status" data-global-status></p>
   <div class="c-alert c-alert--info" data-unknown hidden><div><strong>So‘rov natijasi hozircha noma’lum</strong><p>Qayta yuborilmaydi. Tekshiruv amal bajarilganini tasdiqlaydi yoki kechikkan so‘rovni yopadi. Qoralama qoladi.</p><button class="c-button c-button--secondary" type="button" data-reconcile>Noma’lum amalni tekshirib yopish</button></div></div>
   <div class="c-alert c-alert--info" data-closed {% if not attempt_closed %}hidden{% endif %}><div><strong>Urinish yopilgan</strong><p>Qoralamalar topshirilmagan; faqat serverda saqlangan javoblar qabul qilindi.</p><a class="c-text-link" href="{% url 'exam_result' course.id exam.id %}">Natija holatiga o‘tish</a></div></div>
@@ -14,16 +14,16 @@
   {% if can_start_exam %}<form data-start>{% csrf_token %}<label class="f-exam-check"><input type="checkbox" name="confirmed" required><span>Shartlar bilan tanishdim, boshlashga tayyorman</span></label><button type="submit" class="c-button c-button--primary" disabled>Boshlash</button></form>{% else %}<p>{{ exam_entry_policy.message|default:"Urinishlar limiti tugagan." }}</p>{% endif %}</section>
   {% endif %}
   {% if attempt_started %}
-  <div class="f-exam-layout"><aside class="c-card p-panel f-exam-index" aria-label="Savollar xaritasi"><h2>Savollar</h2><p class="c-caption" data-counts></p><ol>{% for section in attempt_state.sections %}{% for question in section.questions %}<li><a href="#{{ question.anchor }}"><span>{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span><small data-map="{{ question.key }}">Javobsiz</small></a></li>{% endfor %}{% endfor %}</ol></aside>
+  <div class="f-exam-layout">{% block attempt_map %}<aside class="c-card p-panel f-exam-index" aria-label="Savollar xaritasi"><h2>Savollar</h2><p class="c-caption" data-counts></p><ol>{% for section in attempt_state.sections %}{% for question in section.questions %}<li><a href="#{{ question.anchor }}"><span>{{ forloop.parentloop.counter }}.{{ forloop.counter }}</span><small data-map="{{ question.key }}">Javobsiz</small></a></li>{% endfor %}{% endfor %}</ol></aside>{% endblock %}
   <div class="f-exam-stack">
     {% for section in attempt_state.sections %}
-    <section class="c-card p-panel f-exam-stack"><h2>{{ section.title }}</h2><div class="f-exam-rich">{{ section.instructions|sanitize }}</div>
+    <section class="c-card p-panel f-exam-stack"{% if platform_calm_v1 %} data-focus-section="{{ section.id }}"{% endif %}><h2>{{ section.title }}</h2><div class="f-exam-rich">{{ section.instructions|sanitize }}</div>
       {% for passage in section.passages %}<details id="passage-{{ passage.id }}"><summary>{{ passage.title|default:"O‘qish matni" }}</summary><div class="f-exam-rich" lang="tr">{{ passage.labelled_body|default:passage.body|sanitize }}</div></details>{% endfor %}
       {% if section.legacy_reading_text %}<div class="f-exam-rich" lang="tr">{{ section.legacy_reading_text|sanitize }}</div>{% endif %}
         {% if section.media_url %}<div class="f-exam-stack" data-listening="{{ section.id }}"><p class="c-caption" data-listen-count></p><div class="c-actions"><button type="button" class="c-button c-button--secondary" data-listen>Tinglashni boshlash</button><button type="button" class="c-button c-button--quiet" data-pause disabled>Pauza</button></div><audio preload="none" data-player></audio><p class="p-status-region" role="status" data-media-status></p></div>{% elif section.media_unavailable %}<p class="p-status-region" role="status">Audio manbasi bu sahifada ochilmaydi. Ustozga xabar bering; tinglash limiti sarflanmadi.</p>{% endif %}
     </section>
     {% for question in section.questions %}
-    <section id="{{ question.anchor }}" class="c-card p-panel f-exam-question"><p class="c-eyebrow">{{ section.title }} · {{ question.label|default:forloop.counter }}-savol</p>
+    <section id="{{ question.anchor }}" class="c-card p-panel f-exam-question"{% if platform_calm_v1 %} data-focus-question="{{ section.id }}"{% endif %}><p class="c-eyebrow">{{ section.title }} · {{ question.label|default:forloop.counter }}-savol</p>
       {% if question.passage_id %}<a class="c-text-link" href="#passage-{{ question.passage_id }}">Tegishli matn</a>{% endif %}
       {% if question.context or question.instructions or question.diagram_url %}<details><summary>Topshiriq shartlari</summary><div class="f-exam-rich" lang="tr">{{ question.instructions|sanitize }}{{ question.context|sanitize }}{% if question.diagram_url %}<img src="{{ question.diagram_url }}" alt="{{ question.diagram_alt }}" loading="lazy">{% endif %}</div></details>{% endif %}
       <div class="f-exam-prompt f-exam-rich" lang="tr">{{ question.prompt|sanitize }}</div>
@@ -35,7 +35,7 @@
       </form>
     </section>
     {% endfor %}{% endfor %}
-    <section class="c-card p-panel"><h2>Javoblaringiz tayyormi?</h2><p class="c-muted">Yakunlashdan so‘ng tahrirlab bo‘lmaydi. Avval har bir qoralamani saqlang.</p><p class="p-status-region" data-submit-hint></p><button type="button" class="c-button c-button--primary" data-prepare disabled>Yakunlashni ko‘rib chiqish</button></section>
+    {% block attempt_finish %}<section class="c-card p-panel"><h2>Javoblaringiz tayyormi?</h2><p class="c-muted">Yakunlashdan so‘ng tahrirlab bo‘lmaydi. Avval har bir qoralamani saqlang.</p><p class="p-status-region" data-submit-hint></p><button type="button" class="c-button c-button--primary" data-prepare disabled>Yakunlashni ko‘rib chiqish</button></section>{% endblock %}
   </div></div>
   <dialog class="c-dialog" id="exam-submit-dialog" aria-labelledby="exam-submit-title"><div class="c-dialog__heading"><h2 id="exam-submit-title">Imtihon topshirilsinmi?</h2><button type="button" class="c-icon-button" aria-label="Tasdiq oynasini yopish" data-dialog-close>×</button></div><p data-submit-summary></p><p class="c-muted">Faqat serverda saqlangan javoblar topshiriladi. Baho ustoz tasdiqlagach ko‘rinadi.</p><form data-submit><label class="f-exam-check"><input name="confirmed" type="checkbox" required><span>Saqlangan javoblarimni topshirishni tasdiqlayman</span></label><div class="c-actions"><button type="button" class="c-button c-button--secondary" data-dialog-close>Javoblarga qaytish</button><button class="c-button c-button--primary" type="submit">Ha, imtihonni topshirish</button></div></form></dialog>
   {% endif %}

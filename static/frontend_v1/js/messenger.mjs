@@ -126,7 +126,11 @@ if (root) {
   const resize = () => { if (input) { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; } };
   const viewport = () => { document.documentElement.style.setProperty('--mw-viewport', `${window.visualViewport?.height || window.innerHeight}px`); resize(); };
   window.visualViewport?.addEventListener('resize', viewport); window.addEventListener('resize', viewport); viewport();
-  const roomView = () => { root.dataset.view = location.hash === '#rooms' ? 'rooms' : 'chat'; };
+  const initialView = root.dataset.view;
+  const roomView = () => {
+    const selected = location.hash === '#rooms' || location.hash === '#chat' ? location.hash.slice(1) : '';
+    root.dataset.view = selected || initialView;
+  };
   window.addEventListener('hashchange', () => { roomView(); (root.dataset.view === 'rooms' ? q('#rooms-title') : q('#chat-title')).focus(); });
   q('#chat-title').tabIndex = -1; roomView();
   q('#room-search').addEventListener('input', event => {

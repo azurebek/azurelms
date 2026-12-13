@@ -14,7 +14,8 @@ from django.views.decorators.http import require_GET
 
 from cohorts.models import Cohort
 from core.access import teacher_cohort_queryset
-from core.backoffice_navigation import FLAG
+from core.backoffice_navigation import CALM_FLAG, FLAG, flags
+from core.frontend_v1 import calm_template_names
 from core.flags import flag_enabled
 from subscriptions.models import Plan
 
@@ -45,7 +46,8 @@ def card(title, description, route, action, *, query=None, primary=False):
 
 
 def hub(request, title, description, cards):
-    return render(request, 'backoffice/workspace/section.html', {
+    templates = calm_template_names('backoffice/workspace/section.html', enabled=flags(request)[CALM_FLAG])
+    return render(request, templates, {
         'frontend_v1_title': title, 'section_title': title, 'section_description': description, 'section_cards': cards,
     })
 
@@ -115,7 +117,9 @@ def groups(request):
         rows = rows.filter(Q(name__icontains=query) | Q(course__title__icontains=query))
     if status != 'all':
         rows = rows.filter(is_active=status == 'active')
-    return render(request, 'backoffice/workspace/groups.html', {
+
+    template = calm_template_names('backoffice/workspace/groups.html', enabled=flags(request)[CALM_FLAG])
+    return render(request, template, {
         'frontend_v1_title': 'Guruhlar', 'page_obj': Paginator(rows.order_by('-start_date', '-pk'), 12).get_page(request.GET.get('page')),
         'q': query, 'status_filter': status,
     })
@@ -123,7 +127,13 @@ def groups(request):
 
 @section_view(owner=True)
 def plans(request):
-    return render(request, 'backoffice/workspace/plans.html', {
+
+    calm_enabled = flags(request)[CALM_FLAG]
+    rows = Plan.objects.order_by('order', 'pk')
+    if calm_enabled:
+        # DESIGN-02 kartasi tarif tarkibini ham ko'rsatadi: bitta prefetch, sahifadagi tariflar uchun.
+        rows = rows.prefetch_related('features')
+    return render(request, calm_template_names('backoffice/workspace/plans.html', enabled=calm_enabled), {
         'frontend_v1_title': 'Tariflar',
-        'page_obj': Paginator(Plan.objects.order_by('order', 'pk'), 12).get_page(request.GET.get('page')),
+        'page_obj': Paginator(rows, 12).get_page(request.GET.get('page')),
     })

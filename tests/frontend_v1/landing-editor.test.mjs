@@ -22,8 +22,8 @@ function element(attributes = {}) {
   };
 }
 
-function harness({hash = '', errors = [], failHistory = false} = {}) {
-  const form = element();
+function harness({hash = '', errors = [], failHistory = false, firstSection} = {}) {
+  const form = element({'data-landing-first-section': firstSection});
   const sections = ['rail', 'hero', 'demo'].map(key => element({
     'data-lc-section': key, 'data-lc-error': errors.includes(key) ? '1' : '0',
   }));
@@ -49,6 +49,12 @@ test('returned landing field errors take priority over a saved section hash', ()
   assert.equal(sections[0].classList.contains('is-active'), false);
   assert.equal(picker.value, 'hero');
   assert.equal(tabs[1].getAttribute('aria-current'), 'true');
+});
+
+test('a configured initial section only applies when opening a fresh editor', () => {
+  assert.equal(harness({firstSection: 'hero'}).picker.value, 'hero');
+  assert.equal(harness({firstSection: 'hero', hash: '#lc-demo'}).picker.value, 'demo');
+  assert.equal(harness({firstSection: 'hero', errors: ['rail']}).picker.value, 'rail');
 });
 
 test('multiple invalid landing fields stay focusable until the owner picks a section', () => {

@@ -1,0 +1,38 @@
+{% extends "backoffice/workspace/base.html" %}
+{% block workspace_section %}To‘lovlar{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-page" data-calm-page="admin-receipts">
+  {% if selected_enrollment and support_return_url %}<a class="ws-link d2-admin-back" href="{{ support_return_url }}">← O‘quvchini qayta tekshirish</a>{% endif %}
+  {% if queue_receipt %}{% with receipt=queue_receipt student=queue_receipt.enrollment.student %}
+  <header class="d2-receipt-head">
+    <div><p class="d2-admin-eyebrow">{{ receipt.enrollment.cohort.name }} · {{ receipt.enrollment.cohort.course.title }}</p><h1>{{ student.get_full_name|default:student.username }}</h1></div>
+    {% if queue_total > 1 %}<nav class="d2-receipt-pager" aria-label="Cheklar navbati">{% if queue_previous_url %}<a href="{{ queue_previous_url }}" aria-label="Oldingi chek">‹</a>{% else %}<span aria-hidden="true">‹</span>{% endif %}<strong>{{ queue_position }} / {{ queue_total }}</strong>{% if queue_next_url %}<a href="{{ queue_next_url }}" aria-label="Keyingi chek">›</a>{% else %}<span aria-hidden="true">›</span>{% endif %}</nav>{% endif %}
+  </header>
+  <dl class="d2-admin-facts">
+    <div><dt>{% if receipt.kind == "difference" %}Tarif farqi{% else %}Kutilgan summa{% endif %}</dt><dd class="d2-admin-facts__strong">{{ receipt.amount|floatformat:"0g" }} so‘m</dd></div>
+    <div><dt>Tarif</dt><dd>{{ receipt.plan_label }}</dd></div>
+    <div><dt>Yuborilgan</dt><dd>{{ receipt.submitted_at|date:"d.m.Y, H:i" }}</dd></div>
+    {% if receipt.period_start %}<div><dt>Davr</dt><dd>{{ receipt.period_start|date:"d.m.Y" }} — {{ receipt.period_end|date:"d.m.Y" }}</dd></div>{% endif %}
+    {% if receipt.discount_amount %}<div><dt>Chegirma</dt><dd>−{{ receipt.discount_amount|floatformat:"0g" }} so‘m ({{ receipt.promo_code_snapshot }}); asl narx {{ receipt.base_amount|floatformat:"0g" }} so‘m</dd></div>{% endif %}
+  </dl>
+  {% if receipt.kind == "difference" %}<p class="d2-admin-note">Tarif farqi to‘lovi obuna muddatini uzaytirmaydi.</p>{% endif %}
+  <figure class="d2-receipt-proof">{% if receipt.receipt_image %}<img src="{% url 'cohorts:receipt_file' receipt.pk %}" alt="{{ student.get_full_name|default:student.username }} yuklagan chek rasmi" loading="lazy"><figcaption>O‘quvchi yuklagan rasm · <a class="ws-link" href="{% url 'cohorts:receipt_file' receipt.pk %}" target="_blank" rel="noopener">To‘liq ochish</a></figcaption>{% else %}<figcaption>O‘quvchi hali chek yuklamagan.</figcaption>{% endif %}</figure>
+  <form method="post" class="d2-receipt-decision">
+    {% csrf_token %}<input type="hidden" name="receipt_id" value="{{ receipt.id }}">
+    <label for="receipt-reason">Qaror sababi</label>
+    <textarea id="receipt-reason" name="change_reason" rows="2" maxlength="240" required placeholder="Masalan: bank ko‘chirmasi mos keladi"></textarea>
+    <label class="d2-admin-check"><input type="checkbox" name="confirm_change" required> Qarorni tasdiqlayman</label>
+    <div class="d2-admin-actions"><button class="ws-button ws-button-primary" type="submit" name="action" value="verify">{% if queue_total > 1 %}Tasdiqlash va keyingisi{% else %}Tasdiqlash{% endif %}</button><button class="ws-button" type="submit" name="action" value="reject">Rad etish</button></div>
+    <p class="d2-admin-note">Tasdiqlansa obuna faollashadi va o‘quvchiga xabar boradi. Rad etilgan chek o‘chadi, band qilingan promokod bo‘shaydi.</p>
+  </form>
+  {% endwith %}{% else %}
+  <header class="d2-admin-title"><h1>Cheklar</h1></header>
+  <div class="d2-admin-empty"><strong>Tasdiq kutayotgan chek yo‘q</strong><p>Yangi chek kelganda shu yerda ko‘rinadi.</p></div>
+  {% endif %}
+  {% if recent_receipts %}
+  <section class="d2-admin-section" aria-labelledby="recent-receipts"><h2 id="recent-receipts" class="d2-admin-subtitle">So‘nggi qarorlar</h2>
+    <div class="d2-admin-rows d2-admin-rows--plain">{% for receipt in recent_receipts %}<div><span><strong>{{ receipt.enrollment.student.get_full_name|default:receipt.enrollment.student.username }}</strong> <small>· {{ receipt.amount|floatformat:"0g" }} so‘m · {{ receipt.enrollment.cohort.course.title }}</small></span><span>Tasdiqlangan, {{ receipt.submitted_at|date:"d.m.Y" }}</span></div>{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

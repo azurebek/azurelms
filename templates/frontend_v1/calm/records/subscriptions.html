@@ -1,0 +1,74 @@
+{% extends "frontend_v1/records/base.html" %}
+{% block body_class %}{{ block.super }} d2-account-body d2-payments-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/account_assets.html" %}{% endblock %}
+{% block records_intro %}{% endblock %}
+{% block records_body %}
+<div class="d2-payments" data-calm-page="payments">
+  {% for receipt in payment_receipts %}{% if not receipt.is_verified and receipt.receipt_image %}
+    <section class="d2-payment-notice" role="status" aria-labelledby="pending-title-{{ receipt.pk }}">
+      <div><strong id="pending-title-{{ receipt.pk }}">Chekingiz tekshirilmoqda</strong><p>{{ receipt.enrollment.cohort.course.title }} uchun yuborilgan chek qabul qilindi.</p></div>
+      {% if frontend_v1_checkout_ready %}<a class="d2-text-action" href="{% url 'cohorts:checkout_pending' receipt.pk %}">Holatni ko‘rish</a>{% endif %}
+    </section>
+  {% endif %}{% endfor %}
+
+  <section class="d2-payment-section" aria-labelledby="subscriptions-title">
+    <h2 id="subscriptions-title">Obuna holati</h2>
+    <div class="d2-payment-list">
+      {% for item in record_enrollments %}{% with e=item.enrollment %}
+        <article class="d2-subscription-card" aria-labelledby="subscription-{{ e.pk }}">
+          <header class="d2-subscription-head">
+            <div><p>{{ e.cohort.course.title }} · {{ e.cohort.name }}</p><h3 id="subscription-{{ e.pk }}">{{ item.plan.name|default:'Tarif ko‘rsatilmagan' }}</h3></div>
+            <span class="d2-status{% if e.has_active_access %} d2-status--active{% endif %}">{% if e.has_active_access or e.status == "active" %}Faol{% elif e.status == "pending" %}To‘lov kutilmoqda{% elif e.status == "expired" %}Muddati tugagan{% elif e.status == "frozen" %}Muzlatilgan{% endif %}</span>
+          </header>
+          <dl class="d2-payment-facts">
+            <div><dt>Navbatdagi to‘lov</dt><dd>{{ e.next_payment_deadline|date:'d.m.Y'|default:'Ko‘rsatilmagan' }}</dd></div>
+            <div><dt>Kirish huquqi</dt><dd>{% if e.has_active_access %}Faol{% else %}Cheklangan{% endif %}</dd></div>
+            <div><dt>Qo‘shilgan sana</dt><dd>{{ e.joined_at|date:'d.m.Y'|default:'Ko‘rsatilmagan' }}</dd></div>
+          </dl>
+          <footer class="d2-subscription-actions">
+            {% if e.has_active_access %}<a class="c-button c-button--primary" href="{% url 'my_courses' %}">Darslarimni ochish</a>{% else %}<a class="c-button c-button--primary" href="{% url 'subscriptions:pricing' %}">Tariflarni ko‘rish</a>{% endif %}
+            <p>To‘lov tasdig‘i va kursga kirish holati alohida tekshiriladi.</p>
+          </footer>
+        </article>
+      {% endwith %}{% empty %}
+        <div class="d2-empty-card"><h3>Obuna yozuvlari yo‘q</h3><p>Kurs va tariflar bilan tanishib, o‘zingizga mosini tanlang.</p><a class="c-button c-button--secondary" href="{% url 'courses' %}">Kurslarni ko‘rish</a></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if open_difference %}
+    <section class="d2-difference-card" aria-labelledby="difference-title">
+      <div class="d2-difference-head"><div><h2 id="difference-title">Tarif farqi</h2><p>{{ open_difference.enrollment.cohort.course.title }}</p></div><strong>{{ open_difference.amount|floatformat:"0g" }} so‘m</strong></div>
+      <p>Tarif farqi uchun to‘lov joriy obuna muddatini uzaytirmaydi.</p>
+      {% if open_difference.receipt_image %}
+        <p class="d2-payment-sent" role="status">Chek yuborilgan, tasdiqlanishi kutilmoqda.</p>
+      {% else %}
+        <form method="post" enctype="multipart/form-data" action="{% url 'cohorts:difference_upload' open_difference.id %}" class="d2-difference-form" data-record-write>{% csrf_token %}
+          {% if frontend_v1_checkout_ready %}<input type="hidden" name="frontend_v1_checkout" value="1">{% endif %}
+          <div><label class="c-field__label" for="difference-file">Chek rasmi</label><input class="c-field" id="difference-file" type="file" name="receipt_image" accept="image/*" required aria-describedby="difference-hint"></div>
+          <p class="c-caption" id="difference-hint">PNG, JPEG, WebP yoki GIF. Fayl avtomatik saqlanmaydi.</p>
+          <button class="c-button c-button--primary" type="submit">Chekni yuborish</button>
+        </form>
+      {% endif %}
+      <a class="d2-text-action" href="#receipt-{{ open_difference.id }}">Chek #{{ open_difference.id }} holati</a>
+    </section>
+  {% endif %}
+
+  <section class="d2-payment-section" aria-labelledby="history-title">
+    <h2 id="history-title">Cheklar tarixi</h2>
+    <div class="d2-payment-history">
+      {% for receipt in payment_receipts %}
+        <article class="d2-payment-row" id="receipt-{{ receipt.id }}">
+          <div><strong>{{ receipt.get_kind_display }}</strong><p>{{ receipt.plan_label|default:'Tarif ko‘rsatilmagan' }} · {{ receipt.amount|floatformat:"0g" }} so‘m</p>{% if receipt.period_start and receipt.period_end %}<small>{{ receipt.period_start|date:'d.m.Y' }} — {{ receipt.period_end|date:'d.m.Y' }}</small>{% endif %}</div>
+          <div class="d2-payment-row__status"><span class="d2-status{% if receipt.is_verified %} d2-status--active{% endif %}">{% if receipt.is_verified %}Tasdiqlangan{% elif receipt.receipt_image %}Tekshiruvda{% else %}Chek kutilmoqda{% endif %}</span><time datetime="{{ receipt.submitted_at|date:'c' }}">{{ receipt.submitted_at|date:'d.m.Y H:i' }}</time></div>
+          <div class="d2-payment-row__links">{% if frontend_v1_checkout_ready %}<a href="{% url 'cohorts:checkout_pending' receipt.pk %}">Natijani ko‘rish</a>{% endif %}{% if receipt.receipt_image %}<a href="{% url 'cohorts:receipt_file' receipt.id %}" target="_blank" rel="noopener">Chek fayli</a>{% endif %}</div>
+        </article>
+      {% empty %}
+        <div class="d2-empty-card"><h3>Cheklar tarixi bo‘sh</h3><p>Yuborilgan chek bo‘lmaguncha bu yerda tasdiq ko‘rsatilmaydi.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <p class="d2-payment-help">To‘lov bo‘yicha savol bo‘lsa, <a href="{% url 'subscriptions:pricing' %}">tarif va to‘lov ma’lumotlarini ko‘ring</a>.</p>
+</div>
+{% endblock %}

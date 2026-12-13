@@ -1,0 +1,12 @@
+  <section class="lc-panel lc-nav-jump" aria-label="Tahrirlanadigan bo‘lim">
+    <label class="lc-mobile-nav" for="lc-section-picker">Qaysi bo‘limni tahrirlaysiz?
+      <select id="lc-section-picker" class="lc-input" data-lc-picker>
+        {% for section in form.sections %}<option value="{{ section.key }}">{{ section.title }}{% if section.has_error or section.key == "how" and steps.total_error_count %} — xatoni tuzating{% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <nav class="lc-toc" aria-label="Bosh sahifa bo‘limlari">
+      {% for section in form.sections %}
+      <button type="button" class="lc-toc-item" data-lc-target="{{ section.key }}" aria-controls="lc-{{ section.key }}"{% if section.has_error or section.key == "how" and steps.total_error_count %} data-lc-error="1"{% endif %}><span class="lc-toc-num">{{ section.number }}</span><span class="lc-toc-label">{{ section.title }}</span>{% if section.has_error or section.key == "how" and steps.total_error_count %}<span class="lc-toc-dot" title="Xatolik bor"></span>{% endif %}</button>
+      {% endfor %}
+    </nav>
+  </section>

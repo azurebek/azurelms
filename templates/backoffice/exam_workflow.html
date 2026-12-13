@@ -1,0 +1,5 @@
+  {% if exam %}<nav class="bo-editor-actions" aria-label="Imtihonni tayyorlash">
+    <a href="{{ workflow_urls.content }}">Bo‘limlar va savollar</a>
+    <a href="{{ workflow_urls.preview }}">O‘quvchi ko‘rinishi</a>
+    <a href="{{ workflow_urls.check }}">{% if exam.is_published %}Tarkibni tekshirish{% else %}Tekshirish va nashr qilish{% endif %}</a>
+  </nav>{% endif %}

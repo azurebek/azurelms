@@ -1,0 +1,10 @@
+{% load public_content %}
+<article class="p-public-story">
+  <a class="d2-blog-card" href="{{ item.get_absolute_url }}{% if blog_return_to %}?return_to={{ blog_return_to|urlencode }}{% endif %}">
+    <div class="p-public-media p-public-story__media">{% if item.cover_image %}<img class="p-public-media__image" src="{{ item.cover_image.url }}" alt="{{ item.cover_alt_text }}" loading="lazy" decoding="async">{% endif %}</div>
+    {% with tag=item.tags.all.0 %}{% if tag %}<p class="c-caption">{{ tag.name }}</p>{% endif %}{% endwith %}
+    {% if featured_post or related_posts %}<h3>{{ item.title }}</h3>{% else %}<h2>{{ item.title }}</h2>{% endif %}
+    {% if item.excerpt %}<p class="c-muted">{{ item.excerpt }}</p>{% endif %}
+    <p class="c-caption">{{ item.author|public_person:"author" }} · <time datetime="{{ item.published_at|date:'c' }}">{{ item.published_at|date:"d.m.Y" }}</time> · {{ item.reading_time_minutes }} daqiqa</p>
+  </a>
+</article>

@@ -1,0 +1,27 @@
+{% extends "frontend_v1/editors/base.html" %}
+{% load static %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block editor_header %}{% if editor_invalid_query %}{{ block.super }}{% endif %}{% endblock %}
+{% block editor_body %}
+<div class="d2-admin-editor" data-calm-page="admin-lesson">
+  {% if lesson %}<a class="c-text-link" href="{% url 'backoffice_workspace_course' lesson.module.course_id %}">{{ lesson.module.course.title }} · {{ lesson.module.title }}</a>{% else %}<a class="c-text-link" href="{% url 'backoffice_lessons' %}">Darslar tanlovi</a>{% endif %}
+  <header class="d2-editor-head"><h1>{{ lesson.title|default:'Yangi dars' }}</h1><button class="c-button c-button--primary" type="submit" form="calm-lesson-form"{% if editor_conflict %} disabled{% endif %}>Darsni saqlash</button></header>
+  <form id="calm-lesson-form" method="post" class="d2-editor-flow" data-library-form{% if form.is_bound %} data-library-unsaved{% endif %}>
+    {% include 'frontend_v1/editors/guard.html' %}
+    {% if form.errors %}<div class="c-alert v1-error" role="alert" tabindex="-1" data-library-error><h2>Saqlanmadi</h2>{{ form.non_field_errors }}<p>Xatoli maydonlarni tekshiring.{% if editor_conflict %} So‘nggi holatni ochishdan oldin qoralamangizni nusxalab oling.{% endif %}</p></div>{% endif %}
+    <section class="d2-editor-part" aria-labelledby="lesson-main-title"><h2 id="lesson-main-title">Asosiy ma’lumotlar</h2>{% include 'frontend_v1/library/field.html' with field=form.title %}{% include 'frontend_v1/library/field.html' with field=form.module %}{% include 'frontend_v1/library/field.html' with field=form.order %}{% include 'frontend_v1/library/field.html' with field=form.xp_reward %}</section>
+    <details class="d2-editor-part"{% if form.video_url.errors %} open{% endif %}><summary>Video dars</summary>{% include 'frontend_v1/library/field.html' with field=form.video_url %}</details>
+    <details class="d2-editor-part"{% if form.content.errors or not lesson %} open{% endif %}><summary>Qoida va dars matni</summary>{% include 'frontend_v1/library/field.html' with field=form.content %}</details>
+    <label class="c-choice"><input type="checkbox" name="confirm_scope" value="yes" required><span>Shu dars ma’lumotlari va modul joylashuvini tasdiqlayman.</span></label>
+    <button class="c-button c-button--primary" type="submit"{% if editor_conflict %} disabled{% endif %}>Darsni saqlash</button>
+    {% if lesson %}<a class="c-text-link" href="{% url 'backoffice_lesson_edit' lesson.pk %}">Saqlangan holatni qayta ochish</a>{% endif %}
+  </form>
+  {% if lesson %}
+  <details class="d2-editor-part"><summary>Vazifa va testlar</summary>
+    <div class="d2-editor-rows" aria-label="Vazifalar">{% for item in assignments %}<div><strong>{{ item.title }}</strong><span class="c-caption">Yozma topshiriq</span></div>{% empty %}<p class="c-muted">Topshiriq yo‘q.</p>{% endfor %}</div>
+    <div class="d2-editor-rows" aria-label="Testlar">{% for item in quizzes %}<div><strong>{{ item.title }}</strong><span class="c-caption">Test</span></div>{% empty %}<p class="c-muted">Test yo‘q.</p>{% endfor %}</div>
+  </details>
+  <details class="d2-editor-part"><summary>Materiallar · {{ materials|length }}</summary>{% include 'frontend_v1/editors/materials.html' %}</details>
+  {% endif %}
+</div>
+{% endblock %}

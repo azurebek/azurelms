@@ -1,0 +1,25 @@
+{% extends "frontend_v1/settings_account.html" %}
+{% block body_class %}{{ block.super }} d2-account-body d2-settings-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/account_assets.html" %}{% endblock %}
+{% block account_body %}
+<div class="v1-account-layout" data-calm-page="settings">
+  <div class="v1-account-stack">
+    <section class="c-card p-panel">
+      <div class="v1-profile-person">
+        <span class="c-avatar">{% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="" data-avatar-image>{% else %}{{ request.user.first_name.0|default:request.user.username.0|upper }}{% endif %}</span>
+        <details class="v1-profile-editor"><summary class="c-button c-button--secondary">Rasm tanlash</summary>{% include "frontend_v1/avatar_editor.html" %}</details>
+      </div>
+    </section>
+    <section class="c-card p-panel">
+      <h2>Shaxsiy ma’lumotlar</h2>{% include "frontend_v1/profile_fields.html" with calm_settings_layout=True %}
+      <p class="c-caption">Kirish e-pochtasi: {{ request.user.email }}. Uni bu formadan o‘zgartirib bo‘lmaydi.</p>
+    </section>
+    {% include "frontend_v1/settings_password.html" %}
+    <section class="c-card p-panel">
+      <h2>Ko‘rinish</h2><p class="c-lead">Yorug‘ va qorong‘i tema barcha sahifalarda bir xil saqlanadi.</p>
+      <button class="c-button c-button--secondary c-actions" type="button" data-action="theme.toggle" aria-pressed="false">Temani almashtirish</button>
+    </section>
+    {% if settings_legacy %}<p class="c-caption">Maxfiylik, To‘lov va Imkoniyatlar hozircha avvalgi ko‘rinishda ochiladi.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

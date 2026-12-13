@@ -1,0 +1,22 @@
+{% extends "blog/studio_form.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block t_content %}
+<form method="post" enctype="multipart/form-data" class="bo-editor content-editor d2-admin-editor" data-calm-page="admin-blog-editor">
+  {% csrf_token %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  <header class="d2-editor-head"><div><a class="ws-link" href="{% url 'blog:studio' %}">Blogga qaytish</a><h1>{% if form.instance.pk %}{{ form.instance.title }}{% else %}Yangi maqola{% endif %}</h1></div>{% if form.instance.pk and form.instance.is_live %}<a class="ws-button" href="{{ form.instance.get_absolute_url }}" target="_blank" rel="noopener">Maqolani ko‘rish</a>{% endif %}</header>
+  {% if form.errors %}<div class="content-editor-errors" role="alert"><strong>Saqlanmadi.</strong> Belgilangan maydonlarni tekshiring.{{ form.non_field_errors }}</div>{% endif %}
+  <section class="d2-editor-part" aria-labelledby="blog-article"><h2 id="blog-article">Maqola</h2>{% include 'blog/studio_field.html' with field=form.title label='Sarlavha' %}{% include 'blog/studio_field.html' with field=form.excerpt label='Qisqa mazmun' %}{% include 'blog/studio_field.html' with field=form.body label='Asosiy matn' %}</section>
+  <section class="d2-editor-part" aria-labelledby="blog-media"><h2 id="blog-media">Rasm va teglar</h2>
+    {% if form.instance.cover_image %}<img class="content-editor-cover" src="{{ form.instance.cover_image.url }}" alt="Saqlangan muqova rasmi">{% endif %}
+    {% include 'blog/studio_field.html' with field=form.cover_image label='Muqova rasmi' %}{% include 'blog/studio_field.html' with field=form.cover_alt_text label='Rasmning matnli tavsifi' %}{% include 'blog/studio_field.html' with field=form.featured_quote label='Ajratib ko‘rsatiladigan iqtibos' %}{% include 'blog/studio_field.html' with field=form.tag_names label='Mavzular' %}
+  </section>
+  <details class="d2-editor-part"{% if form.seo_title.errors or form.meta_description.errors %} open{% endif %}><summary>Qidiruv va ulashish</summary>{% include 'blog/studio_field.html' with field=form.seo_title label='Qidiruvdagi sarlavha' %}{% include 'blog/studio_field.html' with field=form.meta_description label='Havola uchun qisqa tavsif' %}</details>
+  <section class="d2-editor-part" aria-labelledby="blog-publish"><h2 id="blog-publish">Nashr</h2>
+    <div class="d2-editor-columns">{% include 'blog/studio_field.html' with field=form.status label='Nashr holati' %}{% include 'blog/studio_field.html' with field=form.published_at label='Nashr vaqti' %}</div>
+    <p class="c-caption">Nashr vaqti bo‘sh bo‘lsa, «Nashr etilgan» holatidagi maqola hozir ochiladi.</p>
+    {% include 'blog/studio_field.html' with field=form.featured label='Bosh sahifada ajratib ko‘rsatish' %}{% include 'blog/studio_field.html' with field=form.allow_comments label='O‘quvchilar izoh qoldira olsin' %}
+    <button type="submit" class="ws-button ws-button-primary">Maqolani saqlash</button>
+  </section>
+</form>
+{% endblock %}

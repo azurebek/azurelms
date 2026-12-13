@@ -1,0 +1,18 @@
+{% extends "frontend_v1/calm/classbook/learner_live_base.html" %}
+{% block live_heading %}{{ activity.session.lesson.title }}{% endblock %}
+{% block live_intro %}{{ activity.session.cohort.name }}{% endblock %}
+{% block live_back %}<a class="c-button c-button--secondary" href="{% url 'classbook:live_session' activity.session_id %}">Darsga qaytish</a>{% endblock %}
+{% block live_body %}
+<div class="d2-live-question f-classbook-stack" data-classbook-live="activity" data-session-id="{{ activity.session_id }}" data-state-url="{% url 'classbook:live_activity_state' activity.id %}" data-submit-url="{% url 'classbook:live_activity_submit' activity.id %}" data-submitted="{% if response %}1{% else %}0{% endif %}">
+  <div class="c-section-title"><p class="c-eyebrow">Mashq {{ activity.order }} · {{ activity.snapshot.title }}</p><span class="c-badge" data-live-timer aria-label="Qolgan vaqt">Vaqt tekshirilmoqda</span></div>
+  <h2>{{ activity.snapshot.prompt|linebreaksbr }}</h2>
+  {% if activity.snapshot.instructions %}<p class="c-muted">{{ activity.snapshot.instructions|linebreaksbr }}</p>{% endif %}
+  {% if activity.snapshot.media_name %}{% if activity.snapshot.media_kind == 'image' %}<img class="f-classbook-media" src="{% url 'classbook:activity_media' activity.id %}" alt="Mashq rasmi">{% else %}<audio class="f-classbook-media" controls preload="none" src="{% url 'classbook:activity_media' activity.id %}"></audio>{% endif %}{% endif %}
+  {% if activity.snapshot.kind == 'poll' %}<p class="c-caption">Bu so‘rov baholanmaydi.</p>{% endif %}
+  {% if response %}<p class="c-alert c-alert--info">Javobingiz serverda qabul qilingan. Natijani ustoz ochadi.</p>{% else %}{% include 'frontend_v1/classbook/live_answer_form.html' %}{% endif %}
+  <p role="status" aria-live="polite" data-answer-status></p>
+  <div class="c-actions"><a class="c-button c-button--primary" href="{% url 'classbook:activity_result' activity.id %}" data-live-result hidden>Natijani ko‘rish</a></div>
+  {% include 'frontend_v1/classbook/live_status.html' %}
+</div>
+{{ exercise_payload|json_script:'classbook-live-payload' }}
+{% endblock %}

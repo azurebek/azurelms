@@ -1,0 +1,13 @@
+{% extends "backoffice/workspace/course.html" %}
+{% load static %}
+{% block workspace_main_class %}ws-main-course d2-workspace-course{% endblock %}
+{% block workspace_media %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block course_heading %}
+<header class="d2-editor-head" data-calm-page="admin-course">
+  <div>{% if not workspace_return_url %}<a class="ws-link" href="{% url 'backoffice_workspace_courses' %}">Barcha kurslar</a>{% endif %}<h1>{{ course.title }}</h1><span class="d2-admin-note">{{ course.get_level_display }} · {% if course.is_active %}Katalogda ko‘rinadi{% else %}Katalogda yashirilgan{% endif %}</span></div>
+  <a class="ws-button" href="{% url 'backoffice_workspace_course_edit' course_id=course.pk %}{% if lesson %}?lesson={{ lesson.pk }}{{ workspace_return_query }}{% elif workspace_return_token %}?return_to={{ workspace_return_token|urlencode }}{% endif %}">Kurs ma’lumotlari</a>
+</header>
+<nav class="d2-admin-tabs" aria-label="Kurs bo‘limlari"><a href="{% url 'backoffice_workspace_course' course.pk %}" aria-current="page">Darslar</a><a href="{% if backoffice_unified_enabled %}{% url 'backoffice_workspace_groups' %}?q={{ course.title|urlencode }}{% else %}{% url 'teacher_cohorts' %}{% endif %}">Guruhlar</a><a href="{% url 'backoffice_exams' %}?course={{ course.pk }}{% if lesson %}&amp;lesson={{ lesson.pk }}{% endif %}{{ workspace_return_query }}">Imtihonlar</a></nav>
+{% endblock %}
+{% block course_switch_class %}d2-course-switch{% endblock %}
+{% block course_initial_pane %}{% if module_form.errors %}outline{% elif show_preview %}preview{% elif lesson or creating_lesson %}editor{% else %}outline{% endif %}{% endblock %}

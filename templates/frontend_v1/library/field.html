@@ -5,7 +5,7 @@
   {% else %}
     <label class="c-field__label" for="{{ field.id_for_label }}">{% if field.name == 'tags_text' %}Qidirish so‘zlari{% elif field.name == 'course' %}Bog‘liq kurs{% else %}{{ field.label }}{% endif %}{% if field.field.required %} *{% endif %}</label>{{ field }}
   {% endif %}
-  {% if field.help_text %}<p class="c-caption" id="{{ field.id_for_label }}_helptext">{% if field.name == 'is_teacher_only' %}Javoblar kaliti kabi materiallar uchun. Belgilansa, o‘quvchilarga ochib bo‘lmaydi.{% elif field.name == 'file' and resource %}Yangi fayl tanlasangiz, u barcha bog‘langan darslarda eskisini almashtiradi. Chegara: {{ max_upload_mb }} MB.{% else %}{{ field.help_text }}{% endif %}</p>{% endif %}
+  {% if field.help_text %}<p class="c-caption" id="{% if platform_calm_v1 %}{{ field.auto_id }}{% else %}{{ field.id_for_label }}{% endif %}_helptext">{% if field.name == 'is_teacher_only' %}Javoblar kaliti kabi materiallar uchun. Belgilansa, o‘quvchilarga ochib bo‘lmaydi.{% elif field.name == 'file' and resource %}Yangi fayl tanlasangiz, u barcha bog‘langan darslarda eskisini almashtiradi. Chegara: {{ max_upload_mb }} MB.{% else %}{{ field.help_text }}{% endif %}</p>{% endif %}
   {% if field.errors %}<div class="v1-error">{{ field.errors }}</div>{% endif %}
 </div>
 {% endif %}

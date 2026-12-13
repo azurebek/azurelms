@@ -17,16 +17,18 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max, Q, Sum
-from django.shortcuts import get_object_or_404, redirect, render
+from django.db.models import Count, F, Max, Prefetch, Q, Sum
+from django.db.models.functions import Lower
 from django.http import Http404, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from bot.models import TelegramLessonSession
 from cohorts.attendance_service import upsert_attendance_and_xp
 from cohorts.models import Attendance, Cohort, Enrollment, enrollment_active_access_q
 from core.access import teacher_course_queryset
-from core.flags import flag_enabled
-from core.frontend_v1 import render_teacher_v1
+from core.flags import flag_enabled, flags_enabled
+from core.frontend_v1 import PLATFORM_CALM_FLAG, render_teacher_v1
 from courses.models import (
     AssignmentSubmission,
     Course,
@@ -129,7 +131,15 @@ def teacher_dashboard(request):
             "queue_assignments": pending_assignments[:5],
         }
     )
-    return render_teacher_v1(request, "teacher/dashboard.html", context)
+    renderer = flags_enabled("frontend_v1_teacher", PLATFORM_CALM_FLAG)
+    if renderer["frontend_v1_teacher"] and renderer[PLATFORM_CALM_FLAG]:
+        context["live_session"] = TelegramLessonSession.objects.filter(
+            cohort__in=cohorts, status=TelegramLessonSession.STATUS_OPEN,
+        ).select_related("cohort", "lesson").order_by("-started_at", "-pk").first()
+    return render_teacher_v1(
+        request, "teacher/dashboard.html", context,
+        enabled=renderer["frontend_v1_teacher"], calm_enabled=renderer[PLATFORM_CALM_FLAG],
+    )
 
 
 # ---------------------------------------------------------------- guruhlar
@@ -141,7 +151,8 @@ def teacher_cohorts(request):
     context = _base_context(request.user, "teacher_cohorts")
     cohorts = (
         Cohort.objects.filter(course__in=context["teacher_courses"])
-        .select_related("course")
+        .select_related("course", "plan")
+        .with_seat_metrics()
         .annotate(
             members_count=Count(
                 "members",
@@ -157,7 +168,19 @@ def teacher_cohorts(request):
         )
         .order_by("-is_active", "-start_date")
     )
-    context["cohorts"] = cohorts
+    query = (request.GET.get("q") or "").strip()[:150]
+    status = request.GET.get("status")
+    if status not in ("active", "full", "closed"):
+        status = ""
+    if query:
+        cohorts = cohorts.filter(Q(name__icontains=query) | Q(course__title__icontains=query))
+    if status == "active":
+        cohorts = cohorts.filter(Q(capacity__isnull=True) | Q(occupied_seat_count__lt=F("capacity")), is_active=True)
+    elif status == "full":
+        cohorts = cohorts.filter(is_active=True, capacity__isnull=False, occupied_seat_count__gte=F("capacity"))
+    elif status == "closed":
+        cohorts = cohorts.filter(is_active=False)
+    context.update(cohorts=cohorts, cohort_query=query, cohort_status=status)
     return render_teacher_v1(request, "teacher/cohorts.html", context)
 
 
@@ -190,6 +213,7 @@ def teacher_students(request):
         cohort = get_object_or_404(Cohort, pk=_positive_id(cohort_id), course__in=courses)
         enrollments = enrollments.filter(cohort=cohort)
         context["selected_cohort_id"] = cohort.pk
+        context["directory_cohort"] = cohort
 
     query = (request.GET.get("q") or "").strip()
     if query:
@@ -207,7 +231,16 @@ def teacher_students(request):
         .values("module__course")
         .annotate(total=Count("id"))
     }
-    paginator = Paginator(enrollments.order_by('-joined_at', '-pk'), 25)
+    sort = request.GET.get("sort")
+    if sort == "name":
+        enrollments = enrollments.order_by(Lower("student__first_name"), Lower("student__last_name"), "pk")
+    elif sort == "inactive":
+        enrollments = enrollments.order_by(F("last_activity").asc(nulls_first=True), "pk")
+    else:
+        sort = "recent"
+        enrollments = enrollments.order_by("-joined_at", "-pk")
+    context["directory_sort"] = sort
+    paginator = Paginator(enrollments, 25)
     page = paginator.get_page(request.GET.get('page'))
     for enrollment in page:
         total = lessons_by_course.get(enrollment.cohort.course_id, 0)
@@ -229,10 +262,14 @@ def teacher_students(request):
 @user_passes_test(_is_teacher)
 def teacher_courses_view(request):
     context = _base_context(request.user, "teacher_courses")
+    groups = Cohort.objects.select_related("plan").annotate(
+        members_count=Count("members", filter=enrollment_active_access_q(prefix="members__"), distinct=True),
+    ).order_by("-is_active", "-start_date", "-pk")
     # NB: lessons_count/students_count Course modelida property — annotate nomi boshqa
     courses = (
         context["teacher_courses"]
         .annotate(
+            modules_total=Count("modules", distinct=True),
             lessons_total=Count("modules__lessons", distinct=True),
             students_total=Count(
                 "cohorts__members",
@@ -241,7 +278,7 @@ def teacher_courses_view(request):
             ),
             exams_total=Count("exams", filter=Q(exams__publication_status=Exam.Publication.PUBLISHED), distinct=True),
         )
-        .prefetch_related('cohorts')
+        .prefetch_related(Prefetch("cohorts", queryset=groups))
         .order_by("-is_active", "title", 'pk')
     )
     context["courses"] = courses

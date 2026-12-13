@@ -1,31 +1,44 @@
-/* Holat sahifalari (403/404/500, texnik ishlar, oflayn, CSRF) — PUB1.7a.
- *
- * O'zi yetarli: tashqi shrift/ikonka/CDN yo'q, skript yo'q, bazaga bog'liq
- * ma'lumot talab qilmaydi. Tizim shrifti, foydalanuvchi tanlagan yorug'/qorong'i
- * rejim va Windows "forced colors" rejimi hurmat qilinadi.
- */
+/* Xizmat eskizining mustaqil palitrasi. Tizim xatosida mavzu va bazaga ehtiyoj yo'q. */
+@font-face {
+  font-family: Figtree;
+  src: url('../frontend_v1/fonts/Figtree-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Figtree;
+  src: url('../frontend_v1/fonts/Figtree-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
-  --sys-bg: #f7f8fb;
-  --sys-panel: #ffffff;
-  --sys-ink: #0f172a;
-  --sys-muted: #475569;
-  --sys-line: #d6dbe5;
-  --sys-accent: #1d4ed8;
+  --sys-bg: #ffffff;
+  --sys-panel: #f1f3f4;
+  --sys-ink: #1f1f1f;
+  --sys-muted: #444746;
+  --sys-line: #c4c7c5;
+  --sys-accent: #1d57d8;
+  --sys-accent-hover: #17459f;
   --sys-on-accent: #ffffff;
-  --sys-code: #1d4ed8;
+  --sys-code: #5f6368;
+  --sys-danger: #b3261e;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --sys-bg: #0b1020;
-    --sys-panel: #121a2e;
-    --sys-ink: #e5e9f2;
-    --sys-muted: #a3adc2;
-    --sys-line: #2a3550;
-    --sys-accent: #7aa2ff;
-    --sys-on-accent: #0b1020;
-    --sys-code: #7aa2ff;
+    --sys-bg: #131314;
+    --sys-panel: #26282b;
+    --sys-ink: #e3e3e3;
+    --sys-muted: #c4c7c5;
+    --sys-line: #474a4d;
+    --sys-accent: #8ab4f8;
+    --sys-accent-hover: #aecbfa;
+    --sys-on-accent: #0b1d3f;
+    --sys-code: #9aa0a6;
+    --sys-danger: #f28b82;
   }
 }
 
@@ -39,7 +52,7 @@ body.sys {
   flex-direction: column;
   background: var(--sys-bg);
   color: var(--sys-ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: Figtree, "Segoe UI", system-ui, sans-serif;
   line-height: 1.6;
 }
 
@@ -56,93 +69,103 @@ body.sys {
 
 .sys-skip:focus { top: 12px; }
 
-.sys-head {
+.sys-head { border-bottom: 1px solid var(--sys-line); }
+
+.sys-head-inner {
+  width: min(100%, 75rem);
+  min-height: 72px;
+  margin-inline: auto;
+  padding-inline: 16px;
   display: flex;
   align-items: center;
-  min-height: 62px;
-  padding: 0 clamp(16px, 3vw, 28px);
 }
 
 .sys-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  min-height: 44px;
+  gap: 9px;
   color: inherit;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .sys-brand .brand-logo-mark {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--sys-accent);
-  color: var(--sys-on-accent);
-  font-weight: 700;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--sys-panel);
+  color: var(--sys-accent);
 }
 
-.sys-brand .brand-logo-image { max-height: 34px; width: auto; }
+.sys-brand .brand-logo-mark--image { background: transparent; }
+.sys-brand .brand-logo-image { max-width: 26px; max-height: 26px; object-fit: contain; }
 
 .sys-main {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
-  text-align: center;
+  display: grid;
+  place-items: center;
+  padding: 48px 16px;
 }
 
 .sys-main:focus { outline: none; }
+.sys-content { width: min(100%, 35rem); min-width: 0; overflow-wrap: anywhere; }
 
 .sys-code {
   margin: 0;
-  font-size: clamp(56px, 14vw, 112px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--sys-code);
 }
 
+[data-system-state="500"] .sys-code { color: var(--sys-danger); }
+
 .sys-main h1 {
-  margin: 16px 0 10px;
-  font-size: clamp(22px, 3vw, 30px);
-  line-height: 1.25;
+  margin: 8px 0 0;
+  font-size: clamp(30px, 5vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
 }
 
 .sys-message,
 .sys-note {
-  margin: 0 0 12px;
-  max-width: 44ch;
+  margin: 14px 0 0;
   color: var(--sys-muted);
 }
 
-.sys-note { font-size: 14px; }
+.sys-message { font-size: 17px; }
+
+.sys-note {
+  background: var(--sys-panel);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 15px;
+}
 
 .sys-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 16px;
+  gap: 12px;
+  margin-top: 28px;
 }
 
 .sys-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 0 20px;
-  border-radius: 11px;
+  min-height: 48px;
+  padding: 4px 24px;
+  border-radius: 999px;
   border: 1px solid var(--sys-line);
-  background: var(--sys-panel);
+  background: var(--sys-bg);
   color: var(--sys-ink);
+  font-size: 15px;
   font-weight: 600;
+  text-align: center;
   text-decoration: none;
 }
 
@@ -152,11 +175,18 @@ body.sys {
   color: var(--sys-on-accent);
 }
 
+.sys-button:hover { background: var(--sys-panel); }
+.sys-button--primary:hover { background: var(--sys-accent-hover); }
+
 .sys-button:focus-visible,
 .sys-brand:focus-visible,
 .sys-skip:focus-visible {
   outline: 3px solid var(--sys-accent);
   outline-offset: 3px;
+}
+
+@media (width < 560px) {
+  .sys-button { flex: 1 1 100%; }
 }
 
 @media (forced-colors: active) {

@@ -1,0 +1,42 @@
+{% extends "frontend_v1/calm/platform.html" %}
+{% block body_class %}{{ block.super }} d2-account-body d2-checkout-body d2-checkout-status-body{% endblock %}
+{% block extra_head %}{% include "frontend_v1/calm/account_assets.html" %}{% endblock %}
+{% block content %}
+<div class="d2-account-page d2-receipt-page" data-calm-page="checkout-status">
+  <header class="d2-receipt-head">
+    <h1>{% if receipt.is_verified %}To‘lov tasdiqlandi{% else %}Chekingiz tekshirilmoqda{% endif %}</h1>
+    <p>{% if receipt.is_verified %}Administrator bu chekni tasdiqlagan.{% elif not receipt.receipt_image %}Tarif farqi uchun hali chek rasmi yuborilmagan.{% else %}Chek yuborildi, administrator qarori kutilmoqda; bu hali to‘lov tasdig‘i emas.{% endif %}</p>
+  </header>
+
+  <ol class="d2-receipt-steps">
+    <li class="is-complete">
+      <span class="d2-receipt-step__number">01</span>
+      <div><strong>Guruh va tarif</strong><p>{{ receipt.enrollment.cohort.name }} · {{ receipt.plan_label }} · {{ receipt.amount|floatformat:"0g" }} so‘m / {{ receipt.period_start|date:'d.m.Y' }} — {{ receipt.period_end|date:'d.m.Y' }}</p><small>Chegirma: {{ receipt.discount_amount|floatformat:"0g" }} so‘m{% if receipt.promo_code_snapshot %} · Promokod: {{ receipt.promo_code_snapshot }}{% endif %}{% if receipt.kind == 'difference' %} · Tarif farqi{% endif %}</small></div>
+    </li>
+    <li{% if receipt.receipt_image or receipt.is_verified %} class="is-complete"{% endif %}>
+      <span class="d2-receipt-step__number">02</span>
+      <div><strong>Chek yuklandi</strong>{% if receipt.receipt_image %}<p>{{ receipt.submitted_at|date:'d.m.Y H:i' }} · davr {{ receipt.period_start|date:'d.m.Y' }} — {{ receipt.period_end|date:'d.m.Y' }}</p>{% else %}<p>Fayl hali yuklanmagan.</p>{% endif %}</div>
+    </li>
+    <li{% if receipt.is_verified %} class="is-complete"{% endif %}>
+      <span class="d2-receipt-step__number">03</span>
+      <div><strong>Administrator tasdig‘i</strong></div>
+      <span class="d2-status{% if receipt.is_verified %} d2-status--active{% endif %}">{% if receipt.is_verified %}Tasdiqlandi{% else %}Kutilmoqda{% endif %}</span>
+    </li>
+  </ol>
+
+  {% if receipt.is_verified %}
+    <section class="d2-receipt-next" aria-labelledby="receipt-next-title">
+      <h2 id="receipt-next-title">Keyingi qadam</h2>
+      {% if receipt.kind == 'difference' %}<p>Bu tarif farqi to‘lovi. U obuna davrini alohida uzaytirmaydi.</p>{% endif %}
+      {% if access_open %}<p>Ushbu guruh bo‘yicha kursga kirish ruxsati hozir faol.</p>{% else %}<p>Hozir kursga kirish ruxsati faol emas. Obunaning amaldagi holatini tekshiring yoki yordamga murojaat qiling.</p>{% endif %}
+      <a class="c-button c-button--primary" href="{% url 'my_courses' %}">Kurslarimga o‘tish</a>
+    </section>
+  {% elif not receipt.receipt_image %}
+    <div class="d2-receipt-note"><p>Obunalar sahifasida shu so‘rovga chek biriktiring.</p><a class="c-button c-button--primary" href="{% url 'subscriptions' %}">Obunalarda chek yuborish</a></div>
+  {% else %}
+    <div class="d2-receipt-note"><p>Sahifani yopish mumkin: chek saqlangan. Tekshirish vaqtining aniq muddati ko‘rsatilmagan.</p><div class="d2-receipt-actions"><a class="c-button c-button--secondary" href="{% url 'cohorts:checkout_pending' receipt.pk %}">Holatni yangilash</a><a class="c-button c-button--secondary" href="{% url 'cohorts:receipt_file' receipt.pk %}">Chekni ko‘rish</a></div></div>
+  {% endif %}
+
+  <p class="d2-receipt-history">Cheklar tarixi <a href="{% url 'subscriptions' %}">To‘lovlar sahifasida</a>.</p>
+</div>
+{% endblock %}

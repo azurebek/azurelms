@@ -1,10 +1,13 @@
 """I8a: real access/attempts, explicit publication and read-only V1 renderers."""
+import re
 from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -70,6 +73,120 @@ class ExamV1Tests(TestCase):
         self.assertFalse(any(item['url'] == self.center for item in response.context['frontend_v1_legacy_nav']))
         self.assertContains(response, 'aria-current="page"')
         self.assertIn('no-store', response['Cache-Control'])
+
+    def test_calm_center_and_result_are_flag_gated_presentations(self):
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S4 exams regression')
+        center = self.client.get(self.center)
+        self.assertTemplateUsed(center, 'frontend_v1/calm/exams/center.html')
+        self.assertContains(center, 'd2-exam-center-body')
+        self.assertContains(center, '/static/frontend_v1/css/calm-pages.css')
+        attempt, _, _ = self.pending()
+        result = self.client.get(self.result)
+        self.assertTemplateUsed(result, 'frontend_v1/calm/exams/result.html')
+        self.assertContains(result, 'd2-exam-result-body')
+        self.assertFalse(attempt.is_reviewed)
+
+        set_flag('platform_calm_v1', enabled=False, reason='DESIGN-02 S4 renderer boundary')
+        legacy_v1 = self.client.get(self.center)
+        self.assertTemplateUsed(legacy_v1, 'frontend_v1/exams/center.html')
+        self.assertTemplateNotUsed(legacy_v1, 'frontend_v1/calm/exams/center.html')
+        self.assertNotContains(legacy_v1, '/static/frontend_v1/css/calm-pages.css')
+
+    def test_calm_center_follows_k5_states_without_new_queries(self):
+        set_flag('platform_calm_v1', enabled=False, reason='K5 byte baseline')
+        self.client.get(self.center)
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(self.center)
+
+        set_flag('platform_calm_v1', enabled=True, reason='K5 sketch regression')
+        self.client.get(self.center)
+        with CaptureQueriesContext(connection) as calm_queries:
+            calm = self.client.get(self.center)
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/exams/center.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/exams/center.html')
+        self.assertTemplateUsed(calm, 'frontend_v1/calm/exams/center.html')
+        self.assertContains(calm, 'data-calm-page="exam-center"')
+        self.assertContains(calm, 'Imtihonni ochish')
+        self.assertContains(calm, self.detail)
+        self.assertNotContains(calm, 'Boshlanmagan')
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        set_flag('platform_calm_v1', enabled=False, reason='K5 byte rollback')
+        rollback = self.client.get(self.center)
+        csrf = rb'name="csrfmiddlewaretoken" value="[^"]+"'
+        self.assertEqual(re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', rollback.content),
+                         re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', baseline.content))
+        set_flag('platform_calm_v1', enabled=True, reason='K5 state matrix')
+
+        attempt = self.attempt()
+        ongoing = self.client.get(self.center)
+        self.assertContains(ongoing, 'Davom etmoqda')
+        self.assertContains(ongoing, 'Davom etish')
+
+        ExamAttempt.objects.filter(pk=attempt.pk).update(is_completed=True, completed_time=timezone.now())
+        pending = self.client.get(self.center)
+        self.assertContains(pending, 'Tekshiruv kutilmoqda')
+        self.assertContains(pending, 'Natijani ko‘rish')
+        self.assertContains(pending, self.result)
+
+        ExamAttempt.objects.filter(pk=attempt.pk).update(is_reviewed=True, passed=False, score=51)
+        failed = self.client.get(self.center)
+        self.assertContains(failed, 'O‘tmadingiz · 51%')
+        self.assertContains(failed, 'd2-status--danger')
+
+        ExamAttempt.objects.filter(pk=attempt.pk).update(passed=True, score=81)
+        passed = self.client.get(self.center)
+        self.assertContains(passed, 'O‘tdingiz · 81%')
+        self.assertContains(passed, 'd2-status--active')
+
+    def test_calm_result_follows_k6_truth_and_review_rows_without_new_queries(self):
+        attempt, review, _ = self.pending()
+        set_flag('platform_calm_v1', enabled=False, reason='K6 byte baseline')
+        self.client.get(self.result)
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(self.result)
+
+        set_flag('platform_calm_v1', enabled=True, reason='K6 sketch regression')
+        self.client.get(self.result)
+        with CaptureQueriesContext(connection) as calm_queries:
+            pending = self.client.get(self.result)
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/exams/result.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/exams/result.html')
+        self.assertTemplateUsed(pending, 'frontend_v1/calm/exams/result.html')
+        self.assertContains(pending, 'data-calm-page="exam-result"')
+        self.assertContains(pending, 'Ustoz tekshiruvi kutilmoqda')
+        self.assertNotContains(pending, 'd2-result-score')
+        self.assertNotContains(pending, 'SECRET')
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        set_flag('platform_calm_v1', enabled=False, reason='K6 byte rollback')
+        rollback = self.client.get(self.result)
+        csrf = rb'name="csrfmiddlewaretoken" value="[^"]+"'
+        self.assertEqual(re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', rollback.content),
+                         re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', baseline.content))
+
+        attempt.finalize_review(reviewed_by=self.teacher)
+        set_flag('platform_calm_v1', enabled=True, reason='K6 reviewed state')
+        reviewed = self.client.get(self.result)
+        self.assertContains(reviewed, 'd2-result-score')
+        self.assertContains(reviewed, 'Bo‘limlar')
+        self.assertContains(reviewed, self.section.title)
+        self.assertContains(reviewed, 'SECRET section feedback')
+        self.assertContains(reviewed, 'SECRET draft notes')
+        self.assertContains(reviewed, 'SECRET answer feedback')
+        self.assertContains(reviewed, reverse('course_detail', args=[self.course.pk]))
+        self.assertContains(reviewed, reverse('certificates'))
+
+        certificate, _ = Certificate.objects.get_or_create(
+            student=self.student,
+            course=self.course,
+            defaults={'final_score': Decimal('72.50'), 'certificate_id': 'K6-CERT'},
+        )
+        with_certificate = self.client.get(self.result)
+        self.assertContains(with_certificate, reverse('certificate_detail', args=[certificate.certificate_id]))
+        self.assertContains(with_certificate, 'Sertifikatni ko‘rish')
 
     def test_no_attempt_created_by_get_head_refresh_or_query(self):
         for method, url in [('get', self.center), ('head', self.center), ('get', self.center + '?start=1&exam=1'), ('get', self.detail)]:

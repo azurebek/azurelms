@@ -1,0 +1,8 @@
+  {% if doc.legacy_page and not doc.revisions %}
+  <form method="post" class="lc-form" data-legal-backfill>{% csrf_token %}
+    <input type="hidden" name="action" value="backfill"><input type="hidden" name="kind" value="{{ doc.kind }}">
+    <p class="lc-empty">Eski sahifada matn bor («{{ doc.legacy_page.title }}»). Undan qoralama yaratish mumkin — u tasdiqlanmagan bo‘ladi; umumiy namuna matn esa tasdiqlanmaydi.</p>
+    <label class="lc-confirm"><input type="checkbox" name="confirm" required> Eski matndan qoralama yaratilsin</label>
+    <button class="lc-save" type="submit">Eski matndan qoralama</button>
+  </form>
+  {% endif %}

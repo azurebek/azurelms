@@ -288,4 +288,8 @@
       .forEach(controller => controller.persist());
   });
   window.addEventListener("pageshow", () => { leavingForSubmit = false; });
+  // Filtr tanlovi o'zgarsa forma o'zi yuboriladi; JS'siz yashirin tugma va Enter ishlaydi.
+  document.querySelectorAll("form[data-auto-submit]").forEach(form => {
+    form.addEventListener("change", event => { if (event.target.matches("select")) form.requestSubmit(); });
+  });
 })();

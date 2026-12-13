@@ -1,0 +1,38 @@
+{% extends "frontend_v1/teacher/cohorts.html" %}
+{% block body_class %}{{ block.super }} d2-teacher-body d2-teacher-directory-body{% endblock %}
+{% block extra_head %}{{ block.super }}{% include "frontend_v1/calm/teacher_assets.html" %}{% endblock %}
+{% block content %}
+<div class="d2-teacher-page" data-calm-page="teacher-cohorts">
+  {% include 'frontend_v1/teacher/directory_tabs.html' %}
+  <header class="p-page-heading"><div><h1>Guruhlarim</h1><p class="c-lead">Biriktirilgan guruhlar, o‘quvchilar va davomat.</p></div></header>
+  <form method="get" class="d2-teacher-filters">
+    <div><label class="c-field__label" for="cohort-query">Guruh yoki kurs nomi</label><input class="c-field" id="cohort-query" name="q" type="search" maxlength="150" value="{{ cohort_query }}"></div>
+    <div><label class="c-field__label" for="cohort-status">Holati</label><select class="c-field" name="status" id="cohort-status"><option value="">Barchasi</option><option value="active"{% if cohort_status == 'active' %} selected{% endif %}>Faol, joy bor</option><option value="full"{% if cohort_status == 'full' %} selected{% endif %}>Guruh to‘lgan</option><option value="closed"{% if cohort_status == 'closed' %} selected{% endif %}>Yopilgan</option></select></div>
+    <button class="c-button c-button--secondary" type="submit">Qo‘llash</button>
+  </form>
+  <p class="c-caption d2-teacher-count" role="status">{{ cohorts|length }} ta guruh</p>
+  {% regroup cohorts by is_active as groups_by_state %}
+  {% for group in groups_by_state %}
+    <section aria-labelledby="group-state-{{ forloop.counter }}">
+      <h2 id="group-state-{{ forloop.counter }}" class="d2-teacher-section-title">{% if group.grouper %}Faol guruhlar{% else %}Yopilgan guruhlar{% endif %}</h2>
+      <ul class="{% if group.grouper %}d2-active-cohorts{% else %}d2-teacher-rows{% endif %}">
+        {% for cohort in group.list %}
+          <li class="d2-teacher-row">
+            <div><h3><a class="c-text-link" href="{% url 'teacher_students' %}?cohort={{ cohort.pk }}">{{ cohort.name }}</a></h3>
+              <p class="c-caption">{{ cohort.course.title }}{% if cohort.plan %} · {{ cohort.plan.name }}{% endif %} · {{ cohort.start_date|date:'d.m.Y' }}</p>
+              <p class="c-caption">{{ cohort.members_count }} faol · {{ cohort.pending_count }} kutilmoqda · {{ cohort.enrollment_count }} jami</p>
+            </div>
+            <div><span class="c-badge">{% if not cohort.is_active %}Yopiq{% elif cohort.is_full %}To‘lgan{% else %}Faol{% endif %}</span>{% if cohort.capacity %}<p class="c-caption">{{ cohort.occupied_seats }} / {{ cohort.capacity }} joy band</p>{% endif %}</div>
+            <div class="c-actions">
+              {% if cohort.is_active %}<a class="c-text-link" href="{% url 'teacher_attendance' %}?cohort={{ cohort.pk }}">Davomat</a><a class="c-text-link" href="{% url 'teacher_release' %}?cohort={{ cohort.pk }}">Dars ruxsati</a>{% endif %}
+              {% if cohort.telegram_group_link %}<a class="c-text-link" href="{{ cohort.telegram_group_link }}" target="_blank" rel="noopener noreferrer">Telegram guruhi — yangi oynada</a>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <section class="c-empty"><h2>{% if cohort_query or cohort_status %}Guruh topilmadi{% else %}Biriktirilgan guruhlar yo‘q{% endif %}</h2>{% if cohort_query or cohort_status %}<a class="c-button c-button--secondary" href="{% url 'teacher_cohorts' %}">Filtrni tozalash</a>{% endif %}</section>
+  {% endfor %}
+</div>
+{% endblock %}

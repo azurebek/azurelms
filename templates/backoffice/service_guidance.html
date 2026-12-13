@@ -1,0 +1,8 @@
+        <p class="cc-summary-text">{{ item.guidance.impact }}</p>
+        <p>{{ item.status_guidance }}</p>
+        {% if item.status != 'green' %}
+        <details class="cc-runbook"><summary>Nima qilish mumkin?</summary>
+          <p>{{ item.guidance.next_step }}</p>
+          {% if item.guidance.route %}<a href="{% url item.guidance.route %}">{{ item.guidance.link_label }}</a>{% endif %}
+        </details>
+        {% endif %}

@@ -1,0 +1,79 @@
+{% extends "backoffice/workspace/base.html" %}
+{% load static %}
+{% block workspace_media %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-claims.css' %}">{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-page d2-claims" data-calm-page="admin-claims">
+  <header class="d2-admin-title"><h1>Da’volar dalili</h1></header>
+  <p class="d2-admin-lead">Bosh sahifa va «Biz haqimizda»dagi raqamlar dalil bilan tasdiqlangach ko‘rinadi. O‘quvchi fikri faqat uning roziligi bilan chiqadi.</p>
+  <dl class="d2-admin-facts d2-claims-facts">
+    <div><dt>Tasdiqlangan raqam</dt><dd class="d2-admin-facts__strong">{{ public_claim_count }}</dd></div>
+    <div><dt>E’tibor kerak</dt><dd class="d2-admin-facts__strong">{{ claims_needing_attention }}</dd></div>
+    <div><dt>Roziligi bor faol fikr</dt><dd class="d2-admin-facts__strong">{{ consented_testimonial_count }}</dd></div>
+  </dl>
+
+  {% if errors %}<div class="d2-claims-error" role="alert" data-claim-errors>{% for error in errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+
+  <section class="d2-admin-section" aria-labelledby="claims-title">
+    <h2 id="claims-title">Raqamlar</h2>
+    <p class="d2-admin-note">Dalil aynan ko‘rinib turgan matnga bog‘lanadi. Raqam yoki nomi tahrirlansa, qayta tasdiqlash kerak.</p>
+    <div class="d2-claims-list">
+      {% for claim in claims %}
+      <article class="d2-claims-row" data-claim="{{ claim.key }}" data-claim-status="{{ claim.status }}">
+        <header>
+          <div>
+            <p class="d2-admin-muted">{{ claim.surface }}</p>
+            <h3>{{ claim.text }}</h3>
+            {% if claim.evidence %}
+            <p class="d2-admin-note">Oxirgi tasdiq {{ claim.evidence.verified_at|date:"d.m.Y" }} · {{ claim.evidence.approval_reason }}{% if claim.evidence.source_url %} · <a class="ws-link" href="{{ claim.evidence.source_url }}" rel="noopener noreferrer" target="_blank">Manba</a>{% endif %}</p>
+            {% if claim.is_public %}<p class="d2-admin-note">{{ claim.evidence.expires_at|date:"d.m.Y" }} gacha amal qiladi</p>{% endif %}
+            {% endif %}
+          </div>
+          <span class="d2-admin-chip{% if claim.is_public %} d2-admin-chip--active{% endif %}">{{ claim.status_label }}</span>
+        </header>
+        <details class="d2-claims-decision">
+          <summary>Dalil bilan tasdiqlash</summary>
+          {% include "backoffice/claim_forms/approve.html" %}
+        </details>
+        {% if claim.evidence and claim.status != 'revoked' %}
+        <details class="d2-claims-decision d2-claims-decision--revoke">
+          <summary>Qaytarib olish</summary>
+          {% include "backoffice/claim_forms/revoke.html" %}
+        </details>
+        {% endif %}
+      </article>
+      {% empty %}<p class="d2-admin-empty">Saytda statistika qatori yo‘q.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="d2-admin-section" aria-labelledby="testimonials-title">
+    <h2 id="testimonials-title">O‘quvchilar fikri</h2>
+    <p class="d2-admin-note">Fikr matni yoki ko‘rinadigan ism o‘zgarsa, rozilikni qayta qayd eting.</p>
+    <div class="d2-claims-list">
+      {% for item in testimonials %}
+      {% with has_consent=item.has_public_consent %}
+      <article class="d2-claims-row" data-testimonial="{{ item.pk }}" data-public="{{ has_consent|yesno:'1,0' }}">
+        <header>
+          <div><h3>{{ item.public_name }}</h3><p>“{{ item.text|truncatechars:160 }}”</p>{% if not item.is_active %}<p class="d2-admin-note">Faol emas</p>{% endif %}</div>
+          <span class="d2-admin-chip{% if has_consent %} d2-admin-chip--active{% endif %}">{% if has_consent %}Rozilik bor{% elif item.consent_revoked_at %}Rozilik qaytarilgan{% elif item.consent_is_stale %}Matn o‘zgargan{% else %}Rozilik yo‘q{% endif %}</span>
+        </header>
+        {% if has_consent %}<p class="d2-admin-note">Rozilik {{ item.consent_confirmed_at|date:"d.m.Y" }} da qayd etilgan.</p>{% endif %}
+        <details class="d2-claims-decision{% if has_consent %} d2-claims-decision--revoke{% endif %}">
+          <summary>{% if has_consent %}Rozilikni qaytarish{% else %}Rozilikni qayd etish{% endif %}</summary>
+          {% include "backoffice/claim_forms/testimonial.html" %}
+        </details>
+      </article>
+      {% endwith %}
+      {% empty %}<p class="d2-admin-empty">Fikrlar yo‘q.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="d2-admin-section" aria-labelledby="claims-audit">
+    <h2 id="claims-audit">So‘nggi o‘zgarishlar</h2>
+    <div class="d2-claims-list">
+      {% for event in recent_changes %}
+      <article class="d2-claims-row d2-claims-audit"><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y H:i" }}</time><div><h3>{{ event.target_label }}</h3><p>{{ event.actor_label|default:"—" }} · {{ event.reason }}</p></div></article>
+      {% empty %}<p class="d2-admin-empty">Hali o‘zgarishlar yo‘q.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

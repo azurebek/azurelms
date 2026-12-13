@@ -11,7 +11,9 @@ from cohorts.membership_service import (
     transfer_member,
 )
 from cohorts.models import Cohort, Enrollment, enrollment_active_access_q
+from core.backoffice_navigation import CALM_FLAG, flags
 from core.flags import flag_enabled
+from core.frontend_v1 import calm_template_names
 from core.views import _backoffice_context, _private_support_handoff
 from .catalog_forms import (
     CatalogPlanForm,
@@ -191,10 +193,13 @@ def cohort_members(request, cohort_id):
             previous_plan=previous_plans.get(member.student_id),
             deadline=member.next_payment_deadline,
         )
-    return render(request, "subscriptions/backoffice_cohort_members.html", {
+    renderer_flags = flags(request)
+    templates = calm_template_names("subscriptions/backoffice_cohort_members.html", enabled=renderer_flags[CALM_FLAG])
+    return render(request, templates, {
         **_backoffice_context("catalog"), "cohort": cohort, "members": members,
         "transfer_targets": targets,
         "selected_enrollment": selected_enrollment, "support_return_url": support_return_url,
+        "workspace_support_enabled": renderer_flags["backoffice_student_support"],
     })
 
 
@@ -224,7 +229,8 @@ def cohort_editor(request, cohort_id=None):
         if form.is_valid():
             messages.success(request, "Guruh saqlandi.")
             return redirect("backoffice_workspace_groups" if flag_enabled("backoffice_unified_navigation") else "backoffice_catalog")
-    return render(request, "subscriptions/backoffice_catalog_form.html", {
+    templates = calm_template_names("subscriptions/backoffice_catalog_form.html", enabled=flags(request)[CALM_FLAG])
+    return render(request, templates, {
         **_backoffice_context("catalog"), "form": form,
         "title": f"Guruh: {cohort.name}" if cohort_id else "Yangi tarif guruhi",
         "note": "O'qituvchi kursdan olinadi. A'zolari bor guruhning tarifi o'zgartirilmaydi. Joy faqat tasdiqda band bo'ladi.",

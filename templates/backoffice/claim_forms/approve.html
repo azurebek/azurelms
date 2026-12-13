@@ -1,0 +1,9 @@
+<form method="post" class="lc-form">{% csrf_token %}
+        <input type="hidden" name="action" value="approve"><input type="hidden" name="claim_key" value="{{ claim.key }}"><input type="hidden" name="revision" value="{{ claim.evidence.revision|default:0 }}">
+        <label class="lc-field">Qachongacha amal qiladi <input class="lc-input" type="date" name="expires_on" value="{{ default_expiry|date:'Y-m-d' }}" required></label>
+        <label class="lc-field">Manba havolasi (ixtiyoriy, https) <input class="lc-input" type="url" name="source_url"></label>
+        <label class="lc-field">Dalil izohi (saytga chiqmaydi) <textarea class="lc-input" name="evidence_note" rows="2" maxlength="1000"></textarea></label>
+        <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
+        <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi o‘zgarishni tasdiqlayman</label>
+        <button class="lc-save" type="submit">Tasdiqlash</button>
+      </form>

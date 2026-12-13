@@ -5,6 +5,7 @@ hozirgi V1 shablonidan (sahifama-sahifa ko'chish). Ikkala flag bitta so'rovda o'
 qulflangan ochiq sahifalarga yangi so'rov qo'shilmaydi.
 """
 from unittest.mock import patch
+from urllib.parse import quote
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,13 +16,16 @@ from django.urls import reverse
 
 from aicontrol.models import FeatureFlag
 from core.flags import flags_enabled
+from frontend.a11y_probe import missing_fragment_targets, probe
 from frontend.models import LegalPage, SiteSettings
-from frontend.public_content import EDITORIAL, LEGACY, V1, current_renderer
+from frontend.public_content import CALM, EDITORIAL, LEGACY, V1, current_renderer
 from frontend.public_v1 import public_template_names
 # Modul orqali — klass bu modul nomlar fazosiga tushsa, uning testlari bu yerda ham ikkinchi marta yuguradi.
 from frontend import test_public_v1 as v1_world
 
 EDITORIAL_BASE = "frontend_v1/editorial/base.html"
+CALM_PUBLIC_BASE = "frontend_v1/calm/public/base.html"
+CALM_LANDING = "frontend_v1/calm/index.html"
 # Editorial nusxasi bor sahifalar (PE3+ har kesimda to'ldiradi); qolganlari hozirgi V1 shablonida.
 PORTED = {
     "index.html",
@@ -52,9 +56,10 @@ def real_png():
     return buffer.getvalue()
 
 
-def set_flags(*, v1, editorial):
+def set_flags(*, v1, editorial, calm=False):
     FeatureFlag.objects.update_or_create(slug="frontend_v1_public", defaults={"enabled": v1})
     FeatureFlag.objects.update_or_create(slug="public_editorial_v1", defaults={"enabled": editorial})
+    FeatureFlag.objects.update_or_create(slug="platform_calm_v1", defaults={"enabled": calm})
 
 
 class RendererChoiceTests(TestCase):
@@ -72,10 +77,40 @@ class RendererChoiceTests(TestCase):
             with self.subTest(v1=v1, editorial=editorial), self.assertNumQueries(1):
                 self.assertEqual(current_renderer(), expected)
 
+        set_flags(v1=True, editorial=False, calm=True)
+        with self.assertNumQueries(1):
+            self.assertEqual(current_renderer(), CALM)
+        set_flags(v1=False, editorial=True, calm=True)
+        with self.assertNumQueries(1):
+            self.assertEqual(current_renderer(), LEGACY)
+
     def test_template_names_fall_back_to_the_current_v1_page(self):
         self.assertEqual(public_template_names("index.html", V1), ["frontend_v1/public/index.html"])
         self.assertEqual(public_template_names("index.html", EDITORIAL),
                          ["frontend_v1/editorial/index.html", "frontend_v1/public/index.html"])
+        self.assertEqual(public_template_names("index.html", CALM), [
+            "frontend_v1/calm/index.html", "frontend_v1/editorial/index.html", "frontend_v1/public/index.html",
+        ])
+
+    def test_calm_flag_selects_the_dedicated_landing_in_the_quiet_public_frame(self):
+        set_flags(v1=True, editorial=False, calm=True)
+        response = self.client.get(reverse("home"))
+        self.assertTemplateUsed(response, CALM_LANDING)
+        self.assertTemplateNotUsed(response, "frontend_v1/editorial/index.html")
+        self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
+        self.assertContains(response, 'class="s-calm s-editorial d2-public"')
+        self.assertContains(response, 'class="d2-public-body d2-landing-body"')
+        self.assertContains(response, "/static/frontend_v1/css/calm.css")
+        self.assertContains(response, "/static/frontend_v1/css/calm-public.css")
+        self.assertNotContains(response, "/static/frontend_v1/css/public-editorial.css")
+
+    def test_calm_default_off_and_explicit_off_have_identical_public_bytes(self):
+        set_flags(v1=True, editorial=True, calm=False)
+        explicit_off = self.client.get(reverse("home"))
+        FeatureFlag.objects.filter(slug="platform_calm_v1").delete()
+        default_off = self.client.get(reverse("home"))
+        self.assertEqual(default_off.content, explicit_off.content)
+        self.assertNotContains(default_off, "frontend_v1/css/calm.css")
 
 
 class EditorialFrameTests(TestCase):
@@ -117,6 +152,28 @@ class EditorialFrameTests(TestCase):
                         self.assertIn('class="s-public-footer"', band)
                         self.assertEqual(html.count('aria-label="Asosiy navigatsiya"'), 1)
                         self.assertNotIn("frontend_v1/css/auth.css", html)
+
+    def test_every_public_route_keeps_its_editorial_contract_inside_the_calm_frame(self):
+        self.publish_legal()
+        set_flags(v1=True, editorial=False, calm=True)
+        dedicated_pages = {
+            "home", "about", "courses", "course_detail", "blog:list", "blog:detail",
+            "sit:home", "sit:university_list", "sit:university_detail",
+            "privacy_policy", "terms_of_service", "faq_page",
+        }
+        for name, args, template in self.routes():
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name, args=args))
+                self.assertEqual(response.status_code, 200)
+                prefix = "frontend_v1/calm/" if name in dedicated_pages else "frontend_v1/editorial/"
+                self.assertTemplateUsed(response, prefix + template)
+                if name in dedicated_pages:
+                    self.assertContains(response, 'data-calm-page="')
+                self.assertTemplateUsed(response, CALM_PUBLIC_BASE)
+                self.assertContains(response, 'class="s-calm s-editorial d2-public"')
+                self.assertContains(response, "/static/frontend_v1/css/calm-public.css")
+                self.assertNotContains(response, "/static/frontend_v1/css/public-editorial.css")
+                self.assertContains(response, "data-editorial-footer")
 
     def test_the_frame_adds_no_query(self):
         # Faqat hali ko'chirilmagan sahifalar: ramkaning o'zi so'rov qo'shmaydi (bandlar o'z testida).
@@ -217,6 +274,53 @@ class EditorialHomeAboutTests(TestCase):
         self.assertEqual(counts[0], counts[1], "maqola/universitet soniga qarab so'rov ko'paymasin")
         self.assertLessEqual(counts[1], EDITORIAL_HOME_BUDGET, counts)
 
+    def test_calm_landing_uses_real_content_and_keeps_editorial_query_count(self):
+        from courses.models import Course
+        from frontend.models import LandingPage, Statistic
+        from frontend.test_public_claims import approve_for_test
+
+        page = LandingPage.load()
+        page.hero_title_start = "Egasi yozgan sarlavha"
+        page.hero_image = ""
+        page.hero_video = ""
+        page.save()
+        SiteSettings.load()
+        SiteSettings.objects.update(telegram_url="https://t.me/azurelms")
+        course = Course.objects.create(title="Sinov kursi", level="beginner")
+        Course.objects.create(title="Yashirin kurs", level="beginner", is_active=False)
+        approve_for_test(Statistic.objects.create(value="31", label="Tasdiqlangan raqam"))
+        Statistic.objects.create(value="999", label="Dalilsiz raqam")
+        self.journal_and_sit(2)
+
+        home = reverse("home")
+        set_flags(v1=True, editorial=True, calm=False)
+        baseline, baseline_queries = self.count(home)
+        set_flags(v1=True, editorial=True, calm=True)
+        response, calm_queries = self.count(home)
+        self.assertEqual(calm_queries, baseline_queries)
+        self.assertTemplateUsed(response, CALM_LANDING)
+        self.assertTemplateNotUsed(baseline, CALM_LANDING)
+        for content in (
+            'data-calm-page="landing"', "Egasi yozgan sarlavha", 'class="p-public-card-grid d2-landing-steps"',
+            "Sinov kursi", reverse("course_detail", args=[course.pk]), reverse("subscriptions:pricing"),
+            'href="#kurslar"', 'id="kurslar"', 'name="level"', 'href="https://t.me/azurelms"',
+            "Tasdiqlangan raqam", "Maqola 0", "Universitet 0",
+        ):
+            self.assertContains(response, content)
+        for content in ("p-public-feature__media", "Yashirin kurs", "Dalilsiz raqam"):
+            self.assertNotContains(response, content)
+        html = response.content.decode()
+        self.assertLess(html.index('id="hero-title"'), html.index('id="how-title"'))
+        self.assertLess(html.index('id="how-title"'), html.index('id="courses-title"'))
+        self.assertEqual(probe(html), [])
+        self.assertEqual(missing_fragment_targets(html), [])
+
+        SiteSettings.objects.update(telegram_url="javascript:invalid()")
+        self.assertNotContains(self.client.get(home), "javascript:invalid()")
+        SiteSettings.objects.update(telegram_url="https://t.me/azurelms")
+        set_flags(v1=True, editorial=True, calm=False)
+        self.assertEqual(self.client.get(home).content, baseline.content)
+
     def test_home_draws_owner_content_and_only_verified_or_consented_claims(self):
         from courses.models import Course
         from frontend.models import LandingPage, Statistic, Testimonial
@@ -297,6 +401,38 @@ class EditorialCatalogCoursePricingTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         return response, response.content.decode()
+
+    def test_calm_catalog_keeps_multiple_filters_and_normalized_return(self):
+        path = reverse("courses") + "?q=KURS&level=beginner&level=intermediate&sort=oldest"
+        with CaptureQueriesContext(connection) as previous:
+            off = self.client.get(path)
+        self.assertTemplateNotUsed(off, "frontend_v1/calm/courses/course_list.html")
+        set_flags(v1=True, editorial=True, calm=True)
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(path)
+        self.assertEqual(len(current), len(previous))
+        self.assertContains(response, 'data-calm-page="catalog"')
+        self.assertContains(response, 'name="level" value="beginner" checked')
+        self.assertContains(response, 'name="level" value="intermediate" checked')
+        self.assertContains(response, 'value="oldest" selected')
+        self.assertContains(response, f'?return_to={quote(path)}')
+        self.assertNotContains(response, "YOPIQ-KURS")
+
+    def test_calm_course_detail_uses_the_prefetched_program_and_offer(self):
+        url = reverse("course_detail", args=[self.courses[0].pk])
+        set_flags(v1=True, editorial=False)
+        with CaptureQueriesContext(connection) as previous:
+            off = self.client.get(url)
+        self.assertTemplateNotUsed(off, "frontend_v1/calm/courses/course_detail.html")
+        set_flags(v1=True, editorial=False, calm=True)
+        with CaptureQueriesContext(connection) as current:
+            response = self.client.get(url)
+        self.assertEqual(len(current), len(previous))
+        self.assertContains(response, 'data-calm-page="course-detail"')
+        self.assertContains(response, 'href="#kurs-taklifi"')
+        self.assertContains(response, 'id="kurs-taklifi"', count=1)
+        self.assertContains(response, "Dars 0")
+        self.assertContains(response, response.context["offer"].reason_label)
 
     def test_catalog_cards_get_a_cover_without_extra_queries(self):
         counts = {}

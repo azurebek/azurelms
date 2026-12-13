@@ -1,0 +1,53 @@
+{% extends "frontend_v1/calm/platform.html" %}
+{% load static %}
+{% block extra_head %}{% include "frontend_v1/calm/page_assets.html" %}{% if not primary_enrollment %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-learner-records.css' %}">{% endif %}{% endblock %}
+{% block content %}
+<div class="d2-page d2-page--dashboard" data-calm-page="dashboard">
+  {% if not primary_enrollment %}
+    {% include "frontend_v1/calm/welcome.html" %}
+  {% else %}
+  <header class="d2-sketch-head">
+    <h1>Salom, {{ request.user.first_name|default:request.user.username }}</h1>
+    <time datetime="{% now 'Y-m-d' %}">{% now "d.m.Y" %}</time>
+  </header>
+
+  {% if resume_enrollment %}
+  <section class="d2-next-card" aria-labelledby="today-title">
+    <div class="d2-next-card__progress"><span>Davom eting</span><strong>{{ resume_enrollment.dashboard_completed_lessons }} / {{ resume_enrollment.dashboard_total_lessons }} dars</strong></div>
+    <div class="d2-next-card__copy">
+      <h2 id="today-title">{{ resume_enrollment.cohort.course.title }}</h2>
+      <p>{{ resume_enrollment.cohort.name }}</p>
+    </div>
+    <a class="c-button c-button--primary" href="{% url 'course_study' course_id=resume_enrollment.cohort.course_id %}?cohort={{ resume_enrollment.cohort_id }}">Keyingi darsni ochish</a>
+  </section>
+  {% elif primary_enrollment %}
+  <section class="d2-state" aria-labelledby="access-title">
+    <span class="d2-state__icon">{% include "frontend_v1/icon.html" with name="book" %}</span>
+    <div><p class="d2-kicker">{{ primary_enrollment.cohort.course.title }}</p><h2 id="access-title">Darsga kirish uchun obuna holatini tekshiring</h2><p>{{ primary_enrollment.dashboard_status_label }}. Kurs va natijalaringiz saqlangan.</p></div>
+    <a class="c-button c-button--primary" href="{% url 'subscriptions' %}">Obunani tekshirish</a>
+  </section>
+  {% endif %}
+
+  <section class="d2-before" aria-labelledby="before-title">
+    <h2 id="before-title">Darsdan oldin</h2>
+    <div class="d2-sketch-list">
+      {% for item in notifications|slice:":3" %}
+      <a class="d2-sketch-row" href="{% url 'notifications' %}#notice-{{ item.pk }}">
+        <span><strong>{{ item.title|default:"Bildirishnoma" }}</strong><small>{{ item.message|truncatechars:80 }} · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'d.m.Y, H:i' }}</time></small></span>
+        <span class="d2-text-action">Ochish</span>
+      </a>
+      {% empty %}
+      <p class="d2-empty-row">Hozir darsdan oldin bajariladigan yangi ish yo‘q.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="d2-my-learning" aria-labelledby="courses-title">
+    <div class="d2-section-head"><h2 id="courses-title">{% if active_dashboard_enrollments|length == 1 %}{{ resume_enrollment.cohort.course.title }}{% else %}Darslarim{% endif %}</h2><a class="d2-text-action" href="{% url 'my_courses' %}">Barcha darslar</a></div>
+    {% if resume_enrollment %}<p class="d2-list-summary">{{ resume_enrollment.dashboard_total_lessons }} darsdan {{ resume_enrollment.dashboard_completed_lessons }} tasi tugatilgan</p><progress class="c-progress" max="100" value="{{ resume_enrollment.dashboard_progress }}" aria-label="{{ resume_enrollment.cohort.course.title }} — o‘quv natijasi">{{ resume_enrollment.dashboard_progress }}%</progress>{% else %}<p class="d2-empty-row">Faol kurs bo‘lsa, shu yerda ko‘rinadi.</p>{% endif %}
+  </section>
+
+  <a class="d2-sketch-row d2-ai-row" href="{% url 'messenger:ai' %}"><span><strong>Savolingiz bormi? AI repetitor o‘zbek tilida tushuntiradi.</strong></span><span class="d2-text-action">So‘rash</span></a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+<form method="post" class="lc-form">{% csrf_token %}
+      {% if item.has_public_consent %}
+      <input type="hidden" name="action" value="consent_revoke"><input type="hidden" name="testimonial_id" value="{{ item.pk }}">
+      {% else %}
+      <input type="hidden" name="action" value="consent"><input type="hidden" name="testimonial_id" value="{{ item.pk }}">
+      <label class="lc-field">Saytda ko‘rinadigan ism <input class="lc-input" name="display_name" maxlength="100" value="{{ item.display_name }}"></label>
+      <label class="lc-field">Rozilik qayerda olingan <input class="lc-input" name="source_reference" maxlength="240" required></label>
+      {% endif %}
+      <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
+      <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi o‘zgarishni tasdiqlayman</label>
+      <button class="lc-save" type="submit">{% if item.has_public_consent %}Roziligini qaytarish{% else %}Rozilikni qayd etish{% endif %}</button>
+    </form>

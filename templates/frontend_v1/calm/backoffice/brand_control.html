@@ -1,0 +1,12 @@
+{% extends "backoffice/brand_control.html" %}
+{% load static %}
+{% block page_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block bo_content %}
+<div class="d2-admin-editor d2-brand-editor bo-editor" data-calm-page="admin-brand">
+  <header class="d2-editor-head"><div><h1>Brend va logolar</h1><p class="d2-admin-note">Platforma nomi, logo va brauzer belgisi.</p></div></header>
+  <section class="d2-editor-part" aria-labelledby="brand-now"><h2 id="brand-now">Hozir saytda</h2>{% include 'backoffice/brand_parts/preview.html' %}</section>
+  {% include 'backoffice/brand_parts/form.html' %}
+  {% if workspace_design_enabled or request.user.is_superuser %}<section class="d2-editor-part" aria-labelledby="brand-design"><h2 id="brand-design">Rang, matn va shakllar</h2><a class="ws-button" href="{% url 'backoffice_workspace_site' %}">Sayt va dizayn bo‘limi</a></section>{% endif %}
+  {% include 'backoffice/brand_parts/audit.html' %}
+</div>
+{% endblock %}

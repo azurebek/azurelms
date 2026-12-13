@@ -1,0 +1,22 @@
+.s-calm .d2-record-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--az-space-2) var(--az-space-4); }
+.s-calm .d2-record-heading h1 { font-size: var(--az-text-2xl); font-weight: var(--az-weight-bold); }
+.s-calm .d2-notices { margin-top: var(--az-space-3); }
+.s-calm .d2-notice h2, .s-calm .d2-record-section h2, .s-calm .d2-record-feature h2 { font-size: var(--az-text-lg); font-weight: var(--az-weight-bold); }
+.s-calm .d2-notice .p-notice__message { margin-block: var(--az-space-1); overflow-wrap: anywhere; }
+.s-calm .d2-notice > div:first-child { flex: 1 1 16rem; min-width: 0; }
+.s-calm .d2-notice .c-actions { flex-wrap: wrap; }
+.s-calm .d2-record-pager, .s-calm .d2-record-section { margin-top: var(--az-space-6); }
+.s-calm .d2-record-feature { display: flex; align-items: center; flex-wrap: wrap; gap: var(--az-space-3) var(--az-space-8); margin-top: var(--az-space-5); padding: var(--az-space-5); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); }
+.s-calm .d2-record-feature strong { font-size: var(--az-text-title); }
+.s-calm .d2-ranking .f-ranking-list { border-top: 1px solid var(--az-border); }
+.s-calm .d2-help-question { margin-top: var(--az-space-3); padding: var(--az-space-3) var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius); }
+.s-calm .d2-help-question summary { min-height: var(--az-control); padding-block: var(--az-space-2); font-weight: var(--az-weight-medium); cursor: pointer; }
+.s-calm .d2-help-contact { justify-content: space-between; background: var(--az-soft); }
+.s-calm .d2-welcome-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--az-space-3); margin: var(--az-space-5) 0 0; padding: 0; list-style: none; counter-reset: step; }
+.s-calm .d2-welcome-steps li { counter-increment: step; padding: var(--az-space-4); border: 1px solid var(--az-border); border-radius: var(--az-radius); }
+.s-calm .d2-welcome-steps li::before { content: counter(step, decimal-leading-zero); display: block; margin-bottom: var(--az-space-1); font-size: var(--az-text-sm); color: var(--az-faint); }
+.s-calm .d2-welcome-steps [aria-current="step"] { border-color: var(--az-action-border); background: var(--az-action-soft); }
+.s-calm .d2-welcome-steps [aria-current="step"]::before { color: var(--az-action); }
+@media (width < 560px) {
+  .s-calm .d2-welcome-steps { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,5 +1,7 @@
 from urllib.parse import quote
+from core.backoffice_navigation import CALM_FLAG, flags
 from core.flags import flag_enabled
+from core.frontend_v1 import calm_template_names
 from frontend.public_meta import absolute_url
 from frontend.public_query import MAX_QUERY_CHARS, pagination_context
 from frontend.public_v1 import PublicFrontendV1Mixin, safe_return_to
@@ -173,7 +175,12 @@ class BlogDetailView(PublicFrontendV1Mixin, DetailView):
         return context
 
 
-class BlogStudioView(BlogStaffRequiredMixin, TemplateView):
+class BlogStudioPresentationMixin:
+    def get_template_names(self):
+        return calm_template_names(self.template_name, enabled=flags(self.request)[CALM_FLAG])
+
+
+class BlogStudioView(BlogStudioPresentationMixin, BlogStaffRequiredMixin, TemplateView):
     template_name = "blog/studio_list.html"
 
     def get_context_data(self, **kwargs):
@@ -203,7 +210,7 @@ class BlogStudioView(BlogStaffRequiredMixin, TemplateView):
         return context
 
 
-class BlogStudioFormCopyMixin:
+class BlogStudioFormCopyMixin(BlogStudioPresentationMixin):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs["simple_copy"] = flag_enabled("backoffice_unified_navigation")

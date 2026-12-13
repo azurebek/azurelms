@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from aicontrol.models import SystemAuditEvent
+from bot.models import TelegramLessonSession
 from cohorts.attendance_service import attendance_sheet_state, save_attendance_sheet, upsert_attendance_and_xp
 from cohorts.models import Attendance, Cohort, Enrollment
 from core.flags import set_flag
@@ -58,6 +59,21 @@ class DirectoryAttendanceTests(TestCase):
         for page in ('courses', 'cohorts', 'students', 'attendance'):
             self.assertTemplateUsed(self.client.get(reverse('teacher_' + page)), f'teacher/{page}.html')
 
+    def test_calm_directory_layer_is_flagged_and_keeps_teacher_scope(self):
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S6 regression')
+        for page in ('courses', 'cohorts', 'students', 'attendance'):
+            response = self.client.get(reverse('teacher_' + page))
+            self.assertTemplateUsed(response, f'frontend_v1/calm/teacher/{page}.html')
+            self.assertContains(response, 'frontend_v1/css/calm-teacher.css')
+            self.assertNotContains(response, 'Hidden cohort')
+            self.assertNotContains(response, 'Hidden course')
+        self.assertFalse(Attendance.objects.exists())
+        self.assertFalse(CohortLessonRelease.objects.exists())
+        set_flag('platform_calm_v1', enabled=False, reason='DESIGN-02 S6 rollback')
+        response = self.client.get(reverse('teacher_cohorts'))
+        self.assertTemplateUsed(response, 'frontend_v1/teacher/cohorts.html')
+        self.assertNotContains(response, 'frontend_v1/css/calm-teacher.css')
+
     def test_empty_unassigned_staff_learner_anonymous_owner(self):
         staff = get_user_model().objects.create_user('empty-staff', 'empty@example.test', is_staff=True)
         for user in (staff, self.student):
@@ -83,6 +99,37 @@ class DirectoryAttendanceTests(TestCase):
         self.assertEqual((cohort.members_count, cohort.pending_count, cohort.enrollment_count), (2,25,27))
         course = self.client.get(reverse('teacher_courses')).context['courses'][0]
         self.assertEqual(course.students_total, 2)
+
+    def test_calm_group_filters_and_tabs_remain_scoped(self):
+        closed = Cohort.objects.create(course=self.course, name="Closed QA group", start_date=timezone.localdate(), is_active=False)
+        self.foreign_cohort.is_active = False
+        self.foreign_cohort.name = "Foreign QA group"
+        self.foreign_cohort.save()
+        set_flag('platform_calm_v1', enabled=True, reason='Teacher sketch group routes')
+        overview = self.client.get(reverse('teacher_cohorts'), {'status': 'closed', 'q': 'group'})
+        self.assertContains(overview, 'data-calm-page="teacher-cohorts"')
+        self.assertEqual(list(overview.context['cohorts']), [closed])
+        self.assertNotContains(overview, self.foreign_cohort.name)
+        roster = self.client.get(reverse('teacher_students'), {'cohort': self.cohort.pk, 'sort': 'name'})
+        self.assertEqual(roster.context['directory_sort'], 'name')
+        self.assertContains(roster, reverse('teacher_attendance') + f'?cohort={self.cohort.pk}')
+        self.assertContains(roster, reverse('teacher_release') + f'?cohort={self.cohort.pk}')
+        closed_roster = self.client.get(reverse('teacher_students'), {'cohort': closed.pk})
+        self.assertNotContains(closed_roster, reverse('teacher_attendance') + f'?cohort={closed.pk}')
+
+    def test_calm_dashboard_uses_real_open_session_and_plain_preparation_when_empty(self):
+        set_flag('platform_calm_v1', enabled=True, reason='Teacher sketch dashboard')
+        url = reverse('teacher_dashboard')
+        self.assertContains(self.client.get(url), 'Dars rejasini ochish')
+        session = TelegramLessonSession.objects.create(
+            cohort=self.cohort, lesson=self.lesson, chat_id=-1001234567890,
+        )
+        TelegramLessonSession.objects.create(
+            cohort=self.foreign_cohort, lesson=self.foreign_lesson, chat_id=-1001234567891,
+        )
+        response = self.client.get(url)
+        self.assertContains(response, reverse('classbook:teacher_session', args=[session.pk]))
+        self.assertNotContains(response, self.foreign_lesson.title)
 
     def test_invalid_explicit_get_targets_never_fall_back(self):
         for raw in (str(self.foreign_cohort.pk), '99999', '²', '9' * 4400):

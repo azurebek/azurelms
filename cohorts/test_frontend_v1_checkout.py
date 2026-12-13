@@ -1,4 +1,5 @@
 """V1 checkout uses the real catalog, receipt writer and access lifecycle."""
+import re
 from datetime import timedelta
 from decimal import Decimal
 from tempfile import TemporaryDirectory
@@ -6,13 +7,16 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.template.defaultfilters import floatformat
 
 from core.flags import flag_by_slug, set_flag
 from core.models import OperationalSettings
+from frontend.a11y_probe import probe
 from subscriptions.models import Plan, PromoCampaign, PromoCode, PromoRedemption
 from . import frontend_v1 as v1
 from .models import Enrollment, PaymentReceipt
@@ -68,6 +72,70 @@ class CheckoutV1Tests(CheckoutFixtureMixin, TestCase):
         self.assertNotContains(response, '/_preview/')
         self.assertNotContains(response, 'checkout-plan.js')
         self.assertContains(response, 'Summani tekshirish')
+
+    def test_calm_checkout_wraps_signed_quote_and_owned_status_only(self):
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 S5 checkout regression')
+        response = self.client.get(self.url, {'plan_id': self.plan.pk})
+        self.assertTemplateUsed(response, 'frontend_v1/calm/checkout/form.html')
+        self.assertContains(response, 'd2-checkout-body')
+        self.assertContains(response, '/static/frontend_v1/css/calm-account.css')
+        self.assertContains(response, 'name="quote_token"')
+        self.assertContains(response, 'Yuborishda summa qayta tekshiriladi')
+        self.assertFalse(Enrollment.objects.exists())
+        self.assertFalse(PaymentReceipt.objects.exists())
+        self.assertEqual([(finding.rule, finding.detail) for finding in probe(response.content.decode())], [])
+
+        receipt = self.receipt()
+        status = self.client.get(reverse('cohorts:checkout_pending', args=[receipt.pk]))
+        self.assertTemplateUsed(status, 'frontend_v1/calm/checkout/status.html')
+        self.assertContains(status, 'd2-checkout-status-body')
+        self.assertContains(status, 'bu hali to‘lov tasdig‘i emas')
+        self.assertEqual([(finding.rule, finding.detail) for finding in probe(status.content.decode())], [])
+
+        set_flag('platform_calm_v1', enabled=False, reason='DESIGN-02 S5 checkout boundary')
+        legacy = self.client.get(reverse('cohorts:checkout_pending', args=[receipt.pk]))
+        self.assertTemplateUsed(legacy, 'frontend_v1/checkout/status.html')
+        self.assertTemplateNotUsed(legacy, 'frontend_v1/calm/checkout/status.html')
+        self.assertNotContains(legacy, '/static/frontend_v1/css/calm-account.css')
+
+    def test_calm_receipt_status_follows_k7_without_new_queries(self):
+        receipt = self.receipt()
+        pending_url = reverse('cohorts:checkout_pending', args=[receipt.pk])
+
+        set_flag('platform_calm_v1', enabled=False, reason='K7 byte baseline')
+        self.client.get(pending_url)
+        with CaptureQueriesContext(connection) as baseline_queries:
+            baseline = self.client.get(pending_url)
+
+        set_flag('platform_calm_v1', enabled=True, reason='K7 sketch regression')
+        self.client.get(pending_url)
+        with CaptureQueriesContext(connection) as calm_queries:
+            pending = self.client.get(pending_url)
+
+        self.assertTemplateUsed(baseline, 'frontend_v1/checkout/status.html')
+        self.assertTemplateNotUsed(baseline, 'frontend_v1/calm/checkout/status.html')
+        self.assertTemplateUsed(pending, 'frontend_v1/calm/checkout/status.html')
+        self.assertContains(pending, 'data-calm-page="checkout-status"')
+        self.assertContains(pending, 'Chekingiz tekshirilmoqda')
+        self.assertContains(pending, 'Sahifani yopish mumkin: chek saqlangan.')
+        self.assertContains(pending, reverse('cohorts:checkout_pending', args=[receipt.pk]))
+        self.assertContains(pending, reverse('cohorts:receipt_file', args=[receipt.pk]))
+        self.assertEqual(len(calm_queries), len(baseline_queries))
+
+        set_flag('platform_calm_v1', enabled=False, reason='K7 byte rollback')
+        rollback = self.client.get(pending_url)
+        csrf = rb'name="csrfmiddlewaretoken" value="[^"]+"'
+        self.assertEqual(re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', rollback.content),
+                         re.sub(csrf, b'name="csrfmiddlewaretoken" value="TOKEN"', baseline.content))
+
+        owner = get_user_model().objects.create_superuser('k7-owner', 'k7@example.test', 'testpass')
+        self.assertTrue(verify_receipt(receipt.pk, owner).ok)
+        set_flag('platform_calm_v1', enabled=True, reason='K7 verified state')
+        verified = self.client.get(reverse('cohorts:checkout_success', args=[receipt.pk]))
+        self.assertContains(verified, 'To‘lov tasdiqlandi')
+        self.assertContains(verified, 'Keyingi qadam')
+        self.assertContains(verified, reverse('my_courses'))
+        self.assertContains(verified, reverse('subscriptions'))
 
     def test_guest_login_and_csrf(self):
         client = Client(enforce_csrf_checks=True)
@@ -221,6 +289,7 @@ class CheckoutV1Tests(CheckoutFixtureMixin, TestCase):
         receipt = self.receipt()
         other = get_user_model().objects.create_user('foreign')
         self.client.force_login(other)
+        set_flag('platform_calm_v1', enabled=True, reason='K7 foreign receipt boundary')
         for name in ['checkout_pending', 'checkout_success', 'receipt_file']:
             self.assertEqual(self.client.get(reverse('cohorts:' + name, args=[receipt.pk])).status_code, 404)
 

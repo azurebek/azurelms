@@ -1,0 +1,31 @@
+.s-calm .d2-sit-intro, .s-calm .d2-sit-university { display: grid; align-items: start; grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr); gap: var(--az-space-10); }
+.s-calm .d2-sit-university { grid-template-columns: minmax(0, 1fr) minmax(15rem, 21.25rem); }
+.s-calm .d2-sit-intro .c-actions, .s-calm .d2-sit-intro .c-muted { margin-top: var(--az-space-4); }
+.s-calm .d2-sit-deadlines, .s-calm .d2-sit-admission { padding: var(--az-space-6); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); background: var(--az-soft); overflow-wrap: anywhere; }
+.s-calm .d2-sit-deadlines h2, .s-calm .d2-sit-admission h2 { margin-bottom: var(--az-space-3); font-size: var(--az-text-lg); }
+.s-calm .d2-sit-deadlines li:last-child { border-bottom: 0; }
+.s-calm .d2-sit-admission { position: sticky; top: var(--az-space-6); }
+.s-calm .d2-sit-admission dl > div { display: flex; justify-content: space-between; gap: var(--az-space-2); border-bottom: 1px solid var(--az-border); padding-block: var(--az-space-2); }
+.s-calm .d2-sit-admission dd { margin: 0; }
+.s-calm .d2-sit-deadline { font-size: var(--az-text-xl); font-weight: var(--az-weight-bold); }
+.s-calm .d2-sit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--az-space-4); }
+.s-calm .d2-sit-card { min-width: 0; overflow-wrap: anywhere; }
+.s-calm .d2-sit-card a { display: grid; align-items: start; justify-items: start; align-content: start; gap: var(--az-space-3); height: 100%; padding: var(--az-space-5); border: 1px solid var(--az-border); border-radius: var(--az-radius-lg); color: var(--az-text); }
+.s-calm .d2-sit-card a:hover h3 { color: var(--az-action-hover); }
+.s-calm .d2-sit-cards .c-badge { grid-row: 1; }
+.s-calm .d2-sit-results { margin-top: var(--az-space-3); border-top: 1px solid var(--az-border); }
+.s-calm .d2-sit-results .d2-sit-card a { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; border-width: 0 0 1px; border-radius: 0; padding-inline: 0; }
+.s-calm .d2-sit-filters { margin-top: var(--az-space-4); }
+.s-calm .d2-sit-filters summary { min-height: var(--az-control); padding-block: var(--az-space-2); cursor: pointer; }
+.s-calm .d2-sit-facets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--az-space-4); }
+.s-calm .d2-sit-programs .p-public-legal-nav [aria-selected="true"] { border-bottom-color: var(--az-action); color: var(--az-action); }
+.s-calm .d2-sit-program-group h3, .s-calm .d2-sit-admission .c-actions { margin-top: var(--az-space-5); }
+@media (width < 900px) {
+  .s-calm .d2-sit-intro, .s-calm .d2-sit-university { grid-template-columns: minmax(0, 1fr); }
+  .s-calm .d2-sit-cards, .s-calm .d2-sit-results .d2-sit-card a { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .s-calm .d2-sit-admission { position: static; grid-row: 1; }
+}
+@media (width < 560px) {
+  .s-calm .d2-sit-cards, .s-calm .d2-sit-results .d2-sit-card a { grid-template-columns: minmax(0, 1fr); }
+  .s-calm .d2-sit-facets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

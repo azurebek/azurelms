@@ -1,0 +1,38 @@
+    {% if rev.status == "draft" %}
+    <details>
+      <summary>Tasdiqlash</summary>
+      <form method="post" class="lc-form">{% csrf_token %}
+        <input type="hidden" name="action" value="approve"><input type="hidden" name="revision_id" value="{{ rev.pk }}">
+        <p class="lc-empty">Tasdiqlangach matn o‘zgarmaydi. Saytga chiqishi uchun keyin nashr qilasiz.</p>
+        <label class="lc-field">Sabab (masalan, kim tekshirdi) <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
+        <label class="lc-confirm"><input type="checkbox" name="confirm" required> Matnni o‘qib chiqdim va tasdiqlayman</label>
+        <button class="lc-save" type="submit">Tasdiqlash</button>
+      </form>
+    </details>
+    {% endif %}
+
+    {% if rev.status == "approved" %}
+    <details>
+      <summary>Nashr qilish</summary>
+      <form method="post" class="lc-form">{% csrf_token %}
+        <input type="hidden" name="action" value="publish"><input type="hidden" name="revision_id" value="{{ rev.pk }}"><input type="hidden" name="document_revision" value="{{ doc.expected_revision }}">
+        <label class="lc-field">Kuchga kirish vaqti (hozir yoki keyinroq) <input class="lc-input" type="datetime-local" name="effective_at" value="{{ now_local }}" required></label>
+        <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
+        <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi huquqiy matnga ta’sirini tushunaman</label>
+        <button class="lc-save" type="submit">Nashr qilish</button>
+      </form>
+    </details>
+    {% endif %}
+
+    {% if rev.status != "archived" %}
+    <details>
+      <summary>{% if doc.effective and doc.effective.pk == rev.pk %}Bekor qilish (oldingi versiyaga qaytish){% else %}Bekor qilish{% endif %}</summary>
+      <form method="post" class="lc-form">{% csrf_token %}
+        <input type="hidden" name="action" value="archive"><input type="hidden" name="revision_id" value="{{ rev.pk }}"><input type="hidden" name="document_revision" value="{{ doc.expected_revision }}">
+        {% if doc.effective and doc.effective.pk == rev.pk %}<p class="lc-empty">Bu versiya saytda amalda. Bekor qilinsa oldingi nashr qilingan versiya qaytadi; u bo‘lmasa sahifa “hali e’lon qilinmagan” bo‘ladi.</p>{% endif %}
+        <label class="lc-field">Sabab <textarea class="lc-input" name="reason" rows="2" maxlength="240" required></textarea></label>
+        <label class="lc-confirm"><input type="checkbox" name="confirm" required> Saytdagi huquqiy matnga ta’sirini tushunaman</label>
+        <button class="lc-save" type="submit">Bekor qilish</button>
+      </form>
+    </details>
+    {% endif %}

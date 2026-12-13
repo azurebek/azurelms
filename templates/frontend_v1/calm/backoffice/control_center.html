@@ -1,0 +1,20 @@
+{% extends "backoffice/workspace/base.html" %}
+{% load static %}
+{% block workspace_section %}Xizmatlar holati{% endblock %}
+{% block workspace_media %}<link rel="stylesheet" href="{% static 'frontend_v1/css/calm-admin-editors.css' %}">{% endblock %}
+{% block workspace_content %}
+<div class="d2-admin-editor" data-calm-page="admin-status">
+  <header class="d2-editor-head"><div><h1>Sozlamalar</h1><p class="d2-admin-note">Platforma holati</p></div><a class="ws-button ws-button-primary" href="{% url 'backoffice_release_readiness' %}">Reliz tayyorligi</a></header>
+  <section class="d2-editor-part" aria-labelledby="status-title"><h2 id="status-title">Xizmatlar qanday ishlayapti?</h2><p class="c-muted">{{ snapshot.environment }} · <time datetime="{{ snapshot.generated_at|date:'c' }}">{{ snapshot.generated_at|date:"d.m.Y H:i:s" }}</time></p>
+    <dl class="d2-admin-facts"><div><dt>Me’yorda</dt><dd class="d2-admin-facts__strong">{{ snapshot.counts.green }}</dd></div><div><dt>E’tibor kerak</dt><dd class="d2-admin-facts__strong">{{ snapshot.counts.amber }}</dd></div><div><dt>Muammo bor</dt><dd class="d2-admin-facts__strong">{{ snapshot.counts.red }}</dd></div></dl>
+  </section>
+  <section class="d2-editor-part" aria-labelledby="service-title"><h2 id="service-title">Har bir xizmat holati</h2>
+    {% for item in snapshot.results %}<details class="d2-editor-part" id="capability-{{ item.definition.slug }}"><summary>{{ item.definition.label }} · {% if item.status == 'green' %}Me’yorda{% elif item.status == 'amber' %}E’tibor kerak{% else %}Muammo bor{% endif %}</summary>
+        {% include "backoffice/service_guidance.html" %}
+        <details><summary>Texnik tafsilotlar</summary><p>{{ item.summary }}</p><p class="c-muted">{{ item.definition.description }}</p><dl class="d2-admin-facts">{% for key, value in item.details %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl><p>{{ item.definition.runbook }}</p></details>
+    </details>{% endfor %}
+  </section>
+  <details class="d2-editor-part"><summary>Amaldagi texnik qiymatlar</summary><dl class="d2-admin-facts">{% for key, value in snapshot.effective_config %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></details>
+  <nav class="d2-editor-rows" aria-label="Sozlama sahifalari"><a href="{% url 'backoffice_runtime_settings' %}"><strong>Muddat va limitlar</strong></a><a href="{% url 'backoffice_feature_flags' %}"><strong>Imkoniyatlar</strong></a><a href="{% url 'backoffice_dead_letter' %}"><strong>Yetkazilmagan xabarlar</strong></a></nav>
+</div>
+{% endblock %}

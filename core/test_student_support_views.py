@@ -44,6 +44,42 @@ class StudentSupportViewsTests(TestCase):
     def url(self, target=None):
         return reverse('backoffice_workspace_student', kwargs={'student_id': (target or self.learner).pk})
 
+    def test_calm_list_follows_the_sketch_structure_without_new_queries_or_foreign_data(self):
+        """DESIGN-02: tablar, filtr, soni va holat belgisi; flag OFF'da eski shablon, so'rov soni bir xil."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        url = reverse('backoffice_workspace_students')
+        with CaptureQueriesContext(connection) as off_queries:
+            off = self.client.get(url)
+        self.assertTemplateNotUsed(off, 'frontend_v1/calm/backoffice/workspace/students.html')
+        self.assertNotContains(off, 'data-calm-page="admin-students"')
+
+        set_flag('platform_calm_v1', enabled=True, reason='DESIGN-02 students list fidelity')
+        with CaptureQueriesContext(connection) as on_queries:
+            page = self.client.get(url)
+        self.assertEqual(len(on_queries), len(off_queries))
+        self.assertTemplateUsed(page, 'frontend_v1/calm/backoffice/workspace/students.html')
+        self.assertContains(page, 'data-calm-page="admin-students"')
+        self.assertContains(page, '<h1>O‘quvchilar</h1>', html=True)
+        self.assertContains(page, 'class="d2-admin-tabs"')
+        self.assertContains(page, '1 ta o‘quvchi')
+        row = page.context['student_rows'][0]
+        self.assertEqual((row['group_label'], row['status_key'], row['status_label']),
+                         ('Kechki guruh', 'active', 'Faol'))
+        self.assertContains(page, 'd2-admin-chip--active')
+        for private in ('Private group', 'Private course', 'secret-target@example.test', '998901234567'):
+            self.assertNotContains(page, private)
+
+        Enrollment.objects.filter(pk=self.enrollment.pk).update(status=Enrollment.STATUS_FROZEN)
+        self.assertEqual(self.client.get(url).context['student_rows'][0]['status_label'], 'Muzlatilgan')
+        self.learner.is_active = False
+        self.learner.save(update_fields=['is_active'])
+        self.assertEqual(self.client.get(url).context['student_rows'][0]['status_key'], 'inactive')
+        empty = self.client.get(url, {'q': 'hech-kim-yoq'})
+        self.assertContains(empty, 'O‘quvchi topilmadi')
+        self.assertContains(empty, 'Tanlovni tozalash')
+
     def test_search_scopes_people_and_course_labels_before_rendering(self):
         url = reverse('backoffice_workspace_students')
         for query in ('Madina', 'madina@example.test', '998901234567'):

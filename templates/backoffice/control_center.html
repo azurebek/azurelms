@@ -43,14 +43,7 @@
           </div>
           <span class="cc-badge is-{{ item.status }}"><span></span>{% if backoffice_unified_enabled %}{% if item.status == 'green' %}Me’yorda{% elif item.status == 'amber' %}E’tibor kerak{% else %}Muammo bor{% endif %}{% else %}{{ item.status|upper }}{% endif %}</span>
         </div>
-        <p class="cc-summary-text">{{ item.guidance.impact }}</p>
-        <p>{{ item.status_guidance }}</p>
-        {% if item.status != 'green' %}
-        <details class="cc-runbook"><summary>Nima qilish mumkin?</summary>
-          <p>{{ item.guidance.next_step }}</p>
-          {% if item.guidance.route %}<a href="{% url item.guidance.route %}">{{ item.guidance.link_label }}</a>{% endif %}
-        </details>
-        {% endif %}
+        {% include "backoffice/service_guidance.html" %}
         <details class="bo-settings-detail"><summary>Texnik tafsilotlar</summary>
         <p>{{ item.summary }}</p>
         {% if backoffice_unified_enabled %}<p class="cc-category">{{ item.definition.category }} · {{ item.definition.criticality }}</p>{% endif %}
