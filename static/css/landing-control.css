@@ -99,3 +99,21 @@ textarea.lc-input{resize:vertical;min-height:64px}
 
 .lc-hero-file { display: block; width: min(100%, 680px); max-height: 420px; object-fit: contain; }
 [data-media-publish][hidden] { display: none; }
+.lc-media { display: grid; gap: 1rem; }
+.lc-media .lc-panel { min-width: 0; }
+.lc-media h1 { margin-top: .5rem; }
+.lc-media .bo-form { display: grid; gap: 1rem; }
+.lc-media .lc-save { margin: 0; min-height: 44px; height: auto; }
+.lc-media-tabs { display: flex; gap: .25rem; padding: .25rem; background: var(--az-soft, var(--paper)); border-radius: .75rem; margin-block: 1rem; }
+.lc-media-tabs a { flex: 1; padding: .7rem .4rem; border-radius: .55rem; text-align: center; font-weight: 600; color: var(--ink-2); }
+.lc-media-tabs a[aria-current] { background: var(--panel); color: var(--azure); box-shadow: 0 1px 4px #102b501a; }
+.lc-transparency { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem; }
+.lc-transparency label, .lc-transparency output { font-weight: 600; }
+.lc-transparency output { text-align: right; color: var(--azure); font-variant-numeric: tabular-nums; }
+.lc-media .lc-transparency input[type=range] { grid-column: 1 / -1; width: 100%; padding: 0; min-height: 2rem; accent-color: var(--azure); border: 0; background: transparent; cursor: pointer; }
+.lc-transparency span { font-size: .85rem; color: var(--ink-2); }
+.lc-transparency[hidden], .lc-media [data-media-status]:empty { display: none; }
+.lc-media [aria-busy=true] { cursor: progress; }
+.lc-hero-sample { padding: clamp(1.25rem, 5vw, 3rem); border-radius: 1rem; overflow-wrap: anywhere; }
+.lc-hero-sample h2 { font-size: clamp(1.5rem, 3vw, 2.4rem); max-width: 18ch; line-height: 1.08; margin: 0 0 .75rem; }
+.lc-hero-sample p { max-width: 38ch; margin: 0; }

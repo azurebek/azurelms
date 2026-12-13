@@ -1,0 +1,12 @@
+{% if page.hero_background_video or page.hero_background_image %}
+  <div class="hero-backdrop" aria-hidden="true" style="--hero-transparency: {{ page.hero_background_transparency }}%">
+    {% if page.hero_background_video %}
+      <video muted loop playsinline preload="metadata" tabindex="-1"{% if page.hero_background_image %} poster="{{ page.hero_background_image.url }}"{% endif %} src="{{ page.hero_background_video.url }}"></video>
+    {% else %}
+      <img src="{{ page.hero_background_image.url }}" alt="" fetchpriority="high">
+    {% endif %}
+  </div>
+  {% if page.hero_background_video and page.hero_background_transparency < 100 %}
+    <button type="button" class="hero-motion" hidden>Fon videosini ijro etish</button>
+  {% endif %}
+{% endif %}

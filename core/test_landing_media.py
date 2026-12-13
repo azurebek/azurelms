@@ -29,9 +29,9 @@ class HeroMediaTests(TestCase):
         self.enterContext(self.settings(MEDIA_ROOT=media))
         self.media = Path(media)
 
-    def data(self, operation="image", **kwargs):
+    def data(self, operation="image", target="media", **kwargs):
         return {
-            "base": digest(self.owner, media_snapshot(LandingPage.current())),
+            "base": digest(self.owner, media_snapshot(LandingPage.current(), target)),
             "operation": operation,
             "change_reason": "Faylni tekshirdim",
             "confirm_change": "on",
@@ -84,6 +84,59 @@ class HeroMediaTests(TestCase):
         undo = self.data("restore", previous=LandingRevision.objects.latest("pk").pk)
         self.assertRedirects(self.publish(undo, self.preview(undo)), self.url)
         self.assertEqual(LandingPage.current().hero_image.name, image.name)
+
+    def test_background_transparency_and_history_are_independent_of_side_media(self):
+        side = self.data()
+        self.assertRedirects(self.publish(side, self.preview(side, picture()), picture()), self.url)
+        side_image = LandingPage.current().hero_image.name
+        side_revision = LandingRevision.objects.get()
+        self.url += "?target=background"
+        data = self.data(target="background", transparency=40)
+        for invalid in (-1, 101):
+            response = self.client.post(self.url, data | {"action": "preview", "upload": picture(), "transparency": invalid})
+            self.assertEqual(response.status_code, 400)
+        proof = self.preview(data, picture("red"))
+        self.assertEqual(self.publish(data | {"transparency": 75}, proof, picture("red")).status_code, 409)
+        self.assertRedirects(self.publish(data, proof, picture("red")), self.url)
+        page = LandingPage.current()
+        background = page.hero_background_image.name
+        self.assertTrue(background)
+        self.assertEqual(page.hero_background_transparency, 40)
+        self.assertEqual(page.hero_image.name, side_image)
+        self.assertEqual(self.publish(data, proof, picture("red")).status_code, 409)
+        wrong = self.data("restore", target="background", previous=side_revision.pk, transparency=40)
+        self.assertEqual(self.client.post(self.url, wrong | {"action": "preview"}).status_code, 400)
+        for value in (0, 100):
+            adjust = self.data("adjust", target="background", transparency=value)
+            self.assertRedirects(self.publish(adjust, self.preview(adjust)), self.url)
+            self.assertEqual(LandingPage.current().hero_background_transparency, value)
+            self.assertEqual(LandingPage.current().hero_background_image.name, background)
+        remove = self.data("remove", target="background", transparency=100)
+        self.assertRedirects(self.publish(remove, self.preview(remove)), self.url)
+        self.assertFalse(LandingPage.current().hero_background_image)
+        restore = self.data("restore", target="background", previous=LandingRevision.objects.latest("pk").pk,
+                            transparency=25)
+        self.assertRedirects(self.publish(restore, self.preview(restore)), self.url)
+        page = LandingPage.current()
+        self.assertEqual(page.hero_background_transparency, 100)
+        self.assertEqual(page.hero_background_image.name, background)
+        self.assertEqual(page.hero_image.name, side_image)
+
+    def test_background_is_scoped_to_home_hero_in_each_renderer(self):
+        page = LandingPage.load()
+        page.hero_background_video = "landing/background.webm"
+        page.hero_background_transparency = 37
+        page.save()
+        self.client.logout()
+        for v1, editorial, calm in ((False, False, False), (True, False, False), (True, True, False), (True, True, True)):
+            for slug, enabled in (("frontend_v1_public", v1), ("public_editorial_v1", editorial), ("platform_calm_v1", calm)):
+                FeatureFlag.objects.update_or_create(slug=slug, defaults={"enabled": enabled})
+            result = self.client.get("/")
+            self.assertContains(result, page.hero_background_video.url, count=1)
+            self.assertContains(result, "--hero-transparency: 37%")
+            self.assertContains(result, "muted loop playsinline")
+            self.assertContains(result, "hero-background.js")
+            self.assertNotContains(self.client.get(reverse("about")), "hero-backdrop")
 
     def test_rejects_unsafe_mismatched_oversized_and_staff_uploads(self):
         data = self.data(action="preview")

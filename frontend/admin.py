@@ -74,7 +74,7 @@ class LandingPageAdmin(admin.ModelAdmin):
             "Hero foni",
             {
                 "description": "Bu bo'lim bo'sh qolsa bosh sahifada default nozik gradient fon ishlatiladi.",
-                "fields": ("hero_background_image", "hero_background_video"),
+                "fields": ("hero_background_image", "hero_background_video", "hero_background_transparency"),
             },
         ),
         (

@@ -1,0 +1,55 @@
+.hero-stage {
+  position: relative;
+  isolation: isolate;
+  --hero-base: var(--az-canvas, var(--paper, Canvas));
+}
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--hero-base);
+  pointer-events: none;
+}
+.hero-backdrop > :is(img, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: calc(100% - var(--hero-transparency));
+}
+.hero-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--hero-base), color-mix(in srgb, var(--hero-base) 84%, transparent) 38%, transparent 90%);
+}
+.s-calm .d2-landing-body .d2-landing-hero.hero-stage,
+.p-public-hero.hero-stage {
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+  padding-block: clamp(3rem, 7vw, 6rem);
+  border-radius: var(--az-radius-lg);
+}
+.s-calm .d2-landing-body .d2-landing-hero.hero-stage { margin-top: clamp(1rem, 2.5vw, 2rem); }
+.s-calm .d2-landing-body .hero-stage + .d2-landing-section { border-top: 0; }
+.hero-stage .hero-motion {
+  position: absolute;
+  right: 1rem;
+  bottom: .75rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--az-border, var(--line));
+  border-radius: 2rem;
+  background: var(--az-surface, var(--panel));
+  color: var(--az-text, var(--ink));
+  font: inherit;
+  font-size: .875rem;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .hero-backdrop::after {
+    background: linear-gradient(0deg, var(--hero-base), color-mix(in srgb, var(--hero-base) 80%, transparent) 75%, transparent);
+  }
+  .s-calm .d2-landing-body .hero-stage:has(.hero-motion),
+  .hero-stage:has(.hero-motion) { padding-bottom: 4rem; }
+}

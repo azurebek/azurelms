@@ -1,17 +1,27 @@
-{% extends "backoffice/base.html" %}{% load static %}
+{% extends "backoffice/base.html" %}{% load static public_content %}
 {% block bo_title %}Bosh sahifa mediasi{% endblock %}
-{% block page_css %}<link rel="stylesheet" href="{% static 'css/landing-control.css' %}">{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{% static 'css/landing-control.css' %}">
+{% if background %}<link rel="stylesheet" href="{% static 'css/hero-background.css' %}">{% endif %}
+{% endblock %}
 {% block page_js %}<script defer src="{% static 'js/landing-media.js' %}"></script>{% endblock %}
 {% block bo_content %}
-<div class="bo-editor bo-site-editor">
+<div class="bo-editor bo-site-editor lc-media">
 <section class="lc-panel">
   <a href="{% url 'backoffice_landing' %}">Bosh sahifa matni va qadamlari</a>
-  <h1>Birinchi ekran rasmi yoki videosi</h1>
-  <p>Media yangi va Editorial ko‘rinishlarda chiqadi. Rasm 5 MB gacha. MP4 va WebM video {{ max_video_mb }} MB gacha.</p>
+  <h1>Bosh sahifa mediasi</h1>
+  <nav class="lc-media-tabs" aria-label="Media joylashuvi">
+    <a href="{% url 'backoffice_landing_media' %}?target=background"{% if background %} aria-current="page"{% endif %}>Hero foni</a>
+    <a href="{% url 'backoffice_landing_media' %}"{% if not background %} aria-current="page"{% endif %}>Yon media</a>
+  </nav>
+  {% if background %}
+  <p>Fon faqat birinchi bo‘limdagi sarlavha va tugmalar ortida ko‘rinadi.</p>
+  {% else %}
   <h2>Amaldagi media</h2>
   {% with image=page.hero_image video=page.hero_video css_class="lc-hero-file" %}
     {% if image or video %}{% include "frontend_v1/public/hero_media.html" %}{% else %}<p>Rasm yoki video qo‘yilmagan.</p>{% endif %}
   {% endwith %}
+  {% endif %}
 </section>
 <section class="lc-panel">
   <form method="post" enctype="multipart/form-data" class="bo-form" data-landing-media>
@@ -20,22 +30,47 @@
     <input type="hidden" name="preview_key" value="{{ preview.key|default:'' }}">
     {{ form.non_field_errors }}
     {% include "backoffice/editor_field.html" with field=form.operation %}
-    {% include "backoffice/editor_field.html" with field=form.upload %}
-    {% include "backoffice/editor_field.html" with field=form.previous %}
+    <div data-upload-field>
+      {% include "backoffice/editor_field.html" with field=form.upload %}
+      <p class="bo-help">PNG, JPG, WebP yoki GIF 5 MB gacha. MP4 yoki WebM {{ max_video_mb }} MB gacha.</p>
+    </div>
+    <div data-revision-field>{% include "backoffice/editor_field.html" with field=form.previous %}</div>
+    {% if background %}
+    <div class="lc-transparency">
+      <label for="{{ form.transparency.id_for_label }}">{{ form.transparency.label }}</label>
+      <output for="{{ form.transparency.id_for_label }}">{{ form.transparency.value }}%</output>
+      {{ form.transparency }}{{ form.transparency.errors }}
+      <span>0% · To‘liq ko‘rinadi</span><span>100% · Shaffof</span>
+    </div>
+    <section class="hero-stage lc-hero-sample" aria-label="Hero foni namunasi">
+      <div class="hero-backdrop" data-media-preview aria-hidden="true" style="--hero-transparency: {% if preview %}{{ preview.transparency }}{% else %}{{ page.hero_background_transparency }}{% endif %}%">
+        {% if preview %}
+          {% if preview.url %}
+            {% if preview.is_video %}<video muted loop playsinline src="{{ preview.url }}"></video>
+            {% else %}<img src="{{ preview.url }}" alt="">{% endif %}
+          {% endif %}
+        {% elif page.hero_background_video %}<video muted loop playsinline src="{{ page.hero_background_video.url }}"></video>
+        {% elif page.hero_background_image %}<img src="{{ page.hero_background_image.url }}" alt="">
+        {% endif %}
+      </div>
+      <h2>{{ page.hero_title_start }} {{ page.hero_title_highlight }} {{ page.hero_title_end }}</h2>
+      <p>{{ page.hero_subtitle|public_plain|truncatewords:32 }}</p>
+    </section>
+    {% endif %}
     <button class="lc-save" type="submit" name="action" value="preview">Saqlashdan oldin ko‘rish</button>
     <div role="status" data-media-status>
       {% if preview %}
         {% if preview.name %}
         <p>Tekshirilgan fayl {{ preview.name }}. Namuna yuborilgach brauzer fayl tanlovini tozalagan bo‘lsa, saqlash uchun shu faylni yana tanlang.</p>
-        {% elif not preview.url %}<p>Birinchi ekran mediasiz ko‘rinadi.</p>{% endif %}
+        {% elif not preview.url %}<p>{% if background %}Fon olib tashlanadi.{% else %}Yon media olib tashlanadi.{% endif %}</p>{% endif %}
       {% endif %}
     </div>
-    <div data-media-preview>
+    {% if not background %}<div data-media-preview>
       {% if preview.url %}
         {% if preview.is_video %}<video class="lc-hero-file" src="{{ preview.url }}" controls preload="metadata"></video>
         {% else %}<img class="lc-hero-file" src="{{ preview.url }}" alt="Oldingi bosh sahifa rasmi">{% endif %}
       {% endif %}
-    </div>
+    </div>{% endif %}
     {% include "backoffice/editor_field.html" with field=form.change_reason %}
     {% include "backoffice/editor_field.html" with field=form.confirm_change %}
     <button class="lc-save" type="submit" name="action" value="publish" data-media-publish{% if not preview %} hidden{% endif %}>Mediani saqlash</button>
