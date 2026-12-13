@@ -709,6 +709,20 @@ Raw SQL yoki boshqa tashqi yozuvga universal himoya da’vo qilinmaydi.
 
 #### B3.5 — Bosh sahifaning ko‘rinadigan kontentini boshqarish
 
+**2026-12-13.** Matn, tugmalar va qadamlar `/backoffice/landing/`da boshqariladi.
+Nashrdan oldin o‘zgargan qiymatlar va tanlangan ko‘rinish chiqadi. Saqlash
+uchun shu namuna, sabab va tasdiq kerak. Eskirgan tahrir rad etiladi.
+Qadamlar yashirilsa foto, video va boshqa bo‘limlar o‘zgarmaydi. Oxirgi
+ko‘rinadigan qadam yashirilganda amaldagi namunaviy ro‘yxat qaytadi.
+Avvalgi nashr tarixdan alohida tasdiq bilan qaytariladi.
+
+`/backoffice/landing/media/`da rasm yoki video namunasini ko‘rib, saqlash,
+yashirish yoki avvalgi faylni qaytarish mumkin. PNG, JPEG, WebP va GIF 5 MB
+gacha, MP4 va WebM 20 MB gacha qabul qilinadi. Bosh sahifa rasmi yoki
+videosini yangi va Editorial ko‘rinishlar ishlatadi. Avvalgi fayl saqlanadi.
+Namuna yaratishda omborga fayl yozilmaydi. Yangilanish va qaytarish auditda.
+
+
 **Sayt va dizayn → Sayt bosh sahifasi** ichida mavjud matnlar bilan birga
 V1/legacy rendererlar ishlatadigan **hero rasm/video, CTA yorliqlari va
 “Qanday ishlaydi?” qadamlari** boshqariladi. Jarayon qadamini qo‘shish,

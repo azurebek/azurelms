@@ -1,8 +1,8 @@
 # PUBLIC-01 — anonim tashrifni ishonchli va ultra qulay yo‘lga aylantirish
 
 **Holat:** REJA TAYYOR; **PUB1.0 va PUB1.1 bosqichlari (a–g, a–d) hamda PUB1.2a–b, PUB1.2d,
-PUB1.3 bosqichi (a–d), PUB1.4b–c, PUB1.4e, PUB1.5, PUB1.6 va PUB1.7 bosqichlari, PUB1.8a–b kodda (2026-10-16/21, lokal)**; PUB1.2c
-B3.5 writer’i bilan birga ochiq; PUB1.4a owner qarori bilan keyinga qoldirilgan (2026-10-19);
+PUB1.3 bosqichi (a–d), PUB1.4b–c, PUB1.4e, PUB1.5, PUB1.6 va PUB1.7 bosqichlari, PUB1.8a–b kodda (2026-10-16/21, lokal)**; PUB1.2c bo‘yicha
+bosh sahifa muharriri va PUB1.8b2 aloqa/to‘lov sozlamalari 2026-12-13 da tekshirildi. PUB1.4a owner qarori bilan keyinga qoldirilgan (2026-10-19);
 PUB1.4d (production SMTP owner qo‘lida) va keyingi kesimlar boshlanmagan
 **Tadqiqot sanasi:** 2026-10-15
 **Kod tayanchi:** `main`dagi `72e82e0`
@@ -1672,6 +1672,12 @@ inactive/unverified exclusion, no user query/PII, flag ON/OFF.
 query 0; empty state truthful.
 
 #### PUB1.2c — B3.5 writer/readiness integratsiyasi
+
+Bosh sahifaning tasdiqlangan kontentini `home_projection` o‘qiydi.
+Owner namunasi ayni renderer va proyeksiyadan foydalanadi. Namuna ichida
+havolalar va skriptlar faol emas. Matn va media uchun joriy qiymatlar
+alohida tekshiriladi. Audit va nashr nusxalari keyingi tahrir yoki
+qaytarishda ishlatiladi. Aloqa va to‘lov muharriri PUB1.8b2 da.
 
 **Ish:** B3.5 existing `LandingPage/LandingProcessStep` writeri claim readiness,
 safe URL/rich content va render preview bilan ulanadi. About/team/stat/testimonial/
