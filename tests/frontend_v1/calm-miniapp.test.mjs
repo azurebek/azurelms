@@ -12,15 +12,19 @@ const entry = read('templates/frontend_v1/calm/bot/miniapp_entry.html');
 const css = read('static/frontend_v1/css/calm-miniapp.css');
 const code = read('static/frontend_v1/js/calm-miniapp.js');
 const entryCode = read('static/frontend_v1/js/calm-miniapp-entry.js');
-const frameCode = read('static/frontend_v1/js/mini-frame.js');
+const legacy = read('templates/bot/miniapp_base.html');
+const handoff = read('templates/bot/miniapp_handoff.html');
 
-test('Mini App owns one home and opens canonical product pages in tgmini', () => {
-  assert.match(home, /<iframe name="tgmini"/);
-  assert.match(home, /target="tgmini" data-mini-open/);
-  for (const route of ['my_courses', 'messenger:ai', 'exam_center', 'attendance_calendar',
-                        'certificates', 'profile', 'settings', 'subscriptions', 'help_center']) {
-    assert.match(home, new RegExp(`url '${route.replace(':', '\\:')}'`), route);
+test('Mini App uses native tabs and protected external-browser links', () => {
+  assert.doesNotMatch(home, /<iframe|tgmini/);
+  for (const route of ["bot:miniapp_courses", "bot:miniapp_ai", "bot:miniapp_profile"]) {
+    assert.ok(home.includes(`url '${route}'`), route);
   }
+  for (const route of ["exam_center", "attendance_calendar", "certificates", "settings", "subscriptions", "help_center"]) {
+    assert.ok(home.includes(`url '${route}' %}" target="_blank" rel="noopener"`), route);
+  }
+  assert.match(legacy, /url 'notifications' %}" target="_blank" rel="noopener"/);
+  assert.match(handoff, /miniapp_handoff_url }}" target="_blank" rel="noopener"/);
   assert.match(home, /data-mini-tab="home"[\s\S]*data-mini-tab="courses"[\s\S]*data-mini-tab="menu"[\s\S]*data-mini-tab="ai"/);
   assert.doesNotMatch(home, /1 240|4-o['’]rin|19:00|Noyabr oqimi|Aziz Karimov/);
 });
@@ -32,7 +36,9 @@ test('Mini App base is the isolated CALM bundle and keeps Telegram entry states'
   assert.doesNotMatch(base, /css\/miniapp\.css|js\/miniapp\.js/);
   assert.match(entry, /data-miniapp-entry/);
   assert.match(entry, /Kirilmoqda…/);
-  assert.match(entry, /data-mini-retry hidden/);
+  assert.match(entry, /data-nonce="{{ miniapp_nonce }}"/);
+  assert.match(entry, /{% csrf_token %}/);
+  assert.match(entry, /target="_blank" rel="noopener"/);
 });
 
 test('quiet Mini App CSS is scoped, flat, responsive and budgeted', () => {
@@ -50,25 +56,36 @@ test('quiet Mini App CSS is scoped, flat, responsive and budgeted', () => {
   assert.ok(gzipSync(code, {level: 9}).length <= 1500, gzipSync(code, {level: 9}).length);
 });
 
-test('Telegram back and theme APIs control presentation without duplicating domain writes', () => {
-  assert.match(code, /BackButton\.onClick\(goBack\)/);
-  assert.match(code, /telegram\?\.close/);
-  assert.match(code, /window\.name|tgmini|data-mini-open/);
+test('Telegram theme and close controls require no domain writes', () => {
+  assert.match(code, /telegram.close/);
   assert.match(code, /themeChanged/);
   assert.doesNotMatch(code, /\bfetch\s*\(|localStorage|sessionStorage|XMLHttpRequest/);
-  assert.match(entryCode, /method:\s*"POST"/);
-  assert.match(entryCode, /init_data:\s*initData/);
   assert.doesNotMatch(entryCode, /localStorage|sessionStorage/);
 });
 
-test('canonical child bootstrap marks only the named Telegram frame', () => {
-  const makeRoot = () => ({attributes: {}, setAttribute(key, value) { this.attributes[key] = value; }});
-  const framed = makeRoot();
-  const framedBody = makeRoot();
-  runInNewContext(frameCode, {window: {name: 'tgmini'}, document: {documentElement: framed, body: framedBody}});
-  assert.equal(framed.attributes['data-mini'], '');
-  assert.equal(framedBody.attributes['data-mini'], '');
-  const regular = makeRoot();
-  runInNewContext(frameCode, {window: {name: ''}, document: {documentElement: regular}});
-  assert.equal(regular.attributes['data-mini'], undefined);
+test('The entry script sends the CSRF header and browser-bound nonce', async () => {
+  let posted;
+  let landed;
+  const fields = {
+    '[name=csrfmiddlewaretoken]': {value: 'test-csrf'},
+    '[data-mini-spinner]': {}, '[data-mini-entry-title]': {}, '[data-mini-entry-message]': {},
+  };
+  const root = {dataset: {nonce: 'test-nonce', authUrl: '/bot/miniapp/auth/'},
+    querySelector: selector => fields[selector]};
+  await new Promise(resolve => {
+    runInNewContext(entryCode, {
+      document: {querySelector: () => root},
+      window: {
+        Telegram: {WebApp: {initData: 'fixture'}},
+        location: {replace(path) { landed = path; resolve(); }},
+      },
+      fetch: async (url, options) => {
+        posted = {url, options};
+        return {ok: true, json: async () => ({status: 'success', redirect: '/bot/miniapp/home/'})};
+      },
+    });
+  });
+  assert.equal(landed, '/bot/miniapp/home/');
+  assert.equal(posted.options.headers['X-CSRFToken'], 'test-csrf');
+  assert.deepEqual(JSON.parse(posted.options.body), {init_data: 'fixture', nonce: 'test-nonce'});
 });

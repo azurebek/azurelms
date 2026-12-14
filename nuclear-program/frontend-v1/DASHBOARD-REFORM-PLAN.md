@@ -1338,6 +1338,22 @@ destinationli low-privilege session ochadi.
   privileged deny yumshatilmaydi.
 - **Dependency:** DASH-D9 TTL/skew/rate va privileged-account policy.
 
+#### DASH1.0b–d amaldagi ish tartibi
+
+- Avval `bot.0012` va `core.0014` migratsiyalarini qo‘llang, keyin veb
+  jarayonini yangilang. Avvalgi Mini App sessiyasi bo‘lsa, botdan qayta ochiladi.
+- Operatsion sozlamalarning «Telegram Mini App» paneli yangi kirishlar
+  uchun vaqt va urinish chegaralarini belgilaydi. Sabab, tasdiq va joriy
+  parol so‘raladi. Eski ochiq forma o‘zgarishni bosib ketmaydi.
+- Faqat muddati o‘tgan tasdiqlarni `python manage.py prune_miniapp_launches --batch-size 500`
+  orqali tozalash mumkin. Buyruq o‘chirilgan yozuvlar sonini chiqaradi.
+  Tasdiq kamida 960 soniya saqlanadi. Xom Telegram tasdig‘i bazaga yozilmaydi.
+- Yangi kirishni va foydalanib turgan sessiyalarni to‘xtatish uchun
+  `telegram_miniapp_launch` flagini o‘chiring.
+- Edge’da imzolangan sinov ma’lumoti bilan 390 px da kirish, ichki menyu va
+  brauzerga yo‘naltirish ko‘rildi. Reliz uchun haqiqiy Telegram Android,
+  iOS va Desktop WebView sinovi alohida bajariladi.
+
 #### DASH1.0e — progress, streak, level, time va recommendation truth
 
 **Maqsad:** mavjud rendererlar redesignni kutmasdan yolg‘on yoki noaniq metric

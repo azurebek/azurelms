@@ -199,6 +199,9 @@ def consume(request, token):
     # `login()` sessiya kalitini almashtiradi, ma'lumot esa qoladi: kalit va
     # token shu yerda qoladi, javob yo'qolsa brauzer `status` orqali `used`
     # ni ko'radi va login sahifasi orqali davom etadi.
+    from bot.miniapp_security import clear_for_web_login
+
+    clear_for_web_login(request.session)
     django_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
     request.session.pop(SESSION_INTENT_KEY, None)
     return FlowResult(

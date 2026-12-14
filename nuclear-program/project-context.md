@@ -1215,6 +1215,24 @@ Kataloglar: `backoffice/`, `blog/`, `bot/` (Mini App), `cohorts/`, `components/`
 
 ### Telegram Mini App
 
+DASH1.0b–d. `core.private_response.PrivateResponseMiddleware` login, dashboard,
+xodim paneli va boshqa private yo‘nalishlarda `private, no-store` hamda
+`Vary: Cookie` qo‘llaydi. Dashboard va obuna paneli AI kvotasi hamda singleton
+sozlamalarini yozuvsiz o‘qiydi. Bildirishnomani o‘qilgan deb belgilash POST orqali
+bajariladi. Mini App pre-auth va sessiya muddatini yangilashda sessiya yozuvi bor.
+
+Telegram launch HMAC, vaqt, CSRF va brauzer challenge’i bilan tekshiriladi.
+`bot.MiniAppLaunch` imzo va challenge xeshlarining takroran qabul qilinishini
+cheklaydi. Sessiya bog‘langan faol o‘quvchiga beriladi. Rol, bog‘langan Telegram
+hisobi va vaqt chegarasi har so‘rovda qayta tekshiriladi. Kirish tasdig‘i va
+sessiya chegaralari Operatsion sozlamalarda joriy parol, sabab va tasdiq bilan
+saqlanadi. `telegram_miniapp_launch` flagi yangi va amaldagi sessiyalarni to‘xtatadi.
+
+Faqat Mini App kirishi va uning aniq ichki sahifalari Telegram ramkasiga
+ruxsat beradi. Dars va to‘lov kabi veb amallari brauzerda ochiladi.
+`manage.py prune_miniapp_launches --batch-size 500` muddati o‘tgan tasdiqlarni
+cheklangan hajmda tozalaydi. Batafsil mezonlar DASH1.0b–d rejasida.
+
 | URL | Name |
 |---|---|
 | `/bot/miniapp/` | `bot:miniapp_entry` |
@@ -1376,7 +1394,7 @@ Mini App sahifalari `templates/bot/miniapp_base.html` mobil shellini ulashadi. T
 - HTTPS redirect
 - Secure session/CSRF cookies
 - HSTS
-- Default sahifalarda `X_FRAME_OPTIONS = DENY`; Telegram-authenticated Mini App view'lari ataylab exempt bo'lib, middleware `frame-ancestors`ni qo'shadi
+- Default sahifalarda `X_FRAME_OPTIONS = DENY`; Mini App kirish sahifasi va tasdiqlangan Mini App’ning aniq ichki yo‘nalishlariga middleware `frame-ancestors` istisnosini beradi
 - `django-csp` v4 formatiga ko'chirildi (2026-08-15, A0b/5): siyosat `core/csp_policy.build_csp_policy()` da quriladi va `CONTENT_SECURITY_POLICY` orqali beriladi; header real javobda tekshirilgan
 - `script-src` ga Mini App yuklaydigan `https://telegram.org` qo'shildi; Mini App sessiyasi `frame-ancestors` ni per-response `_csp_replace` bilan kengaytiradi, ya'ni to'liq siyosat saqlanadi
 
@@ -1398,7 +1416,7 @@ Mini App sahifalari `templates/bot/miniapp_base.html` mobil shellini ulashadi. T
 - Per-user allowance upstream supply emas. Alohida `AISupplyEvent` global daily+minute request va daily token hard budgetini pre-reserve qiladi, staff va auxiliary calllarni ham qamraydi; ledger DB xatosida remote call fail-closed.
 - SQLite parallel reservation contention proofi 2026-08-15 da yozildi va kamchilikni ochdi: `select_for_update()` SQLite'da no-op (`has_select_for_update=False`), `BEGIN DEFERRED` esa write-upgrade paytida busy_timeout'ni kutmaydi. Local SQLite endi `transaction_mode=IMMEDIATE`, `timeout=15` va WAL bilan ishlaydi; contention testlari `AZURELMS_TEST_FILE_DB=1` bilan fayl bazasida bajariladi. PostgreSQL `FOR UPDATE` proofi GitHub Actions integration ishida yopildi. Guest limiti providerdan oldingi shartli atomik slot reservation bilan tekshiriladi, muvaffaqiyatsiz javobda slot qaytariladi. SmartForm request fingerprint'i va lesson reindex batch fingerprint'i global supply ledger orqali takror remote callni to'xtatadi. **Ochiq K11 dalili:** alohida OS processlari bilan contention takrori. Ushbu idempotency himoyalari umumiy crash-recovery lease yoki barcha turdagi parallel lesson write kafolati emas.
 - Ichki minute request cap tashqi quota o'rnini bosmaydi. 2026-08-14 AI Studio snapshotida 3.1 Flash Lite `15 RPM / 250K TPM / 500 RPD`, 3.7 Flash `5 RPM / 250K TPM / 20 RPD`; shu sabab 3.7 allowlistga admit qilinmagan. Joriy fallback `gemini-3.5-flash-lite`; `gemini-2.5-flash-lite` retired. Joriy Gemini adapterida vision unavailable.
-- CSP config django-csp v4 formatiga 2026-08-15 da ko'chirildi. Normal sahifa, Mini App entry va authenticated Mini App full response-header testlari bor; Telegram script/frame allowlist to'liq policy'ni saqlagan holda per-session kengayadi. Real Telegram WebView qurilma sign-off'i A5 owner gate'ida qoladi.
+- CSP config django-csp v4 formatiga 2026-08-15 da ko'chirildi. Normal sahifa, Mini App entry va authenticated Mini App full response-header testlari bor; Telegram frame allowlist to‘liq CSP siyosatini saqlagan holda faqat aniq Mini App javoblariga qo‘llanadi. Real Telegram WebView qurilma sign-off'i A5 owner gate'ida qoladi.
 
 ### `.env.local` namunasi (git'ga kirmaydi)
 

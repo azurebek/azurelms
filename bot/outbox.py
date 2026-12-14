@@ -164,7 +164,7 @@ def claim_pending_outbox(limit=BATCH_SIZE, lease_seconds=LEASE_SECONDS):
     )
     return list(
         TelegramOutbox.objects.filter(claim_token=token)
-        .select_related("notification")
+        .select_related("notification__recipient")
         .order_by("id")
     )
 
@@ -173,7 +173,7 @@ def fetch_pending_outbox(limit=BATCH_SIZE):
     """Faqat kuzatish uchun: hech narsa band qilmaydi."""
     return list(
         TelegramOutbox.objects.filter(status=TelegramOutbox.STATUS_PENDING)
-        .select_related("notification")
+        .select_related("notification__recipient")
         .order_by("id")[:limit]
     )
 
@@ -211,6 +211,8 @@ def render_outbox_markup(item):
     from bot.keyboards import miniapp_button
 
     note = item.notification
+    if note.recipient.is_staff or note.recipient.is_superuser:
+        return None
     path = (note.url or "").strip()
     # Tashqi (absolute) havola Mini App ichida ochilmaydi — u boshqa saytga
     # ketadi, `?next=` esa faqat o'z sahifalarimiz uchun.

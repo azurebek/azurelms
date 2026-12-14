@@ -60,6 +60,21 @@ class TelegramLessonSession(models.Model):
         return f"{self.cohort.name} | {self.lesson.title} | {self.attendance_date}"
 
 
+class MiniAppLaunch(models.Model):
+    """An accepted Telegram assertion and its consumed browser challenge."""
+
+    digest = models.CharField(max_length=64, unique=True)
+    challenge_digest = models.CharField(max_length=64, unique=True)
+    session_digest = models.CharField(max_length=64)
+    actor_digest = models.CharField(max_length=64)
+    destination = models.CharField(max_length=1024)
+    consumed_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["actor_digest", "consumed_at"], name="bot_miniapp_launch_rate_idx")]
+
+
 class BotGuest(models.Model):
     """Bog'lanmagan (mehmon) Telegram foydalanuvchi holati — onboarding voronkasi.
 

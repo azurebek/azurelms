@@ -1567,9 +1567,9 @@ class MiniAppAuthTests(TestCase):
         from bot.miniapp import safe_next_path
 
         self.assertEqual(safe_next_path("/courses/4/"), "/courses/4/")
-        self.assertEqual(safe_next_path("//evil.com"), "/users/dashboard/")
-        self.assertEqual(safe_next_path("https://evil.com"), "/users/dashboard/")
-        self.assertEqual(safe_next_path(""), "/users/dashboard/")
+        self.assertEqual(safe_next_path("//evil.com"), "/bot/miniapp/home/")
+        self.assertEqual(safe_next_path("https://evil.com"), "/bot/miniapp/home/")
+        self.assertEqual(safe_next_path(""), "/bot/miniapp/home/")
 
     def test_miniapp_entry_defaults_to_dedicated_home(self):
         regular_response = self.client.get("/users/login/")
@@ -1618,7 +1618,7 @@ class MiniAppAuthTests(TestCase):
         response = self.client.get("/bot/miniapp/home/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotIn("X-Frame-Options", response)
+        self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertContains(response, "Azure AI")
         self.assertContains(response, "Darslarim")
         self.assertContains(response, "Imtihonlar")
@@ -1646,14 +1646,14 @@ class MiniAppAuthTests(TestCase):
                 response = self.client.get(path)
 
                 self.assertEqual(response.status_code, 200)
-                self.assertNotIn("X-Frame-Options", response)
+                self.assertEqual(response["X-Frame-Options"], "DENY")
                 self.assertContains(response, heading)
                 self.assertContains(response, 'class="miniapp-nav"')
                 self.client.logout()
 
     def test_miniapp_auth_logs_user_in(self):
-        import json as jsonlib
         from unittest.mock import patch
+        from bot.test_miniapp_parity import post_miniapp_login
 
         user = User.objects.create_user(
             username="ma-user", email="ma-user@example.com", password="x", telegram_id=9922,
@@ -1661,20 +1661,17 @@ class MiniAppAuthTests(TestCase):
         init_data = self._make_init_data(telegram_id=9922)
 
         with patch("bot.views.settings.TELEGRAM_BOT_TOKEN", self.TEST_TOKEN):
-            response = self.client.post(
-                "/bot/miniapp/auth/",
-                data=jsonlib.dumps({"init_data": init_data, "next": "/courses/"}),
-                content_type="application/json",
-            )
+            response = post_miniapp_login(self.client, init_data, destination="/courses/")
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["status"], "success")
-        self.assertEqual(data["redirect"], "/courses/")
+        self.assertEqual(data["redirect"], "/bot/miniapp/home/?target=%2Fcourses%2F")
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.id)
         self.assertTrue(self.client.session["telegram_miniapp"])
 
-        framed_response = self.client.get("/users/dashboard/")
+        self.assertEqual(self.client.get("/users/dashboard/")["X-Frame-Options"], "DENY")
+        framed_response = self.client.get("/bot/miniapp/home/")
         self.assertNotIn("X-Frame-Options", framed_response)
         self.assertIn(
             "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org",
@@ -1682,24 +1679,16 @@ class MiniAppAuthTests(TestCase):
         )
 
     def test_miniapp_auth_rejects_unlinked_and_invalid(self):
-        import json as jsonlib
         from unittest.mock import patch
+        from bot.test_miniapp_parity import post_miniapp_login
 
         init_data = self._make_init_data(telegram_id=555000)  # hech kimga ulanmagan
         with patch("bot.views.settings.TELEGRAM_BOT_TOKEN", self.TEST_TOKEN):
-            response = self.client.post(
-                "/bot/miniapp/auth/",
-                data=jsonlib.dumps({"init_data": init_data, "next": "/"}),
-                content_type="application/json",
-            )
+            response = post_miniapp_login(self.client, init_data)
         self.assertEqual(response.status_code, 404)
 
         with patch("bot.views.settings.TELEGRAM_BOT_TOKEN", self.TEST_TOKEN):
-            response = self.client.post(
-                "/bot/miniapp/auth/",
-                data=jsonlib.dumps({"init_data": "hash=abc&auth_date=1", "next": "/"}),
-                content_type="application/json",
-            )
+            response = post_miniapp_login(self.client, "hash=abc&auth_date=1")
         self.assertEqual(response.status_code, 403)
         self.assertNotIn("_auth_user_id", self.client.session)
 

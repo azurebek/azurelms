@@ -143,14 +143,17 @@ def backoffice_control(request):
 @user_passes_test(_is_control_center_owner)
 def backoffice_brand(request):
     """Owner-only canonical brand and logo control surface."""
-    brand_settings = SiteSettings.load()
+    brand_settings = SiteSettings.current()
     if request.method == "POST":
         form = BrandSettingsForm(request.POST, request.FILES, instance=brand_settings)
         if form.is_valid():
             changed_fields = form.changed_brand_fields
             if changed_fields:
                 with transaction.atomic():
-                    brand_settings.save(update_fields=changed_fields)
+                    if brand_settings._state.adding:
+                        brand_settings.save(force_insert=True)
+                    else:
+                        brand_settings.save(update_fields=changed_fields)
                     field_labels = [form.fields[name].label for name in changed_fields]
                     reason = form.cleaned_data["change_reason"].strip()
                     record_audit_event(
@@ -273,10 +276,26 @@ def backoffice_runtime_settings(request):
     from library.models import LibrarySettings
     from users.models import ReminderSettings
 
-    delivery = BotRuntimeSettings.load()
-    thresholds = OperationalSettings.load()
-    reminders = ReminderSettings.load()
-    library_settings = LibrarySettings.load()
+    submitted = request.POST.get("form_name") if request.method == "POST" else None
+
+    def runtime_row(model):
+        if submitted and submitted != "miniapp":
+            return model.load()
+        return model.objects.filter(pk=1).first() or model()
+
+    delivery = runtime_row(BotRuntimeSettings)
+    thresholds = runtime_row(OperationalSettings)
+    reminders = runtime_row(ReminderSettings)
+    library_settings = runtime_row(LibrarySettings)
+    from core.miniapp_runtime import miniapp_settings_form
+
+    miniapp_form, status = miniapp_settings_form(request, thresholds, submitted=submitted == "miniapp")
+    if status == 302:
+        if miniapp_form.settings_changed:
+            messages.success(request, "Telegram Mini App sozlamalari saqlandi.")
+        else:
+            messages.info(request, "Qiymatlar o‘zgarmadi.")
+        return redirect("backoffice_runtime_settings")
 
     # Ikki forma bitta sahifada: qaysi biri yuborilgani `form_name` bilan
     # ajratiladi, aks holda bir formani saqlash ikkinchisini validatsiyadan
@@ -355,8 +374,6 @@ def backoffice_runtime_settings(request):
     }
 
     forms_out = {}
-    submitted = request.POST.get("form_name") if request.method == "POST" else None
-
     for name, spec in groups.items():
         if submitted == name:
             form = spec["form_class"](request.POST, instance=spec["instance"])
@@ -400,6 +417,7 @@ def backoffice_runtime_settings(request):
         "maintenance_form": forms_out["maintenance"],
         "auth_throttle_form": forms_out["auth_throttle"],
         "exam_receipts_form": forms_out["exam_receipts"],
+        "miniapp_form": miniapp_form,
         "delivery": delivery,
         "thresholds": thresholds,
         "reminders": reminders,
@@ -411,7 +429,7 @@ def backoffice_runtime_settings(request):
             + list(audit_trail_for(library_settings))
         ),
     }
-    return render(request, "backoffice/runtime_settings.html", context)
+    return render(request, "backoffice/runtime_settings.html", context, status=status)
 
 
 @login_required

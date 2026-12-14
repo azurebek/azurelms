@@ -91,6 +91,32 @@ class OperationalSettings(models.Model):
 
     singleton = models.BooleanField(default=True, unique=True, editable=False)
 
+    miniapp_init_ttl_seconds = models.PositiveIntegerField(
+        default=None, null=True, blank=True, validators=[MinValueValidator(60), MaxValueValidator(900)],
+        verbose_name="Telegram tasdig‘i muddati",
+        help_text="60–900 soniya. Bo‘sh qoldirilsa muhit sozlamasi yoki 300 soniya ishlatiladi.",
+    )
+    miniapp_future_skew_seconds = models.PositiveIntegerField(
+        default=None, null=True, blank=True, validators=[MaxValueValidator(60)],
+        verbose_name="Soat farqi",
+        help_text="0–60 soniya. Bo‘sh qoldirilsa muhit sozlamasi yoki 30 soniya ishlatiladi.",
+    )
+    miniapp_account_rate_per_minute = models.PositiveIntegerField(
+        default=None, null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(10)],
+        verbose_name="Bir hisobdan kirishlar",
+        help_text="Daqiqasiga 1–10 ta. Bo‘sh qoldirilsa muhit sozlamasi yoki 5 ta ishlatiladi.",
+    )
+    miniapp_absolute_seconds = models.PositiveIntegerField(
+        default=None, null=True, blank=True, validators=[MinValueValidator(900), MaxValueValidator(28800)],
+        verbose_name="Sessiyaning eng uzoq muddati",
+        help_text="900–28800 soniya. Bo‘sh qoldirilsa muhit sozlamasi yoki 7200 soniya ishlatiladi.",
+    )
+    miniapp_idle_seconds = models.PositiveIntegerField(
+        default=None, null=True, blank=True, validators=[MinValueValidator(300), MaxValueValidator(3600)],
+        verbose_name="Harakatsiz sessiya muddati",
+        help_text="300–3600 soniya. Bo‘sh qoldirilsa muhit sozlamasi yoki 900 soniya ishlatiladi.",
+    )
+
     exam_receipt_limit = models.PositiveIntegerField(
         default=1000,
         validators=[MinValueValidator(1), MaxValueValidator(10000)],

@@ -303,9 +303,11 @@ class FrontendLoginView(FrontendV1Mixin, LoginView):
         return super().form_invalid(form)
 
     def form_valid(self, form):
+        from bot.miniapp_security import clear_for_web_login
         from users import auth_abuse
 
         auth_abuse.record_login_success(self.request, self.request.POST.get("username", ""))
+        clear_for_web_login(self.request.session)
         return super().form_valid(form)
 
 

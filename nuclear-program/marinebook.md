@@ -16,6 +16,28 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-14 [Codex] — Dashboard va Mini App kirishi
+
+- `3ed429f` shaxsiy javoblarga `private, no-store` va `Vary: Cookie` qo‘llaydi.
+  Dashboard, AI kvotasi va sozlamalar paneli GET/HEAD’da domen yozuvi yaratmaydi.
+  Bildirishnoma o‘qilganini belgilash CSRF bilan himoyalangan POST orqali bajariladi.
+- Mini App’da HMAC, brauzer challenge’i va CSRF tekshiriladi. Atomik tasdiq
+  takroriy sessiyani bloklaydi. Faol bog‘lanish, rol va sessiya muddati har so‘rovda
+  tekshiriladi. Dars, to‘lov va yordam sahifalariga brauzer orqali o‘tiladi.
+- Yangi limitlar Operatsion sozlamalarda parol, sabab va tasdiq bilan saqlanadi.
+  Lokal SQLite nusxasi tekshirildi, so‘ng `bot.0012` va `core.0014` qo‘llandi.
+- `python manage.py test bot core.test_dashboard_privacy core.test_csp core.test_miniapp_runtime core.test_runtime_settings core.test_settings_readability users.test_registration_policy users.test_frontend_v1_settings users.test_frontend_v1_records frontend.test_public_route_registry frontend.test_public_response messenger.test_message_transport messenger.test_protocol --noinput`
+  439 ta sinovdan 435 tasi o‘tdi, 4 tasi o‘tkazib yuborildi.
+  `python manage.py test bot.test_miniapp_parity users.test_telegram_auth_method_split --noinput`
+  35 ta sinovdan 34 tasi o‘tdi, 1 tasi o‘tkazib yuborildi.
+  `node --test --test-reporter=dot tests/frontend_v1/*.test.mjs` 247/247.
+- Edge’da 390 px da imzolangan sinov ma’lumoti bilan kirish va ichki menyular,
+  mavjud sessiya hamda yangi brauzer orqali o‘tish tekshirildi. Haqiqiy Telegram
+  Android, iOS va Desktop WebView reliz sinovi ochiq.
+- `python manage.py test courses.test_exam_attempt_v1 frontend.test_legal_revisions core.test_csp core.test_dashboard_privacy frontend.test_public_response --noinput`
+  97 ta sinovdan 88 tasi o‘tdi, 9 tasi o‘tkazib yuborildi. Imtihonda audio
+  preview uchun CSP istisnosi ishlaydi va veb sahifa ramkaga ochilmaydi.
+
 ## 2026-12-14 [Codex] — Dars tarixi, kursga kirish, blog va SIT
 
 - `52b08c8` Classbook’da dars boshlanganda amaldagi reja va ro‘yxatni saqlaydi.

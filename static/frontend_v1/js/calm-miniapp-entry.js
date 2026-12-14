@@ -7,53 +7,40 @@
   const spinner = root.querySelector("[data-mini-spinner]");
   const title = root.querySelector("[data-mini-entry-title]");
   const message = root.querySelector("[data-mini-entry-message]");
-  const retry = root.querySelector("[data-mini-retry]");
+  const csrf = root.querySelector("[name=csrfmiddlewaretoken]");
 
-  const fail = text => {
+  const showMessage = text => {
     spinner.hidden = true;
     title.hidden = false;
-    retry.hidden = false;
     message.textContent = text;
-    message.setAttribute("role", "alert");
   };
+
+  root.querySelector("[data-mini-close]")?.addEventListener("click", () => telegram?.close?.());
+  if (!root.dataset.nonce) return;
+  if (!telegram?.initData || !csrf?.value) {
+    showMessage("Mini App’ni Telegram botidan oching yoki brauzerda davom eting.");
+    return;
+  }
 
   const start = async () => {
-    const initData = telegram?.initData || "";
-    if (!initData) {
-      const join = root.dataset.loginUrl.includes("?") ? "&" : "?";
-      window.location.replace(`${root.dataset.loginUrl}${join}next=${encodeURIComponent(root.dataset.nextPath)}`);
-      return;
-    }
-    spinner.hidden = false;
-    title.hidden = true;
-    retry.hidden = true;
-    message.textContent = "Kirilmoqda…";
-    message.removeAttribute("role");
     try {
-      telegram.ready();
-      telegram.expand();
+      telegram.ready?.();
+      telegram.expand?.();
       const response = await fetch(root.dataset.authUrl, {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({init_data: initData, next: root.dataset.nextPath}),
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": csrf.value},
+        body: JSON.stringify({init_data: telegram.initData, nonce: root.dataset.nonce}),
       });
       const payload = await response.json();
-      if (!response.ok || payload.status !== "success") {
-        fail(payload.message || "Kirishda xatolik. Botga qaytib /start bosing.");
+      if (response.ok && payload.status === "success") {
+        window.location.replace(payload.redirect);
         return;
       }
-      window.location.replace(payload.redirect);
+      showMessage(payload.message || "Kirishda xatolik. Botdan Mini App’ni qayta oching.");
     } catch {
-      fail("Ulanishda xatolik — qayta urinib ko‘ring.");
+      showMessage("Kirishda uzilish bo‘ldi. Botdan Mini App’ni qayta oching.");
     }
   };
-
-  root.querySelector("[data-mini-close]")?.addEventListener("click", () => {
-    try {
-      if (telegram?.close) telegram.close();
-      else if (window.history.length > 1) window.history.back();
-    } catch { /* Telegram'dan tashqarida tugma xavfsiz no-op. */ }
-  });
-  retry.addEventListener("click", start);
   start();
 })();

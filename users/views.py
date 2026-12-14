@@ -309,7 +309,7 @@ class SettingsBillingView(SettingsSectionMixin, SettingsV1Mixin, TemplateView):
         from aicontrol.service import build_usage_panel
 
         context = super().get_context_data(**kwargs)
-        context['ai_usage'] = build_usage_panel(self.request.user)
+        context['ai_usage'] = build_usage_panel(self.request.user, read_only=True)
         return context
 
 
@@ -822,7 +822,7 @@ class DashboardView(LoginRequiredMixin, FrontendV1Mixin, TemplateView):
         context['average_progress'] = passed_lessons_count
         context['total_hours'] = passed_lessons_count * 2
         from aicontrol.service import build_usage_panel
-        context['ai_usage'] = build_usage_panel(user)
+        context['ai_usage'] = build_usage_panel(user, read_only=True)
         context['study_hours'] = context['total_hours']
         context['xp_points'] = user.total_xp if hasattr(user, 'total_xp') else 0
         from users.streak import streak_snapshot
@@ -1065,12 +1065,13 @@ class NotificationCenterView(LoginRequiredMixin, RecordsV1Mixin, TemplateView):
 class NotificationOpenView(LoginRequiredMixin, View):
     def get(self, request, notification_id):
         notification = get_object_or_404(Notification, id=notification_id, recipient=request.user)
-        notification.mark_read()
         return redirect(notification_target(request, notification.url) or "notifications")
 
     def post(self, request, notification_id):
         notification = get_object_or_404(Notification, id=notification_id, recipient=request.user)
         notification.mark_read()
+        if request.POST.get("open_target") == "1":
+            return redirect(notification_target(request, notification.url) or "notifications")
         return redirect(notification_return(request, notification.pk))
 
 

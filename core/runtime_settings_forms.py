@@ -98,6 +98,40 @@ class _AuditedSettingsForm(forms.ModelForm):
         return before, after
 
 
+class MiniAppSettingsForm(_AuditedSettingsForm):
+    expected_version = forms.CharField(widget=forms.HiddenInput, max_length=64)
+    owner_password = forms.CharField(
+        label="Joriy parolingiz", strip=False, widget=forms.PasswordInput(attrs={"class": "brand-input", "autocomplete": "current-password"}),
+    )
+
+    class Meta:
+        model = OperationalSettings
+        fields = (
+            "miniapp_init_ttl_seconds", "miniapp_future_skew_seconds", "miniapp_account_rate_per_minute",
+            "miniapp_absolute_seconds", "miniapp_idle_seconds",
+        )
+
+    UNITS = {
+        "miniapp_init_ttl_seconds": "soniya",
+        "miniapp_future_skew_seconds": "soniya",
+        "miniapp_account_rate_per_minute": "daqiqa ichida",
+        "miniapp_absolute_seconds": "soniya",
+        "miniapp_idle_seconds": "soniya",
+    }
+
+    def clean(self):
+        from types import SimpleNamespace
+
+        from bot.miniapp_security import policy_values
+
+        cleaned = super().clean()
+        if all(field in cleaned for field in self.Meta.fields):
+            values = policy_values(SimpleNamespace(**cleaned), normalize=False)
+            if values["miniapp_idle_seconds"] >= values["miniapp_absolute_seconds"]:
+                self.add_error("miniapp_idle_seconds", "Bu muddat sessiyaning eng uzoq muddatidan kichik bo‘lishi kerak.")
+        return cleaned
+
+
 class BotDeliverySettingsForm(_AuditedSettingsForm):
     """Telegram yetkazish tezligi va qayta urinish siyosati."""
 

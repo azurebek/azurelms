@@ -10,6 +10,8 @@ from aiogram.types import (
 )
 from django.conf import settings
 
+from .miniapp import resolve_destination
+
 
 def is_public_domain():
     """Mini App faqat public HTTPS domenda ochiladi.
@@ -31,7 +33,10 @@ def miniapp_button(text, path):
     """
     if not is_public_domain():
         return None
-    url = f"https://{settings.APP_DOMAIN}/bot/miniapp/?next={quote(path, safe='')}"
+    destination = resolve_destination(path)
+    if not destination:
+        return None
+    url = f"https://{settings.APP_DOMAIN}/bot/miniapp/?next={quote(destination[1], safe='')}"
     return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))
 
 

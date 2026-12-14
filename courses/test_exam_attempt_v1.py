@@ -454,20 +454,29 @@ class ExamAttemptV1Tests(TestCase):
         self.assertFalse(ExamSectionAttemptState.objects.filter(state__plays_used__gt=0).exists())
 
     def test_strict_csp_local_preview_exception_only_on_v1_attempt(self):
+        from bot.test_miniapp_parity import TEST_TOKEN, make_init_data, post_miniapp_login
         from core.csp_policy import build_csp_policy
+
+        self.student.telegram_id = 594992
+        self.student.save(update_fields=["telegram_id"])
         with override_settings(CONTENT_SECURITY_POLICY=build_csp_policy(),
-                               MIDDLEWARE=['csp.middleware.CSPMiddleware', *settings.MIDDLEWARE]):
+                               MIDDLEWARE=['csp.middleware.CSPMiddleware', *settings.MIDDLEWARE],
+                               TELEGRAM_BOT_TOKEN=TEST_TOKEN):
             strict_client = Client()
             strict_client.force_login(self.student)
             response = strict_client.get(self.page)
             self.assertIn("media-src 'self' blob:", response['Content-Security-Policy'])
             self.assertIn("object-src 'none'", response['Content-Security-Policy'])
-            session = strict_client.session
-            session['telegram_miniapp'] = True
-            session.save()
-            mini_policy = strict_client.get(self.page)['Content-Security-Policy']
+            strict_client.logout()
+            login = post_miniapp_login(strict_client, make_init_data(self.student.telegram_id), destination=self.page)
+            self.assertEqual(login.status_code, 200)
+            attempt = strict_client.get(self.page)
+            self.assertEqual(attempt.status_code, 200)
+            self.assertEqual(attempt["X-Frame-Options"], "DENY")
+            mini_policy = attempt['Content-Security-Policy']
             self.assertIn("media-src 'self' blob:", mini_policy)
-            self.assertIn('https://web.telegram.org', mini_policy)
+            self.assertIn("frame-ancestors 'none'", mini_policy)
+            self.assertNotIn('https://web.telegram.org', mini_policy)
             set_flag('frontend_v1_exam_attempt', enabled=False, reason='Rollback')
             legacy = strict_client.get(self.page)['Content-Security-Policy']
             self.assertIn("media-src 'self'", legacy)

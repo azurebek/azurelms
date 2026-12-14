@@ -290,7 +290,7 @@ class SettingsV1Tests(TestCase):
         panel = dict(blocked=False, unlimited=False, session=dict(used=73, limit=211, percent=35, remaining=138, reset_at=None), weekly=dict(used=201, limit=999, percent=20, remaining=798, reset_at=None))
         with patch('aicontrol.service.build_usage_panel', return_value=panel) as service:
             response = self.client.get(reverse('settings_billing'))
-        service.assert_called_once_with(self.user)
+        service.assert_called_once_with(self.user, read_only=True)
         self.assertContains(response, 'value="35"')
         self.assertContains(response, '138 token qoldi')
         self.assertNotContains(response, 'data-settings-form')
