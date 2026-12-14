@@ -1,7 +1,8 @@
 {% extends "frontend_v1/calm/bot/miniapp_base.html" %}{% load static %}
 {% block title %}Kirish{% endblock %}
 {% block body %}
-<div class="d2-mini-entry" data-miniapp-entry data-auth-url="{% url 'bot:miniapp_auth' %}" data-login-url="{% url 'login' %}" data-next-path="{{ next_path }}">
+<div class="d2-mini-entry" data-miniapp-entry data-auth-url="{% url 'bot:miniapp_auth' %}" data-next-path="{{ next_path }}" data-nonce="{{ miniapp_nonce }}">
+  {% csrf_token %}
   <header class="d2-mini-head">
     <button class="d2-mini-head__side" type="button" data-mini-close>Yopish</button>
     <span class="d2-mini-title"><strong>{{ site_settings.brand_name|default:"AzureLMS" }}</strong><small>mini ilova</small></span>
@@ -9,10 +10,10 @@
   </header>
   <main class="d2-mini-entry__main">
     <div class="d2-mini-entry__status" role="status" aria-live="polite">
-      <span class="d2-mini-spinner" data-mini-spinner aria-hidden="true"></span>
-      <h1 data-mini-entry-title hidden>Kirish amalga oshmadi</h1>
-      <p data-mini-entry-message>Kirilmoqda…</p>
-      <button class="d2-mini-button" type="button" data-mini-retry hidden>Qayta urinish</button>
+      <span class="d2-mini-spinner" data-mini-spinner aria-hidden="true"{% if not miniapp_launch_enabled %} hidden{% endif %}></span>
+      <h1 data-mini-entry-title{% if miniapp_launch_enabled %} hidden{% endif %}>Telegram orqali kirish</h1>
+      <p data-mini-entry-message>{% if miniapp_launch_enabled %}Kirilmoqda…{% else %}Mini App orqali kirish vaqtincha yopilgan.{% endif %}</p>
+      <a class="d2-mini-button" href="{{ next_path }}" target="_blank" rel="noopener">Brauzerda ochish</a>
     </div>
   </main>
 </div>

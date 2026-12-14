@@ -355,6 +355,14 @@ FLAG_REGISTRY: tuple[FlagDefinition, ...] = (
         ),
     ),
     FlagDefinition(
+        slug="telegram_miniapp_launch",
+        label="Telegram Mini App orqali kirish",
+        description="Bog‘langan o‘quvchilar Mini App orqali sessiya ochishi mumkin.",
+        default=True,
+        category="Telegram",
+        runbook="O‘chirilsa yangi Mini App kirishlari rad etiladi va amaldagi Mini App sessiyalari yopiladi.",
+    ),
+    FlagDefinition(
         slug="ai_onboarding_context",
         label="AI uchun onboarding konteksti",
         description="Xotira yoqilganida foydalanuvchi bildirgan maqsad va darajani AI izohlarida hisobga olish.",

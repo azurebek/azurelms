@@ -58,7 +58,7 @@ class CspPolicyShapeTests(SimpleTestCase):
     def test_default_policy_does_not_allow_framing_by_telegram(self):
         """Oddiy sahifa iframe'ga tushmasin; Mini App istisnosi per-response."""
         directives = build_csp_policy("example.test")["DIRECTIVES"]
-        self.assertEqual(directives["frame-ancestors"], ["'self'"])
+        self.assertEqual(directives["frame-ancestors"], ["'none'"])
 
     def test_mini_app_script_source_is_allowed(self):
         directives = build_csp_policy("example.test")["DIRECTIVES"]
@@ -89,16 +89,12 @@ class CspResponseHeaderTests(TestCase):
                 self.assertIn(name, directives)
         # Oddiy sahifa Telegram iframe'iga tushmasligi kerak. `script-src` da
         # telegram.org bo'lishi esa to'g'ri — Mini App skriptini yuklaydi.
-        self.assertEqual(directives["frame-ancestors"], ["'self'"])
+        self.assertEqual(directives["frame-ancestors"], ["'none'"])
 
     def test_mini_app_session_keeps_the_full_policy_and_widens_frame_ancestors(self):
         """Eng muhim regressiya: Mini App sahifasi siyosatsiz qolmasligi kerak."""
-        session = self.client.session
-        session["telegram_miniapp"] = True
-        session.save()
-
         with override_settings(MIDDLEWARE=_middleware_with_csp()):
-            response = self.client.get(reverse("home"))
+            response = self.client.get(reverse("bot:miniapp_entry"))
 
         directives = parse_csp(response.headers.get("Content-Security-Policy", ""))
         self.assertIn("script-src", directives, "Mini App sahifasi to'liq siyosatni yo'qotdi")
@@ -121,12 +117,8 @@ class CspResponseHeaderTests(TestCase):
         holda sahifani istalgan sayt iframe'ga oladi.
         """
         chain = [m for m in settings.MIDDLEWARE if m != CSP_MIDDLEWARE]
-        session = self.client.session
-        session["telegram_miniapp"] = True
-        session.save()
-
         with override_settings(MIDDLEWARE=chain):
-            response = self.client.get(reverse("home"))
+            response = self.client.get(reverse("bot:miniapp_entry"))
 
         directives = parse_csp(response.headers.get("Content-Security-Policy", ""))
         self.assertIn("frame-ancestors", directives)

@@ -19,6 +19,35 @@
 
 <div class="brand-layout">
   <div>
+    <details class="bo-settings-detail" id="settings-miniapp"{% if miniapp_form.is_bound %} open{% endif %}>
+      <summary><strong>Telegram Mini App</strong><span>Kirish tasdig‘i va sessiya muddati.</span></summary>
+      <form class="brand-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="form_name" value="miniapp">
+        {{ miniapp_form.expected_version }}
+        {{ miniapp_form.expected_version.errors }}
+        {{ miniapp_form.non_field_errors }}
+        <section class="brand-panel">
+          <div class="brand-fields brand-fields--nums">
+            {% for field, unit in miniapp_form.numeric_fields %}
+              <label class="brand-field">
+                <span>{{ field.label }}</span>
+                <span class="brand-numfield">{{ field }}<span class="brand-unit">{{ unit }}</span></span>
+                <small>{{ field.help_text }}</small>{{ field.errors }}
+              </label>
+            {% endfor %}
+          </div>
+        </section>
+        <section class="brand-panel">
+          <div class="brand-fields">
+            <label class="brand-field">{{ miniapp_form.owner_password.label }}{{ miniapp_form.owner_password }}{{ miniapp_form.owner_password.errors }}</label>
+            <label class="brand-field">{{ miniapp_form.change_reason.label }}{{ miniapp_form.change_reason }}{{ miniapp_form.change_reason.errors }}</label>
+            <label class="brand-field brand-field--check">{{ miniapp_form.confirm_change }}<span>{{ miniapp_form.confirm_change.label }}</span>{{ miniapp_form.confirm_change.errors }}</label>
+          </div>
+        </section>
+        <button class="brand-submit" type="submit">Mini App sozlamalarini saqlash</button>
+      </form>
+    </details>
     {% if backoffice_unified_enabled %}<details class="bo-settings-detail" id="settings-exam_receipts"{% if exam_receipts_form.is_bound or exam_receipts_form.errors %} open{% endif %}><summary><strong>Imtihon so‘rovlari himoyasi</strong><span>Takroriy so‘rovlardan himoya yozuvlari sig‘imi.</span></summary>{% endif %}
 <form class="brand-form" method="post">
       {% csrf_token %}<input type="hidden" name="form_name" value="exam_receipts">

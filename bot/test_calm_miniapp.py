@@ -1,4 +1,3 @@
-import json
 from urllib.parse import parse_qs, urlparse
 from unittest.mock import patch
 
@@ -9,7 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from aicontrol.models import FeatureFlag
-from bot.test_miniapp_parity import TEST_TOKEN, make_init_data
+from bot.test_miniapp_parity import TEST_TOKEN, make_init_data, post_miniapp_login
 from frontend.a11y_probe import missing_fragment_targets, probe
 
 
@@ -49,54 +48,54 @@ class CalmMiniAppTests(TestCase):
             with self.subTest(name=name):
                 self.assertTemplateUsed(self.client.get(reverse(name)), template)
 
-    def test_flag_on_uses_one_quiet_shell_and_canonical_frame_targets(self):
+    def test_flag_on_uses_native_tabs_and_external_handoffs(self):
         self.set_calm(True)
         home = self.client.get(reverse("bot:miniapp_home"))
 
         self.assertTemplateUsed(home, "frontend_v1/calm/bot/miniapp_home.html")
         self.assertContains(home, "frontend_v1/css/calm-miniapp.css")
         self.assertNotContains(home, "/static/css/miniapp.css")
-        self.assertContains(home, 'name="tgmini"')
-        self.assertContains(home, f'href="{reverse("my_courses")}"')
-        self.assertContains(home, f'href="{reverse("messenger:ai")}"')
+        self.assertNotContains(home, '<iframe')
+        self.assertContains(home, f'href="{reverse("bot:miniapp_courses")}"')
+        self.assertContains(home, f'href="{reverse("bot:miniapp_ai")}"')
         self.assertContains(home, ">Menyu</span>")
         self.assertContains(home, "85")
         html = home.content.decode()
         self.assertEqual([(item.rule, item.detail) for item in probe(html)], [])
         self.assertEqual(missing_fragment_targets(html), [])
 
-        for name, expected_url in (
-            ("bot:miniapp_courses", reverse("my_courses")),
-            ("bot:miniapp_ai", reverse("messenger:ai")),
-            ("bot:miniapp_profile", reverse("profile")),
+        for name, text in (
+            ("bot:miniapp_courses", "Darslarim"),
+            ("bot:miniapp_ai", "Suhbatni brauzerda ochish"),
+            ("bot:miniapp_profile", "To‘lovlar"),
         ):
             with self.subTest(name=name):
                 response = self.client.get(reverse(name))
                 self.assertTemplateUsed(
                     response, "frontend_v1/calm/bot/miniapp_home.html"
                 )
-                self.assertEqual(response.context["miniapp_initial_url"], expected_url)
-                self.assertContains(response, f'src="{expected_url}"')
+                self.assertNotContains(response, "<iframe")
+                self.assertContains(response, text)
 
-    def test_calm_home_accepts_only_an_internal_non_recursive_frame_target(self):
+    def test_calm_home_presents_only_an_allowlisted_web_handoff(self):
         self.set_calm(True)
         internal = self.client.get(
             reverse("bot:miniapp_home"), {"target": reverse("exam_center")}
         )
-        self.assertEqual(internal.context["miniapp_initial_url"], reverse("exam_center"))
+        self.assertEqual(internal.context["miniapp_handoff_url"], reverse("exam_center"))
 
         recursive = self.client.get(
             reverse("bot:miniapp_home"), {"target": reverse("bot:miniapp_ai")}
         )
-        self.assertEqual(recursive.context["miniapp_initial_url"], "")
+        self.assertEqual(recursive.context["miniapp_handoff_url"], "")
 
         external = self.client.get(
             reverse("bot:miniapp_home"), {"target": "https://example.com/"}
         )
         self.assertNotContains(external, "example.com")
-        self.assertEqual(external.context["miniapp_initial_url"], "/users/dashboard/")
+        self.assertEqual(external.context["miniapp_handoff_url"], "")
 
-    def test_local_calm_preview_gets_the_same_frame_session_as_telegram_auth(self):
+    def test_local_calm_preview_uses_an_ordinary_web_session(self):
         self.set_calm(True)
         with patch("bot.views.settings.IS_LOCAL", True):
             response = self.client.get(reverse("bot:miniapp_entry"), {"preview": "1"})
@@ -104,21 +103,14 @@ class CalmMiniAppTests(TestCase):
         self.assertRedirects(
             response, reverse("bot:miniapp_home"), fetch_redirect_response=False
         )
-        self.assertTrue(self.client.session["telegram_miniapp"])
+        self.assertNotIn("telegram_miniapp", self.client.session)
 
     @override_settings(TELEGRAM_BOT_TOKEN=TEST_TOKEN)
-    def test_calm_auth_wraps_a_deep_link_in_the_named_frame_shell(self):
+    def test_calm_auth_lands_on_the_handoff_confirmation(self):
         self.set_calm(True)
         self.client.logout()
-        response = self.client.post(
-            reverse("bot:miniapp_auth"),
-            data=json.dumps(
-                {
-                    "init_data": make_init_data(self.user.telegram_id),
-                    "next": reverse("exam_center"),
-                }
-            ),
-            content_type="application/json",
+        response = post_miniapp_login(
+            self.client, make_init_data(self.user.telegram_id), destination=reverse("exam_center"),
         )
 
         self.assertEqual(response.status_code, 200)
@@ -138,18 +130,12 @@ class CalmMiniAppTests(TestCase):
 
         self.assertLessEqual(len(calm_queries), len(legacy_queries))
 
-    def test_canonical_calm_page_gets_the_mini_frame_bootstrap_only_in_session(self):
+    @override_settings(TELEGRAM_BOT_TOKEN=TEST_TOKEN)
+    def test_canonical_calm_page_stays_unframed_with_a_miniapp_session(self):
         for slug in ("platform_calm_v1", "frontend_v1_learning"):
             FeatureFlag.objects.update_or_create(slug=slug, defaults={"enabled": True})
-        session = self.client.session
-        session["telegram_miniapp"] = True
-        session.save()
-
-        framed = self.client.get(reverse("dashboard"))
-        self.assertContains(framed, "frontend_v1/js/mini-frame.js")
-
-        session = self.client.session
-        session.pop("telegram_miniapp")
-        session.save()
-        regular = self.client.get(reverse("dashboard"))
-        self.assertNotContains(regular, "frontend_v1/js/mini-frame.js")
+        self.client.logout()
+        self.assertEqual(post_miniapp_login(self.client, make_init_data(self.user.telegram_id)).status_code, 200)
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response["X-Frame-Options"], "DENY")
+        self.assertNotContains(response, "frontend_v1/js/mini-frame.js")

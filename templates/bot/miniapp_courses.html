@@ -10,7 +10,7 @@
 
   <section class="miniapp-course-summary">
     <div><span class="summary-orbit">{{ active_enrollments|length }}</span><span><strong>Faol kurslar</strong><small>Hozir davom etmoqda</small></span></div>
-    <a href="{% url 'courses' %}">Yangi kurs <svg class="miniapp-icon"><use href="#icon-plus"></use></svg></a>
+    <a href="{% url 'courses' %}" target="_blank" rel="noopener">Yangi kurs <svg class="miniapp-icon"><use href="#icon-plus"></use></svg></a>
   </section>
 
   {% if active_enrollments %}
@@ -26,7 +26,7 @@
         </div>
         <div class="miniapp-meter"><span style="width:{{ enrollment.dashboard_progress }}%"></span></div>
         <div class="course-meta"><span><svg class="miniapp-icon"><use href="#icon-check"></use></svg>{{ enrollment.dashboard_completed_lessons }} dars</span><span><svg class="miniapp-icon"><use href="#icon-target"></use></svg>{{ enrollment.dashboard_total_lessons }} jami</span></div>
-        <a href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}">Davom ettirish <svg class="miniapp-icon"><use href="#icon-arrow"></use></svg></a>
+        <a href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}" target="_blank" rel="noopener">Davom ettirish <svg class="miniapp-icon"><use href="#icon-arrow"></use></svg></a>
       </article>
       {% endfor %}
     </div>
@@ -38,7 +38,7 @@
     <div class="miniapp-section-head"><div><p class="miniapp-overline">Arxiv</p><h2>Barcha kurslar</h2></div><span>{{ enrollments|length }} ta</span></div>
     <div class="miniapp-list">
       {% for enrollment in enrollments %}
-      <a class="miniapp-list-item" href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}">
+      <a class="miniapp-list-item" href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}" target="_blank" rel="noopener">
         <span class="course-monogram muted">{{ enrollment.cohort.course.title|slice:":2"|upper }}</span>
         <span class="list-copy"><strong>{{ enrollment.cohort.course.title }}</strong><small>{{ enrollment.dashboard_status_label }} · {{ enrollment.dashboard_completed_lessons }}/{{ enrollment.dashboard_total_lessons }} dars</small></span>
         <svg class="miniapp-icon list-chevron"><use href="#icon-chevron"></use></svg>
@@ -47,6 +47,6 @@
     </div>
   </section>
   {% else %}
-  <section class="miniapp-empty-state"><span><svg class="miniapp-icon"><use href="#icon-book"></use></svg></span><h2>Kurslar hali yo‘q</h2><p>Turk tilini o‘rganishni boshlash uchun katalogdan kurs tanlang.</p><a href="{% url 'courses' %}">Katalogni ochish</a></section>
+  <section class="miniapp-empty-state"><span><svg class="miniapp-icon"><use href="#icon-book"></use></svg></span><h2>Kurslar hali yo‘q</h2><p>Turk tilini o‘rganishni boshlash uchun katalogdan kurs tanlang.</p><a href="{% url 'courses' %}" target="_blank" rel="noopener">Katalogni ochish</a></section>
   {% endif %}
 {% endblock %}

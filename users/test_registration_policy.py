@@ -19,7 +19,7 @@ from django.urls import reverse
 
 from aicontrol.models import FeatureFlag
 from bot.services import handle_telegram_auth_token, register_guest_via_phone
-from bot.test_miniapp_parity import TEST_TOKEN, make_init_data
+from bot.test_miniapp_parity import TEST_TOKEN, make_init_data, post_miniapp_login
 from core.secret_scan import tracked_files
 from users.models import Notification, TelegramAuthSession
 from users.registration_policy import (
@@ -294,11 +294,7 @@ class ProfileLinkTokenTests(TestCase):
 @override_settings(TELEGRAM_BOT_TOKEN=TEST_TOKEN)
 class MiniAppParityTests(TestCase):
     def auth(self, telegram_id):
-        return self.client.post(
-            reverse("bot:miniapp_auth"),
-            data=json.dumps({"init_data": make_init_data(telegram_id), "next": "/"}),
-            content_type="application/json",
-        )
+        return post_miniapp_login(self.client, make_init_data(telegram_id))
 
     def test_unknown_identity_never_gets_an_account(self):
         for enabled in (True, False):

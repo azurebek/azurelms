@@ -1,0 +1,14 @@
+<section class="d2-mini-view d2-mini-home">
+  <h1>Darslarim</h1>
+  {% for enrollment in enrollments %}
+    <article class="d2-mini-next">
+      <h2>{{ enrollment.cohort.course.title }}</h2>
+      <p>{{ enrollment.cohort.name }} · {{ enrollment.dashboard_status_label }}</p>
+      <p>{{ enrollment.dashboard_completed_lessons }} / {{ enrollment.dashboard_total_lessons }} dars yakunlangan</p>
+      {% if enrollment.dashboard_effective_status == 'active' %}
+        <a class="d2-mini-button" href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}" target="_blank" rel="noopener">Darsni brauzerda ochish</a>
+      {% endif %}
+    </article>
+  {% empty %}<p>Hali kursga yozilmagansiz.</p>{% endfor %}
+  <a class="d2-mini-button d2-mini-button--secondary" href="{% url 'courses' %}" target="_blank" rel="noopener">Kurslar katalogi</a>
+</section>

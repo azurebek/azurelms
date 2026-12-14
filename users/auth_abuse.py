@@ -57,6 +57,7 @@ SCOPE_REGISTER_ATTEMPT_IP = "register_attempt_ip"
 SCOPE_RESET_ACCOUNT = "reset_account"
 SCOPE_RESET_IP = "reset_ip"
 SCOPE_TELEGRAM_INIT_IP = "telegram_init_ip"
+SCOPE_MINIAPP_IP = "miniapp_ip"
 SCOPE_PASSWORD_CHANGE_ACCOUNT = "password_change_account"
 SCOPE_CERTIFICATE_VERIFY_IP = "certificate_verify_ip"
 
@@ -69,6 +70,7 @@ SCOPE_SETTINGS = {
     SCOPE_RESET_ACCOUNT: ("auth_reset_account_limit", "auth_reset_window_minutes"),
     SCOPE_RESET_IP: ("auth_reset_ip_limit", "auth_reset_window_minutes"),
     SCOPE_TELEGRAM_INIT_IP: ("auth_telegram_init_ip_limit", "auth_telegram_init_window_minutes"),
+    SCOPE_MINIAPP_IP: ("auth_telegram_init_ip_limit", "auth_telegram_init_window_minutes"),
     # Joriy parolni taxmin qilish — login taxmini bilan bir xil xavf, bir xil limit.
     SCOPE_PASSWORD_CHANGE_ACCOUNT: ("auth_login_account_limit", "auth_login_window_minutes"),
     SCOPE_CERTIFICATE_VERIFY_IP: ("certificate_verify_ip_limit", "certificate_verify_window_minutes"),
@@ -333,6 +335,10 @@ def consume_password_reset(request, email):
 
 def consume_telegram_init(request):
     return record(SCOPE_TELEGRAM_INIT_IP, client_ip(request))
+
+
+def consume_miniapp_attempt(request):
+    return record(SCOPE_MINIAPP_IP, client_ip(request))
 
 
 def apply_throttle_headers(response, decision):

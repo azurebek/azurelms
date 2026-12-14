@@ -87,3 +87,11 @@ class OutboxMiniAppLinkTests(TestCase):
         item = TelegramOutbox.objects.get(notification=notification)
 
         self.assertIsNone(render_outbox_markup(item))
+
+    @override_settings(APP_DOMAIN="azurelms.example")
+    def test_an_owner_destination_uses_a_normal_browser_link(self):
+        self.student.is_staff = True
+        self.student.save(update_fields=["is_staff"])
+        item = self._queue("/backoffice/sit/inquiries/")
+        self.assertIsNone(render_outbox_markup(item))
+        self.assertIn("https://azurelms.example/backoffice/sit/inquiries/", render_outbox_text(item))

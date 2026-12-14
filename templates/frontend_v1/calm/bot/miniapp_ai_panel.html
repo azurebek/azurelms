@@ -1,0 +1,13 @@
+<section class="d2-mini-view d2-mini-home">
+  <h1>Azure AI</h1>
+  <p>Turk tilida mashq qiling yoki mavzu bo‘yicha savol bering.</p>
+  <a class="d2-mini-button" href="{% url 'messenger:ai' %}" target="_blank" rel="noopener">Suhbatni brauzerda ochish</a>
+  {% if ai_rooms %}
+    <section class="d2-mini-before">
+      <h2>So‘nggi suhbatlar</h2>
+      {% for room in ai_rooms %}
+        <a href="{% url 'messenger:ai_room' room.pk %}" target="_blank" rel="noopener"><span><strong>{{ room.name|default:"Azure AI suhbati" }}</strong><small>{{ room.message_count }} xabar</small></span><span>Ochish</span></a>
+      {% endfor %}
+    </section>
+  {% endif %}
+</section>

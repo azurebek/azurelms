@@ -52,7 +52,7 @@ def build_csp_policy(app_domain=""):
             "frame-src": ["'self'", "https://www.youtube.com", "https://player.vimeo.com"],
             # Default: sahifa hech qayerga embed qilinmaydi. Mini App sessiyasi
             # buni per-response `_csp_replace` bilan kengaytiradi.
-            "frame-ancestors": ["'self'"],
+            "frame-ancestors": ["'none'"],
             "connect-src": ["'self'", websocket_origin],
             "base-uri": ["'self'"],
             "form-action": ["'self'"],

@@ -21,7 +21,7 @@
         {% include "components/brand_logo.html" with mark_only=True mark_class="miniapp-brand-mark" %}
         <span class="miniapp-brand-copy"><strong>{{ site_settings.brand_name|default:"AzureLMS" }}</strong><small>{% block header_label %}Mini App{% endblock %}</small></span>
       </a>
-      <a class="miniapp-icon-button" href="{% url 'notifications' %}" aria-label="Bildirishnomalar">
+      <a class="miniapp-icon-button" href="{% url 'notifications' %}" target="_blank" rel="noopener" aria-label="Bildirishnomalar">
         <svg class="miniapp-icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
         {% if unread_notifications_count %}<b>{{ unread_notifications_count }}</b>{% endif %}
       </a>
@@ -29,6 +29,8 @@
 
     <main class="miniapp-main">
       {% if is_local_preview %}<div class="miniapp-preview"><span></span>Lokal preview</div>{% endif %}
+      {% if miniapp_handoff_url %}{% include "bot/miniapp_handoff.html" %}{% endif %}
+      <p class="miniapp-overline">Brauzerda qayta kirish talab qilinishi mumkin.</p>
       {% block content %}{% endblock %}
     </main>
 

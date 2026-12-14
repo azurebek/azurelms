@@ -121,6 +121,11 @@ DIGITALOCEAN_INFERENCE_BASE_URL = os.getenv(
 DIGITALOCEAN_INFERENCE_MODEL = os.getenv("DIGITALOCEAN_INFERENCE_MODEL", "router:general")
 AI_CHAT_PROVIDER = os.getenv("AI_CHAT_PROVIDER", "gemini").strip().lower()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
+MINIAPP_INIT_TTL_SECONDS = os.getenv("MINIAPP_INIT_TTL_SECONDS")
+MINIAPP_FUTURE_SKEW_SECONDS = os.getenv("MINIAPP_FUTURE_SKEW_SECONDS")
+MINIAPP_ACCOUNT_RATE_PER_MINUTE = os.getenv("MINIAPP_ACCOUNT_RATE_PER_MINUTE")
+MINIAPP_ABSOLUTE_SECONDS = os.getenv("MINIAPP_ABSOLUTE_SECONDS")
+MINIAPP_IDLE_SECONDS = os.getenv("MINIAPP_IDLE_SECONDS")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "AzureLMS_bot")
 # Bo'sh default ataylab: known-default secret bilan webhook ochiq qolmasin.
 # Secret berilmasa webhook fail-closed bo'ladi (bot/views.py'da tekshiriladi).
@@ -263,6 +268,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "core.private_response.PrivateResponseMiddleware",
     "django.middleware.common.CommonMiddleware",
     # Public route method/cache siyosati (PUB1.1d) — CSRF'dan oldin: GET-only
     # sahifaga POST 405 oladi, 403 emas.

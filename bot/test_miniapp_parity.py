@@ -37,14 +37,27 @@ User = get_user_model()
 TEST_TOKEN = "123456:TEST-TOKEN-FOR-MINIAPP"
 
 
-def make_init_data(telegram_id):
+def make_init_data(telegram_id, *, query_id="AAtest", auth_date=None):
     pairs = {
-        "auth_date": str(int(timelib.time())),
-        "query_id": "AAtest",
+        "auth_date": str(int(timelib.time() if auth_date is None else auth_date)),
+        "query_id": query_id,
         "user": jsonlib.dumps({"id": telegram_id, "first_name": "Test"}),
     }
     digest = compute_init_data_hash(pairs, TEST_TOKEN)
     return urlencode({**pairs, "hash": digest})
+
+
+def prepare_miniapp_post(client, init_data, *, destination=""):
+    page = client.get(reverse("bot:miniapp_entry"), {"next": destination})
+    return {
+        "data": jsonlib.dumps({"init_data": init_data, "nonce": page.context["miniapp_nonce"]}),
+        "content_type": "application/json",
+        "HTTP_X_CSRFTOKEN": client.cookies["csrftoken"].value,
+    }
+
+
+def post_miniapp_login(client, init_data, *, destination=""):
+    return client.post(reverse("bot:miniapp_auth"), **prepare_miniapp_post(client, init_data, destination=destination))
 
 
 @override_settings(TELEGRAM_BOT_TOKEN=TEST_TOKEN)
@@ -88,13 +101,9 @@ class MiniAppDeepActionParityTests(TestCase):
     # ---------------------------------------------------------------- sessiya
 
     def _login_through_miniapp(self):
-        response = self.client.post(
-            reverse("bot:miniapp_auth"),
-            data=jsonlib.dumps({
-                "init_data": make_init_data(self.student.telegram_id),
-                "next": f"/courses/{self.course.id}/study/",
-            }),
-            content_type="application/json",
+        response = post_miniapp_login(
+            self.client, make_init_data(self.student.telegram_id),
+            destination=f"/courses/{self.course.id}/study/",
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertTrue(self.client.session.get("telegram_miniapp"))
@@ -115,17 +124,15 @@ class MiniAppDeepActionParityTests(TestCase):
     def test_the_miniapp_session_lands_on_the_requested_page(self):
         payload = self._login_through_miniapp()
 
-        self.assertEqual(payload["redirect"], f"/courses/{self.course.id}/study/")
+        self.assertEqual(payload["redirect"], reverse("bot:miniapp_home") + "?" + urlencode({
+            "target": f"/courses/{self.course.id}/study/",
+        }))
 
     def test_a_deactivated_account_gets_no_miniapp_session(self):
         self.student.is_active = False
         self.student.save(update_fields=["is_active"])
 
-        response = self.client.post(
-            reverse("bot:miniapp_auth"),
-            data=jsonlib.dumps({"init_data": make_init_data(self.student.telegram_id)}),
-            content_type="application/json",
-        )
+        response = post_miniapp_login(self.client, make_init_data(self.student.telegram_id))
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(self.client.session.get("telegram_miniapp"))
@@ -205,10 +212,9 @@ class MiniAppDeepActionParityTests(TestCase):
         self.assertEqual(miniapp_statuses, web_statuses)
 
     def test_the_miniapp_flag_does_not_survive_a_normal_login(self):
-        """Bayroq sessiyaga bog'langan — u boshqa sessiyaga ko'chmasligi kerak."""
         self._login_through_miniapp()
-        self.client.logout()
-
-        self.client.force_login(self.student)
-
+        self.assertEqual(self.client.post(reverse("logout")).status_code, 302)
+        response = self.client.post(reverse("login"), {"username": self.student.username, "password": "parol12345"})
+        self.assertEqual(response.status_code, 302)
         self.assertFalse(self.client.session.get("telegram_miniapp"))
+        self.assertFalse(self.client.session.get_expire_at_browser_close())

@@ -28,7 +28,11 @@
       <div style="flex:1;min-width:0;">
         <div style="font-size:14px;color:var(--ink);line-height:1.45;">{% if n.title %}<strong style="font-weight:600;">{{ n.title }}</strong> {% endif %}{{ n.message }}</div>
         <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-4);margin-top:3px;">{{ n.created_at|date:"d.m.Y H:i" }}</div>
-        {% if n.url %}<a href="{% url 'notification_open' n.id %}" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--azure);margin-top:9px;">Ko'rish <i class="bi bi-arrow-right" style="font-size:11px;"></i></a>{% endif %}
+        <form method="post" action="{% url 'notification_open' n.id %}">
+          {% csrf_token %}
+          {% if n.url %}<input type="hidden" name="open_target" value="1">{% endif %}
+          <button type="submit">{% if n.url %}Ko‘rish{% else %}O‘qilgan deb belgilash{% endif %}</button>
+        </form>
       </div>
       <span style="width:8px;height:8px;border-radius:50%;background:var(--azure);flex:0 0 auto;margin-top:6px;"></span>
     </div>
