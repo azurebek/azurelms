@@ -13,7 +13,7 @@ def protect_private_response(response):
     response["Cache-Control"] = "private, no-store, max-age=0"
     response["Pragma"] = "no-cache"
     response["Referrer-Policy"] = "same-origin"
-    response["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+    response.headers.setdefault("X-Robots-Tag", "noindex, nofollow, noarchive")
     patch_vary_headers(response, ["Cookie"])
     response.headers.pop("ETag", None)
     response.headers.pop("Last-Modified", None)

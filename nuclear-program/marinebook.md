@@ -34,6 +34,9 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 - Edge’da 390 px da imzolangan sinov ma’lumoti bilan kirish va ichki menyular,
   mavjud sessiya hamda yangi brauzer orqali o‘tish tekshirildi. Haqiqiy Telegram
   Android, iOS va Desktop WebView reliz sinovi ochiq.
+- `python manage.py test courses.test_exam_attempt_v1 frontend.test_legal_revisions core.test_csp core.test_dashboard_privacy frontend.test_public_response --noinput`
+  97 ta sinovdan 88 tasi o‘tdi, 9 tasi o‘tkazib yuborildi. Imtihonda audio
+  preview uchun CSP istisnosi ishlaydi va veb sahifa ramkaga ochilmaydi.
 
 ## 2026-12-14 [Codex] — Dars tarixi, kursga kirish, blog va SIT
 
