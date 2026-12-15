@@ -12,6 +12,11 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 
 ## Hozir qayerdamiz?
 
+**2026-12-15 — Imtihon va sertifikat davomat talabi.** Musbat talab qo‘yilganida
+davomat yozuvi bo‘lmasa, yangi urinish ochilmaydi yoki sertifikat berilmaydi.
+Birinchi yozuv kiritilgach, tegishli amal davomatni qayta tekshiradi.
+[Hisoblash qoidasi](project-context.md#courses).
+
 **2026-12-13 — Bosh sahifa foni.** Sayt va dizayn → Sayt bosh sahifasi → Hero foni va media.
 Owner `/backoffice/landing/media/?target=background` sahifasida rasm yoki video yuklaydi,
 shaffoflikni 0–100% oralig‘ida sozlaydi va namunani ko‘rib saqlaydi. Fon va yon media tarixi alohida.
