@@ -16,6 +16,17 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-15 [Codex] — Imtihon va sertifikat uchun davomat
+
+- `19c5e25` davomat yozuvi yo‘qligini alohida holat sifatida qaytaradi.
+  Musbat minimum yozuv va yetarli foiz talab qiladi. 0% minimumda davomat
+  shart emas. Oldingi guruhning shu kursga oid yozuvlari ham hisoblanadi.
+- `python manage.py test courses.test_attendance_eligibility courses.tests.ExamEntryPolicyTests courses.tests.CertificatePolicyTests --noinput`
+  9/9. Eski va CALM imtihon sahifasi, ikkala boshlash so‘rovi, davomatdagi
+  o‘zgarishdan so‘ng qayta baholash va sertifikat yozuvi tekshirildi.
+  `manage.py check --fail-level WARNING` va
+  `manage.py makemigrations --check --dry-run --noinput` muvaffaqiyatli.
+
 ## 2026-12-14 [Codex] — Dashboard va Mini App kirishi
 
 - `3ed429f` shaxsiy javoblarga `private, no-store` va `Vary: Cookie` qo‘llaydi.
