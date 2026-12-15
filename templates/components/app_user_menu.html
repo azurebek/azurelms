@@ -18,7 +18,7 @@ menyuga tushmaydi — ular boshqa toifadagi amallar.
     {% endif %}
     <span class="app-user-id">
       <span class="app-user-name">{{ request.user.get_full_name|default:request.user.username }}</span>
-      <span class="app-user-meta">{% if shell == "teacher" %}Muallif{% elif shell == "backoffice" %}Administrator{% else %}{{ request.user.current_level|default:"A1" }} · {{ request.user.total_xp }} XP{% endif %}</span>
+      <span class="app-user-meta">{% if shell == "teacher" %}Muallif{% elif shell == "backoffice" %}Administrator{% else %}{{ request.user.total_xp }} XP{% endif %}</span>
     </span>
     <i class="bi bi-chevron-expand app-user-caret" aria-hidden="true"></i>
   </button>

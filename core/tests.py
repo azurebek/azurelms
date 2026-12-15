@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -35,15 +37,21 @@ class BackofficeDashboardTests(TestCase):
         grant_capabilities(self.staff_user, "platform_stats_view", "finance_receipt_review", "learner_pii_view")
         self.client.force_login(self.staff_user)
 
-        response = self.client.get(reverse("backoffice_dashboard"))
+        with patch("messenger.rag.get_rag_index_status") as rag_scan:
+            response = self.client.get(reverse("backoffice_dashboard"))
+        rag_scan.assert_not_called()
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "backoffice/dashboard.html")
         self.assertContains(response, "Backoffice")
         self.assertContains(response, "Faol o'quvchi")
         self.assertContains(response, "E'tibor talab qiladi")
-        self.assertContains(response, "AI RAG index")
-        self.assertIn("rag_status", response.context)
+        for label in ("AI RAG index", "Bugungi daromad", "Tugatish darajasi"):
+            self.assertNotContains(response, label)
+        for key in ("rag_status", "weekly_revenue", "sparkline"):
+            self.assertNotIn(key, response.context)
+        self.assertNotIn("today_revenue", response.context["kpis"])
+        self.assertNotIn("completion_rate", response.context["kpis"])
 
     def test_non_staff_user_is_redirected_from_backoffice_dashboard(self):
         self.client.force_login(self.student_user)

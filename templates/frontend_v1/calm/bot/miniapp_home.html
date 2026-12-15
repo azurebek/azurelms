@@ -26,7 +26,7 @@
         <div class="d2-mini-stats" aria-label="O‘qish natijalari">
           <a href="{% url 'leaderboard' %}" target="_blank" rel="noopener"><strong>{{ request.user.total_xp|default:0 }}</strong><span>XP</span></a>
           <a href="{% url 'bot:miniapp_courses' %}"><strong>{{ active_enrollments|length }}</strong><span>faol kurs</span></a>
-          <a href="{% if primary_enrollment %}{% url 'course_study' primary_enrollment.cohort.course_id %}?cohort={{ primary_enrollment.cohort_id }}{% else %}{% url 'bot:miniapp_courses' %}{% endif %}" target="_blank" rel="noopener"><strong>{% if primary_enrollment %}{{ primary_enrollment.dashboard_completed_lessons }} / {{ primary_enrollment.dashboard_total_lessons }}{% else %}0{% endif %}</strong><span>dars</span></a>
+          {% if primary_enrollment.dashboard_total_lessons %}<a href="{% url 'course_study' primary_enrollment.cohort.course_id %}?cohort={{ primary_enrollment.cohort_id }}" target="_blank" rel="noopener"><strong>{{ primary_enrollment.dashboard_completed_lessons }} / {{ primary_enrollment.dashboard_total_lessons }}</strong><span>dars tugatilgan</span></a>{% endif %}
         </div>
       </section>
 
@@ -34,7 +34,7 @@
         {% if primary_enrollment %}
         <p class="d2-mini-kicker">Davom ettirish</p>
         <h2>{{ primary_enrollment.cohort.course.title }}</h2>
-        <p>{{ primary_enrollment.dashboard_completed_lessons }} / {{ primary_enrollment.dashboard_total_lessons }} dars yakunlangan · {{ primary_enrollment.dashboard_progress }}%</p>
+        <p>{% if primary_enrollment.dashboard_total_lessons %}{{ primary_enrollment.dashboard_completed_lessons }} / {{ primary_enrollment.dashboard_total_lessons }} dars yakunlangan · {{ primary_enrollment.dashboard_progress }}%{% else %}Darslar hali yo‘q{% endif %}</p>
         <a class="d2-mini-button" href="{% url 'course_study' primary_enrollment.cohort.course_id %}?cohort={{ primary_enrollment.cohort_id }}" target="_blank" rel="noopener">Darsni ochish</a>
         {% else %}
         <p class="d2-mini-kicker">Boshlash uchun</p>
@@ -70,7 +70,7 @@
     <section id="mini-menu" class="d2-mini-view d2-mini-menu">
       <section class="d2-mini-profile">
         <h1>{{ request.user.get_full_name|default:request.user.username }}</h1>
-        <p>{{ level_label }} · {{ request.user.total_xp|default:0 }} XP</p>
+        <p>O‘zingiz bildirgan daraja · {{ level_label }} · {{ request.user.total_xp|default:0 }} XP</p>
       </section>
       <h2>Menyu</h2>
       <div class="d2-mini-tiles">

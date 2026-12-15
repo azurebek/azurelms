@@ -18,9 +18,32 @@ bosish bilan kunlik faollikni takrorlab bo'lmaydi.
 
 from dataclasses import dataclass
 
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from .models import LessonProgress
+
+
+def with_completed_lesson_count(enrollments):
+    """Count only completed lessons from the curriculum of each enrollment."""
+    return enrollments.annotate(
+        completed_lessons=Count(
+            "lesson_progress",
+            filter=Q(
+                lesson_progress__is_completed=True,
+                lesson_progress__lesson__module__course=F("cohort__course_id"),
+            ),
+            distinct=True,
+        ),
+    )
+
+
+def lesson_completion_percent(completed, total):
+    if not total:
+        return None
+    if completed == total:
+        return 100
+    return min(99, round(completed * 100 / total))
 
 
 @dataclass

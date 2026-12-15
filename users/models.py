@@ -166,6 +166,13 @@ class CustomUser(AbstractUser):
         return self.username
 
     @property
+    def self_reported_level_label(self):
+        onboarding = getattr(self, "onboarding", None)
+        if onboarding and onboarding.current_level != UserOnboarding.LEVEL_UNKNOWN:
+            return dict(UserOnboarding.LEVEL_CHOICES).get(onboarding.current_level, "Belgilanmagan")
+        return "Belgilanmagan"
+
+    @property
     def streak_days(self):
         """Shablonlar uchun jonli seriya qiymati (buzilgan bo'lsa 0).
 

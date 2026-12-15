@@ -17,6 +17,7 @@ from cohorts.models import Enrollment, Attendance, Cohort, PaymentReceipt, enrol
 from cohorts.attendance_service import upsert_attendance_and_xp
 from courses.models import Certificate as CourseCertificate
 from courses.models import Course, LessonProgress
+from courses.progress_service import lesson_completion_percent, with_completed_lesson_count
 from gamification.models import EarnedBadge
 from frontend.models import LegalPage
 from django.core.exceptions import ValidationError
@@ -729,23 +730,13 @@ def build_student_enrollments(user, today=None):
     today = today or timezone.localdate()
 
     enrollments = list(
-        user.enrollments.select_related(
+        with_completed_lesson_count(user.enrollments.select_related(
             'cohort',
             'cohort__course',
             'cohort__course__instructor',
             'plan',
-        ).annotate(
+        )).annotate(
             total_lessons_count=Count('cohort__course__modules__lessons', distinct=True),
-            completed_attendance_count=Count(
-                'attendance__lesson',
-                filter=Q(attendance__status__in=[Attendance.STATUS_PRESENT, Attendance.STATUS_PARTIAL]),
-                distinct=True,
-            ),
-            completed_progress_count=Count(
-                'lesson_progress',
-                filter=Q(lesson_progress__is_completed=True),
-                distinct=True,
-            ),
         )
     )
 
@@ -759,17 +750,10 @@ def build_student_enrollments(user, today=None):
 
     for enrollment in enrollments:
         effective_status = enrollment.get_effective_status(today=today)
-        total_lessons = enrollment.total_lessons_count or 0
-        completed_lessons = max(
-            enrollment.completed_attendance_count or 0,
-            enrollment.completed_progress_count or 0,
-        )
-        enrollment.dashboard_total_lessons = total_lessons
-        enrollment.dashboard_completed_lessons = completed_lessons
-        enrollment.dashboard_progress = (
-            int(round((completed_lessons / total_lessons) * 100))
-            if total_lessons
-            else 0
+        enrollment.dashboard_total_lessons = enrollment.total_lessons_count
+        enrollment.dashboard_completed_lessons = enrollment.completed_lessons
+        enrollment.dashboard_progress = lesson_completion_percent(
+            enrollment.completed_lessons, enrollment.total_lessons_count,
         )
         enrollment.dashboard_effective_status = effective_status
         enrollment.dashboard_status_label = enrollment.get_effective_status_display(today=today)
@@ -801,29 +785,19 @@ class DashboardView(LoginRequiredMixin, FrontendV1Mixin, TemplateView):
 
         enrollments = build_student_enrollments(user, today)
         context['active_enrollments'] = enrollments
-        active_enrollment_qs = user.enrollments.filter(enrollment_active_access_q())
-        context['active_courses_count'] = active_enrollment_qs.count()
-
-        # Dashboard metriclar: o'tilgan darslar soni attendance va LMS lesson progress asosida hisoblanadi.
-        attendance_lessons_count = Attendance.objects.filter(
+        active_enrollments = [
+            item for item in enrollments if item.dashboard_effective_status == Enrollment.STATUS_ACTIVE
+        ]
+        context['active_dashboard_enrollments'] = active_enrollments
+        context['active_courses_count'] = len(active_enrollments)
+        context['completed_lessons_count'] = sum(item.dashboard_completed_lessons for item in active_enrollments)
+        context['attended_sessions_count'] = Attendance.objects.filter(
             enrollment__student=user,
-            status__in=[Attendance.STATUS_PRESENT, Attendance.STATUS_PARTIAL],
-        ).values('lesson_id').distinct().count()
-        progress_lessons_count = user.enrollments.filter(enrollment_active_access_q()).aggregate(
-            total=Count(
-                'lesson_progress',
-                filter=Q(lesson_progress__is_completed=True),
-                distinct=True,
-            )
-        )['total'] or 0
-        passed_lessons_count = max(attendance_lessons_count, progress_lessons_count)
-        context['completed_lessons_count'] = passed_lessons_count
-        context['completed_lessons'] = passed_lessons_count
-        context['average_progress'] = passed_lessons_count
-        context['total_hours'] = passed_lessons_count * 2
+            status__in=(Attendance.STATUS_PRESENT, Attendance.STATUS_PARTIAL),
+        ).order_by().values('enrollment__cohort_id', 'lesson_id', 'date').distinct().count()
+
         from aicontrol.service import build_usage_panel
         context['ai_usage'] = build_usage_panel(user, read_only=True)
-        context['study_hours'] = context['total_hours']
         context['xp_points'] = user.total_xp if hasattr(user, 'total_xp') else 0
         from users.streak import streak_snapshot
         streak = streak_snapshot(user)
@@ -843,21 +817,8 @@ class DashboardView(LoginRequiredMixin, FrontendV1Mixin, TemplateView):
         ]
         context['profile_completion'] = int(round((sum(profile_checks) / len(profile_checks)) * 100))
 
-        context['primary_enrollment'] = next(
-            (item for item in enrollments if item.dashboard_effective_status == Enrollment.STATUS_ACTIVE),
-            enrollments[0] if enrollments else None,
-        )
-        active_dashboard_enrollments = [
-            item for item in enrollments if item.dashboard_effective_status == Enrollment.STATUS_ACTIVE
-        ]
-        context['active_dashboard_enrollments'] = active_dashboard_enrollments
-        # `primary_enrollment` faol bo'lmasligi ham mumkin (yuqoridagi
-        # `enrollments[0]` zaxirasi). «Darsni davom ettirish» esa faqat faol
-        # obunada ishlaydi — aks holda `course_study` uni rad etib, to'lovi
-        # tasdiq kutayotgan odamga «obuna bo'lmagansiz» deb aytardi.
-        context['resume_enrollment'] = (
-            active_dashboard_enrollments[0] if active_dashboard_enrollments else None
-        )
+        context['resume_enrollment'] = active_enrollments[0] if active_enrollments else None
+        context['primary_enrollment'] = context['resume_enrollment'] or (enrollments[0] if enrollments else None)
         context['current_plan'] = (
             context['primary_enrollment'].active_plan()
             if context['primary_enrollment'] and context['primary_enrollment'].plan_id
@@ -865,7 +826,7 @@ class DashboardView(LoginRequiredMixin, FrontendV1Mixin, TemplateView):
         )
 
         enrolled_course_ids = {item.cohort.course_id for item in enrollments}
-        context['recommended_courses'] = (
+        context['popular_courses'] = (
             Course.objects.filter(is_active=True)
             .exclude(id__in=enrolled_course_ids)
             .select_related('instructor')
@@ -877,7 +838,7 @@ class DashboardView(LoginRequiredMixin, FrontendV1Mixin, TemplateView):
                     distinct=True,
                 ),
             )
-            .order_by('-annotated_students_count', '-created_at')[:3]
+            .order_by('-annotated_students_count', '-created_at', '-pk')[:3]
         )
 
         return context
@@ -904,7 +865,7 @@ class MyCoursesView(LoginRequiredMixin, FrontendV1Mixin, TemplateView):
         context['count_active'] = sum(
             1 for e in enrollments if e.dashboard_effective_status == Enrollment.STATUS_ACTIVE
         )
-        context['count_completed'] = sum(1 for e in enrollments if e.dashboard_progress >= 100)
+        context['count_completed'] = sum(1 for e in enrollments if e.dashboard_progress == 100)
         return context
 
 
@@ -1153,11 +1114,6 @@ class UserProfileView(LoginRequiredMixin, AccountV1Mixin, UpdateView):
         context['course_certificates'] = CourseCertificate.objects.filter(student=user).order_by('-issued_at')
         context['current_plan'] = current_plan_enrollment.active_plan() if current_plan_enrollment else None
 
-        passed_lessons_count = Attendance.objects.filter(
-            enrollment__student=user,
-            status__in=[Attendance.STATUS_PRESENT, Attendance.STATUS_PARTIAL],
-        ).count()
-        context['total_hours'] = passed_lessons_count * 2
         context.update(_build_telegram_link_context(user))
         return context
 

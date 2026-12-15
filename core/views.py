@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -22,7 +22,6 @@ from blog.models import BlogPost
 from cohorts.models import Cohort, Enrollment, PaymentReceipt, enrollment_active_access_q
 from courses.models import Course, Exam, ExamSection, Lesson, LessonProgress, Module
 from messenger.models import ChatRoom
-from messenger.rag import get_rag_index_status
 from subscriptions.models import PromoCode
 from frontend.models import SiteSettings
 
@@ -908,7 +907,7 @@ def backoffice_dashboard(request):
     from core.flags import flag_enabled
     if request.method == 'GET' and flag_enabled('backoffice_course_workspace'):
         return redirect('backoffice_workspace_home')
-    # Eski bosh sahifa global statistika, tushum, kutilayotgan cheklar va oxirgi
+    # Eski bosh sahifa global statistika, kutilayotgan cheklar va oxirgi
     # ro'yxatdan o'tganlarni birga ko'rsatadi — uchala capability ham kerak.
     # Oddiy xodim (kurs ustozi ham) bularni ko'rmaydi (DASH1.0a). Menyu ham
     # shu funksiyaga qarab havola ko'rsatadi.
@@ -917,45 +916,23 @@ def backoffice_dashboard(request):
     if not can_open_legacy_dashboard(request.user):
         raise PermissionDenied
     today = timezone.localdate()
-    week_start = today - timedelta(days=6)
     User = get_user_model()
 
     active_enrollments = Enrollment.objects.with_active_access()
-    total_enrollments = Enrollment.objects.count()
-    completed_enrollments = Enrollment.objects.filter(
-        completion_state=Enrollment.COMPLETION_STATE_COMPLETED,
-    ).count()
-    completion_rate = round((completed_enrollments / total_enrollments) * 100) if total_enrollments else 0
-
     pending_receipts = PaymentReceipt.objects.filter(is_verified=False).select_related(
         "enrollment__student",
         "enrollment__cohort__course",
     ).order_by("submitted_at")
     recent_users = User.objects.filter(is_staff=False, is_superuser=False).order_by("-date_joined")[:5]
-    weekly_revenue = (
-        PaymentReceipt.objects.filter(is_verified=True, submitted_at__date__gte=week_start)
-        .aggregate(total=Sum("amount"))
-        .get("total")
-        or 0
-    )
-    today_revenue = (
-        PaymentReceipt.objects.filter(is_verified=True, submitted_at__date=today)
-        .aggregate(total=Sum("amount"))
-        .get("total")
-        or 0
-    )
     pending_receipts_count = pending_receipts.count()
     pending_posts_count = BlogPost.objects.exclude(status=BlogPost.STATUS_PUBLISHED).count()
-    rag_status = get_rag_index_status()
 
     context = {
         "active_nav": "backoffice",
         "today": today,
         "kpis": {
             "active_students": active_enrollments.values("student").distinct().count(),
-            "today_revenue": today_revenue,
             "new_signups": User.objects.filter(date_joined__date=today, is_staff=False, is_superuser=False).count(),
-            "completion_rate": completion_rate,
         },
         "counts": {
             "students": User.objects.filter(is_staff=False, is_superuser=False).count(),
@@ -975,9 +952,6 @@ def backoffice_dashboard(request):
         "pending_receipts": pending_receipts[:4],
         "recent_users": recent_users,
         "active_cohorts": Cohort.objects.filter(is_active=True).select_related("course").order_by("start_date")[:4],
-        "weekly_revenue": weekly_revenue,
-        "sparkline": [38, 52, 44, 68, 60, 78, 92],
-        "rag_status": rag_status,
     }
     return render(request, "backoffice/dashboard.html", context)
 

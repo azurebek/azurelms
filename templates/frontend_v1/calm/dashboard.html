@@ -13,7 +13,7 @@
 
   {% if resume_enrollment %}
   <section class="d2-next-card" aria-labelledby="today-title">
-    <div class="d2-next-card__progress"><span>Davom eting</span><strong>{{ resume_enrollment.dashboard_completed_lessons }} / {{ resume_enrollment.dashboard_total_lessons }} dars</strong></div>
+    <div class="d2-next-card__progress"><span>Davom eting</span><strong>{% if resume_enrollment.dashboard_total_lessons %}{{ resume_enrollment.dashboard_completed_lessons }} / {{ resume_enrollment.dashboard_total_lessons }} dars{% else %}Darslar hali yo‘q{% endif %}</strong></div>
     <div class="d2-next-card__copy">
       <h2 id="today-title">{{ resume_enrollment.cohort.course.title }}</h2>
       <p>{{ resume_enrollment.cohort.name }}</p>
@@ -44,7 +44,8 @@
 
   <section class="d2-my-learning" aria-labelledby="courses-title">
     <div class="d2-section-head"><h2 id="courses-title">{% if active_dashboard_enrollments|length == 1 %}{{ resume_enrollment.cohort.course.title }}{% else %}Darslarim{% endif %}</h2><a class="d2-text-action" href="{% url 'my_courses' %}">Barcha darslar</a></div>
-    {% if resume_enrollment %}<p class="d2-list-summary">{{ resume_enrollment.dashboard_total_lessons }} darsdan {{ resume_enrollment.dashboard_completed_lessons }} tasi tugatilgan</p><progress class="c-progress" max="100" value="{{ resume_enrollment.dashboard_progress }}" aria-label="{{ resume_enrollment.cohort.course.title }} — o‘quv natijasi">{{ resume_enrollment.dashboard_progress }}%</progress>{% else %}<p class="d2-empty-row">Faol kurs bo‘lsa, shu yerda ko‘rinadi.</p>{% endif %}
+    {% if resume_enrollment.dashboard_total_lessons %}<p class="d2-list-summary">{{ resume_enrollment.dashboard_total_lessons }} darsdan {{ resume_enrollment.dashboard_completed_lessons }} tasi tugatilgan</p><progress class="c-progress" max="100" value="{{ resume_enrollment.dashboard_progress }}" aria-label="{{ resume_enrollment.cohort.course.title }} — o‘quv natijasi">{{ resume_enrollment.dashboard_progress }}%</progress>{% elif resume_enrollment %}<p class="d2-empty-row">Kursda darslar hali yo‘q.</p>{% else %}<p class="d2-empty-row">Faol kurs bo‘lsa, shu yerda ko‘rinadi.</p>{% endif %}
+    <p class="c-caption"><a href="{% url 'attendance_calendar' %}">Davomat</a> · {{ attended_sessions_count }} ta qatnashilgan mashg‘ulot</p>
   </section>
 
   <a class="d2-sketch-row d2-ai-row" href="{% url 'messenger:ai' %}"><span><strong>Savolingiz bormi? AI repetitor o‘zbek tilida tushuntiradi.</strong></span><span class="d2-text-action">So‘rash</span></a>

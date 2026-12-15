@@ -323,6 +323,11 @@ tasdiqlanadi; buyruqning mavjudligi xabar yetkazilganini isbotlamaydi.
 
 **Muhim qoidalar:**
 - `LessonProgress` enrollment'ga bog'lanadi
+- Dashboard va ustoz ro‘yxatidagi progress `courses/progress_service.py`
+  orqali a’zolikning joriy kursidagi `LessonProgress.is_completed` yozuvlarini
+  sanaydi. Bot va Mini App web bilan bitta a’zolik ko‘rsatkichidan foydalanadi.
+  Dashboard yig‘indisi faol a’zoliklardan olinadi. Davomat kurs progressiga
+  qo‘shilmaydi. Darslar soni 0 bo‘lsa foiz aniqlanmagan.
 - `CohortLessonRelease` cohort bo'yicha dars ochilgan/yopilganini boshqaradi
 - `Course` certificate requirements (assignment approvals, lesson completion %, attendance %)
 - `courses/policy_service.py` imtihonga kirish va sertifikat uchun bir xil davomat

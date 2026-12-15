@@ -180,14 +180,9 @@ def miniapp_profile(request):
         "profile",
         calm_enabled=calm_enabled,
     )
-    onboarding = getattr(request.user, "onboarding", None)
     context.update(
         {
-            "level_label": (
-                onboarding.get_current_level_display()
-                if onboarding and onboarding.current_level
-                else "Daraja belgilanmagan"
-            ),
+            "level_label": request.user.self_reported_level_label,
             "ai_tone_label": request.user.get_ai_tone_display(),
             "ai_model_label": request.user.get_ai_model_display(),
         }

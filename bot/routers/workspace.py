@@ -142,11 +142,15 @@ def render_courses_overview(items):
         return "Siz hali kursga yozilmagansiz. Kurslar bilan tanishish uchun saytga kiring yoki savol yozing."
     lines = ["📚 <b>Darslarim</b>\n"]
     for it in items:
-        bar_filled = round(it["progress"] / 10)
-        bar = "▰" * bar_filled + "▱" * (10 - bar_filled)
+        progress_text = "Kursda darslar hali yo‘q"
+        if it["total"]:
+            progress = it["progress"]
+            bar_filled = progress // 10
+            bar = "▰" * bar_filled + "▱" * (10 - bar_filled)
+            progress_text = f"{bar} {progress}% ({it['completed']}/{it['total']} dars tugatilgan)"
         lines.append(
             f"▫️ <b>{html.escape(it['course'])}</b> · {html.escape(it['cohort'])}\n"
-            f"   {bar} {it['progress']}% ({it['completed']}/{it['total']} dars) · {it['status']}"
+            f"   {progress_text} · {it['status']}"
         )
     return "\n".join(lines)
 

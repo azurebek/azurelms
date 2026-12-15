@@ -22,10 +22,10 @@
         <div class="course-card-top">
           <span class="course-monogram large">{{ enrollment.cohort.course.title|slice:":2"|upper }}</span>
           <span class="course-card-copy"><small>{{ enrollment.cohort.name }}</small><strong>{{ enrollment.cohort.course.title }}</strong></span>
-          <span class="course-percent">{{ enrollment.dashboard_progress }}%</span>
+          <span class="course-percent">{% if enrollment.dashboard_total_lessons %}{{ enrollment.dashboard_progress }}%{% else %}Darslar hali yo‘q{% endif %}</span>
         </div>
-        <div class="miniapp-meter"><span style="width:{{ enrollment.dashboard_progress }}%"></span></div>
-        <div class="course-meta"><span><svg class="miniapp-icon"><use href="#icon-check"></use></svg>{{ enrollment.dashboard_completed_lessons }} dars</span><span><svg class="miniapp-icon"><use href="#icon-target"></use></svg>{{ enrollment.dashboard_total_lessons }} jami</span></div>
+{% if enrollment.dashboard_total_lessons %}        <div class="miniapp-meter"><span style="width:{{ enrollment.dashboard_progress }}%"></span></div>{% endif %}
+        <div class="course-meta"><span><svg class="miniapp-icon"><use href="#icon-check"></use></svg>{{ enrollment.dashboard_completed_lessons }} dars tugatilgan</span><span><svg class="miniapp-icon"><use href="#icon-target"></use></svg>{{ enrollment.dashboard_total_lessons }} jami</span></div>
         <a href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}" target="_blank" rel="noopener">Davom ettirish <svg class="miniapp-icon"><use href="#icon-arrow"></use></svg></a>
       </article>
       {% endfor %}

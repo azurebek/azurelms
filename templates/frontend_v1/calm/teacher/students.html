@@ -24,7 +24,7 @@
     {% for enrollment in page_obj %}
       <li class="d2-teacher-row">
         <div><h2>{{ enrollment.student.get_full_name|default:enrollment.student.username }}</h2><p class="c-caption">{{ enrollment.cohort.name }} · {{ enrollment.cohort.course.title }}</p><p class="c-caption">@{{ enrollment.student.username }} · {{ enrollment.student.email }}</p></div>
-        <div><p class="c-caption">{{ enrollment.completed_lessons }}/{{ enrollment.total_lessons }} dars · {{ enrollment.student.total_xp }} XP</p><progress class="c-progress" value="{{ enrollment.progress_percent }}" max="100" aria-label="{{ enrollment.student.username }} · {{ enrollment.cohort.name }} dars progressi">{{ enrollment.progress_percent }}%</progress></div>
+        <div><p class="c-caption">{{ enrollment.completed_lessons }}/{{ enrollment.total_lessons }} dars · {{ enrollment.student.total_xp }} XP</p>{% if enrollment.total_lessons %}<progress class="c-progress" value="{{ enrollment.progress_percent }}" max="100" aria-label="{{ enrollment.student.username }} · {{ enrollment.cohort.name }} dars progressi">{{ enrollment.progress_percent }}%</progress>{% endif %}</div>
         <div><span class="c-badge">{{ enrollment.get_effective_status_display }}</span><p class="c-caption">So‘nggi faollik: {{ enrollment.last_activity|date:'d.m.Y H:i'|default:'Hali qayd etilmagan' }}</p><p class="c-caption">Qo‘shilgan: {{ enrollment.joined_at|date:'d.m.Y' }}</p></div>
       </li>
     {% empty %}
