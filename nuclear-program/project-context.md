@@ -325,6 +325,12 @@ tasdiqlanadi; buyruqning mavjudligi xabar yetkazilganini isbotlamaydi.
 - `LessonProgress` enrollment'ga bog'lanadi
 - `CohortLessonRelease` cohort bo'yicha dars ochilgan/yopilganini boshqaradi
 - `Course` certificate requirements (assignment approvals, lesson completion %, attendance %)
+- `courses/policy_service.py` imtihonga kirish va sertifikat uchun bir xil davomat
+  qoidasini ishlatadi. Kurs bo‘yicha davomat yozuvi yo‘q holatda foiz aniqlanmagan.
+  Minimal talab 0% bo‘lsa, davomat shart emas. Musbat talab uchun yozuv va yetarli
+  foiz shart. Bir kursning avvalgi guruhlaridagi yozuvlar ham hisoblanadi,
+  to‘liq va qisman qatnashish avvalgidek qatnashilgan deb olinadi. Sertifikat
+  va kurs natijasi tekshiruv amali qayta bajarilganda davomat yana tekshiriladi.
 - `Lesson.video_url` YouTube embed URL'ga aylantiriladi (⚠️ owner embed bloklasa platforma majburlab ocholmaydi)
 - Darsni ko'rish **va yozish** gate'i `courses/access_service.py::check_lesson_access`da canonical; web, bot va Mini App adapterlari yopiq darsni chetlab o'tmaydi
 - Assignment review/progress notification qoidasi `courses/submission_service.py`da; XP yozuvi `users/xp.py::award_xp()` orqali bazada atomik bajariladi

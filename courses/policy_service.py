@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from django.db.models import Count, Q
+
 from cohorts.models import Attendance, Enrollment
 
 from .models import Assignment, AssignmentSubmission, Exam, ExamAttempt, Lesson, LessonProgress
@@ -21,7 +23,7 @@ class CourseProgressMetrics:
     assignment_completion_percent: int = 100
     total_attendance_records: int = 0
     attended_records: int = 0
-    attendance_percent: int = 100
+    attendance_percent: int | None = None
 
 
 @dataclass
@@ -58,15 +60,15 @@ def build_course_progress_metrics(*, student, course):
         .count()
     )
 
-    total_attendance_records = Attendance.objects.filter(
+    attendance = Attendance.objects.filter(
         enrollment__student=student,
         enrollment__cohort__course=course,
-    ).count()
-    attended_records = Attendance.objects.filter(
-        enrollment__student=student,
-        enrollment__cohort__course=course,
-        status__in={Attendance.STATUS_PRESENT, Attendance.STATUS_PARTIAL},
-    ).count()
+    ).aggregate(
+        total=Count("pk"),
+        attended=Count("pk", filter=Q(status__in=(Attendance.STATUS_PRESENT, Attendance.STATUS_PARTIAL))),
+    )
+    total_attendance_records = attendance["total"]
+    attended_records = attendance["attended"]
 
     return CourseProgressMetrics(
         total_lessons=total_lessons,
@@ -77,8 +79,20 @@ def build_course_progress_metrics(*, student, course):
         assignment_completion_percent=_safe_percent(approved_assignments, total_assignments),
         total_attendance_records=total_attendance_records,
         attended_records=attended_records,
-        attendance_percent=_safe_percent(attended_records, total_attendance_records),
+        attendance_percent=(
+            _safe_percent(attended_records, total_attendance_records) if total_attendance_records else None
+        ),
     )
+
+
+def _attendance_requirement_message(*, required_percent, metrics):
+    if not required_percent:
+        return ""
+    if metrics.attendance_percent is None:
+        return "Davomat hali qayd etilmagan. Ustozingiz bilan bog‘laning."
+    if metrics.attendance_percent < required_percent:
+        return f"Davomat kamida {required_percent}% bo‘lishi kerak."
+    return ""
 
 
 def check_exam_access_policy(*, student, exam):
@@ -149,16 +163,12 @@ def check_exam_entry_policy(*, student, exam):
                 metrics=metrics,
             )
 
-    if exam.minimum_attendance_percent and metrics:
-        if metrics.attendance_percent < exam.minimum_attendance_percent:
-            return PolicyCheckResult(
-                is_allowed=False,
-                code="attendance_prerequisite",
-                message=(
-                    f"Imtihon uchun kamida {exam.minimum_attendance_percent}% attendance talab qilinadi."
-                ),
-                metrics=metrics,
-            )
+    if metrics:
+        attendance_message = _attendance_requirement_message(
+            required_percent=exam.minimum_attendance_percent, metrics=metrics,
+        )
+        if attendance_message:
+            return PolicyCheckResult(False, "attendance_prerequisite", attendance_message, metrics=metrics)
 
     return PolicyCheckResult(is_allowed=True, metrics=metrics)
 
@@ -180,12 +190,11 @@ def check_certificate_policy(*, student, course):
             f"Lesson completion kamida {course.certificate_min_lesson_completion_percent}% bo'lishi kerak."
         )
 
-    if course.certificate_min_attendance_percent and (
-        metrics.attendance_percent < course.certificate_min_attendance_percent
-    ):
-        reasons.append(
-            f"Attendance kamida {course.certificate_min_attendance_percent}% bo'lishi kerak."
-        )
+    attendance_message = _attendance_requirement_message(
+        required_percent=course.certificate_min_attendance_percent, metrics=metrics,
+    )
+    if attendance_message:
+        reasons.append(attendance_message)
 
     return PolicyCheckResult(
         is_allowed=not reasons,
