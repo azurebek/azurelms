@@ -21,11 +21,11 @@
 
   {% if primary_enrollment %}
   <section class="miniapp-focus-card">
-    <div class="focus-orbit" style="--course-progress:{{ primary_enrollment.dashboard_progress }}%"><span>{{ primary_enrollment.dashboard_progress }}%</span></div>
+    {% if primary_enrollment.dashboard_total_lessons %}<div class="focus-orbit" style="--course-progress:{{ primary_enrollment.dashboard_progress }}%"><span>{{ primary_enrollment.dashboard_progress }}%</span></div>{% endif %}
     <div class="focus-copy">
       <p class="miniapp-overline">Davom ettirish</p>
       <h2>{{ primary_enrollment.cohort.course.title }}</h2>
-      <p>{{ primary_enrollment.dashboard_completed_lessons }} / {{ primary_enrollment.dashboard_total_lessons }} dars yakunlangan</p>
+      <p>{% if primary_enrollment.dashboard_total_lessons %}{{ primary_enrollment.dashboard_completed_lessons }} / {{ primary_enrollment.dashboard_total_lessons }} dars yakunlangan{% else %}Darslar hali yo‘q{% endif %}</p>
     </div>
     <a class="miniapp-primary-button" href="{% url 'course_study' primary_enrollment.cohort.course_id %}?cohort={{ primary_enrollment.cohort_id }}" target="_blank" rel="noopener">Darsni ochish <svg class="miniapp-icon"><use href="#icon-arrow"></use></svg></a>
   </section>
@@ -54,7 +54,7 @@
       {% for enrollment in enrollments|slice:":3" %}
       <a class="miniapp-list-item" href="{% url 'course_study' enrollment.cohort.course_id %}?cohort={{ enrollment.cohort_id }}" target="_blank" rel="noopener">
         <span class="course-monogram">{{ enrollment.cohort.course.title|slice:":2"|upper }}</span>
-        <span class="list-copy"><strong>{{ enrollment.cohort.course.title }}</strong><small>{{ enrollment.dashboard_status_label }} · {{ enrollment.dashboard_progress }}%</small></span>
+        <span class="list-copy"><strong>{{ enrollment.cohort.course.title }}</strong><small>{{ enrollment.dashboard_status_label }}{% if enrollment.dashboard_total_lessons %} · {{ enrollment.dashboard_progress }}%{% else %} · Darslar hali yo‘q{% endif %}</small></span>
         <svg class="miniapp-icon list-chevron"><use href="#icon-chevron"></use></svg>
       </a>
       {% endfor %}

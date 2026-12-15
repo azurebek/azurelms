@@ -1356,6 +1356,16 @@ destinationli low-privilege session ochadi.
 
 #### DASH1.0e — progress, streak, level, time va recommendation truth
 
+**2026-12-15.** O‘quvchi va ustoz uchun dars hisobi `courses/progress_service.py`da
+bir xil. Joriy kursdagi tugatilgan darslar sanaladi. Release holati oldingi
+natijani yashirmaydi. Web, Mini App va bot bir xil foiz oladi. Darslar yo‘q
+bo‘lsa foiz ko‘rsatilmaydi. Qatnashilgan mashg‘ulotlar alohida sanaladi, o‘quv
+seriyasi `LearnerStreak`dan olinadi. Taxminiy soatlar olib tashlandi. Profil
+darajasi foydalanuvchining o‘zi bildirgan ma’lumot sifatida belgilanadi.
+Mashhur kurslar faol a’zolik bo‘yicha tartiblanadi. Eski Backoffice paneli
+chek yuklangan kunni daromad deb ko‘rsatmaydi, bitiruv foizi va RAG indeksi
+ham shu sahifadan olib tashlandi. RAG tekshiruvi Control Center’da qoladi.
+
 **Maqsad:** mavjud rendererlar redesignni kutmasdan yolg‘on yoki noaniq metric
 claim qilmaydi.
 

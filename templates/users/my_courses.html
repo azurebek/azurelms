@@ -28,8 +28,8 @@
     <div>
       <div style="font-family:'Space Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.8;margin-bottom:8px;">Davom etish</div>
       <div style="font-size:20px;font-weight:600;letter-spacing:-.02em;">{{ feat.cohort.course.title }}</div>
-      <div style="font-size:13px;opacity:.85;margin-top:3px;">{{ feat.cohort.name }} · {{ feat.dashboard_completed_lessons }}/{{ feat.dashboard_total_lessons }} dars · {{ feat.dashboard_progress }}% tugadi</div>
-      <div style="width:260px;max-width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ feat.dashboard_progress }}%;background:#fff;border-radius:999px;"></div></div>
+      <div style="font-size:13px;opacity:.85;margin-top:3px;">{{ feat.cohort.name }} · {% if feat.dashboard_total_lessons %}{{ feat.dashboard_completed_lessons }}/{{ feat.dashboard_total_lessons }} dars tugatilgan · {{ feat.dashboard_progress }}%{% else %}Darslar hali yo‘q{% endif %}</div>
+      {% if feat.dashboard_total_lessons %}<div style="width:260px;max-width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ feat.dashboard_progress }}%;background:#fff;border-radius:999px;"></div></div>{% endif %}
     </div>
     <a href="{% url 'course_study' course_id=feat.cohort.course.id %}?cohort={{ feat.cohort_id }}" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 22px;border-radius:11px;background:#fff;color:var(--azure-2);font-size:14.5px;font-weight:700;flex:0 0 auto;"><i class="bi bi-play-fill"></i> Davom etish</a>
   </div>
@@ -40,14 +40,14 @@
 {% if enrollments %}
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
   {% for e in enrollments %}
-  {% if e.dashboard_progress >= 100 %}{% with grad="linear-gradient(120deg,#0f9d58,#0a7a44)" tone_c="var(--green)" tone_bg="var(--green-soft)" tone_t="Tugatilgan" %}
+  {% if e.dashboard_progress == 100 %}{% with grad="linear-gradient(120deg,#0f9d58,#0a7a44)" tone_c="var(--green)" tone_bg="var(--green-soft)" tone_t="Darslar tugatilgan" %}
   <article class="pub-lift" style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
     <div style="height:104px;background:{{ grad }};padding:14px;display:flex;flex-direction:column;justify-content:space-between;"><span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.18);padding:4px 10px;border-radius:7px;align-self:flex-start;">{{ e.cohort.course.title|slice:":2"|upper }}</span><i class="bi bi-journal-check" style="color:rgba(255,255,255,.9);font-size:30px;align-self:flex-end;"></i></div>
     <div style="padding:18px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:11px;font-weight:600;color:{{ tone_c }};background:{{ tone_bg }};padding:3px 9px;border-radius:6px;">{{ tone_t }}</span><span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{{ e.dashboard_progress }}%</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:11px;font-weight:600;color:{{ tone_c }};background:{{ tone_bg }};padding:3px 9px;border-radius:6px;">{{ tone_t }}</span><span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{% if e.dashboard_total_lessons %}{{ e.dashboard_progress }}%{% else %}Darslar hali yo‘q{% endif %}</span></div>
       <h3 style="font-size:16px;font-weight:600;color:var(--ink);margin:11px 0 4px;letter-spacing:-.01em;">{{ e.cohort.course.title }}</h3>
       <div style="font-size:12.5px;color:var(--ink-3);">{{ e.dashboard_completed_lessons }}/{{ e.dashboard_total_lessons }} dars · tugadi</div>
-      <div style="height:5px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ e.dashboard_progress }}%;background:{{ tone_c }};border-radius:999px;"></div></div>
+      {% if e.dashboard_total_lessons %}<div style="height:5px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ e.dashboard_progress }}%;background:{{ tone_c }};border-radius:999px;"></div></div>{% endif %}
       <a href="{% url 'course_detail' pk=e.cohort.course.id %}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--ink-2);">Takrorlash <i class="bi bi-arrow-right" style="font-size:12px;"></i></a>
     </div>
   </article>
@@ -56,10 +56,10 @@
   <article class="pub-lift" style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
     <div style="height:104px;background:{{ grad }};padding:14px;display:flex;flex-direction:column;justify-content:space-between;"><span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.18);padding:4px 10px;border-radius:7px;align-self:flex-start;">{{ e.cohort.course.title|slice:":2"|upper }}</span><i class="bi bi-soundwave" style="color:rgba(255,255,255,.9);font-size:30px;align-self:flex-end;"></i></div>
     <div style="padding:18px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:11px;font-weight:600;color:{{ tone_c }};background:{{ tone_bg }};padding:3px 9px;border-radius:6px;">{{ e.dashboard_status_label }}</span><span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{{ e.dashboard_progress }}%</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:11px;font-weight:600;color:{{ tone_c }};background:{{ tone_bg }};padding:3px 9px;border-radius:6px;">{{ e.dashboard_status_label }}</span><span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{% if e.dashboard_total_lessons %}{{ e.dashboard_progress }}%{% else %}Darslar hali yo‘q{% endif %}</span></div>
       <h3 style="font-size:16px;font-weight:600;color:var(--ink);margin:11px 0 4px;letter-spacing:-.01em;">{{ e.cohort.course.title }}</h3>
       <div style="font-size:12.5px;color:var(--ink-3);">{{ e.cohort.name }} · {{ e.dashboard_completed_lessons }}/{{ e.dashboard_total_lessons }} dars</div>
-      <div style="height:5px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ e.dashboard_progress }}%;background:{{ tone_c }};border-radius:999px;"></div></div>
+      {% if e.dashboard_total_lessons %}<div style="height:5px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ e.dashboard_progress }}%;background:{{ tone_c }};border-radius:999px;"></div></div>{% endif %}
       <a href="{% url 'course_study' course_id=e.cohort.course.id %}?cohort={{ e.cohort_id }}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--azure);">Davom etish <i class="bi bi-arrow-right" style="font-size:12px;"></i></a>
     </div>
   </article>
@@ -68,10 +68,10 @@
   <article class="pub-lift" style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;">
     <div style="height:104px;background:{{ grad }};padding:14px;display:flex;flex-direction:column;justify-content:space-between;"><span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.18);padding:4px 10px;border-radius:7px;align-self:flex-start;">{{ e.cohort.course.title|slice:":2"|upper }}</span><i class="bi bi-hourglass-split" style="color:rgba(255,255,255,.9);font-size:30px;align-self:flex-end;"></i></div>
     <div style="padding:18px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:11px;font-weight:600;color:var(--amber);background:var(--amber-soft);padding:3px 9px;border-radius:6px;">{% if e.dashboard_effective_status == 'pending' %}Tasdiq kutilmoqda{% else %}{{ e.dashboard_status_label }}{% endif %}</span><span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{{ e.dashboard_progress }}%</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:11px;font-weight:600;color:var(--amber);background:var(--amber-soft);padding:3px 9px;border-radius:6px;">{% if e.dashboard_effective_status == 'pending' %}Tasdiq kutilmoqda{% else %}{{ e.dashboard_status_label }}{% endif %}</span><span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ink-3);">{% if e.dashboard_total_lessons %}{{ e.dashboard_progress }}%{% else %}Darslar hali yo‘q{% endif %}</span></div>
       <h3 style="font-size:16px;font-weight:600;color:var(--ink);margin:11px 0 4px;letter-spacing:-.01em;">{{ e.cohort.course.title }}</h3>
       <div style="font-size:12.5px;color:var(--ink-3);">{{ e.cohort.name }} · {{ e.dashboard_completed_lessons }}/{{ e.dashboard_total_lessons }} dars</div>
-      <div style="height:5px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ e.dashboard_progress }}%;background:var(--amber);border-radius:999px;"></div></div>
+      {% if e.dashboard_total_lessons %}<div style="height:5px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div style="height:100%;width:{{ e.dashboard_progress }}%;background:var(--amber);border-radius:999px;"></div></div>{% endif %}
       <a href="{% url 'course_detail' pk=e.cohort.course.id %}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--ink-2);">Ko'rish <i class="bi bi-arrow-right" style="font-size:12px;"></i></a>
     </div>
   </article>

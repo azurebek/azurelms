@@ -4,7 +4,7 @@
   Proto: azurelms-proto/app/dashboard.html.
   Real kontekst: primary_enrollment (Enrollment + dashboard_* atributlar),
   xp_points, streak_days, completed_lessons_count, active_courses_count,
-  achievements_count, certificates_count, recommended_courses.
+  achievements_count, certificates_count, popular_courses.
 {% endcomment %}
 
 {% block app_icon %}bi-grid-1x2{% endblock %}
@@ -45,7 +45,7 @@
           <span style="display:block;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.cohort.course.title }}</span>
           <span style="display:block;font-size:12px;color:var(--ink-3);">{{ item.cohort.name }} · {{ item.dashboard_completed_lessons }}/{{ item.dashboard_total_lessons }} dars</span>
         </span>
-        <span style="font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--azure);flex:0 0 auto;">{{ item.dashboard_progress }}%</span>
+        <span style="font-family:'Space Mono',monospace;font-size:13px;font-weight:700;color:var(--azure);flex:0 0 auto;">{% if item.dashboard_total_lessons %}{{ item.dashboard_progress }}%{% else %}Dars yo‘q{% endif %}</span>
       </a>
       {% endfor %}
     </div>
@@ -55,16 +55,20 @@
       {% if primary_enrollment %}<span style="font-family:'Space Mono',monospace;font-size:10px;padding:3px 8px;border-radius:5px;background:var(--azure-soft);color:var(--azure);">{{ primary_enrollment.dashboard_status_label|upper }}</span>{% endif %}
     </div>
     {% if primary_enrollment %}
+    {% if primary_enrollment.dashboard_total_lessons %}
     <div style="display:flex;align-items:center;gap:18px;">
       <div style="position:relative;width:96px;height:96px;flex:0 0 auto;border-radius:50%;background:conic-gradient(var(--azure) {% widthratio primary_enrollment.dashboard_progress 100 360 %}deg,var(--line-2) 0deg);display:grid;place-items:center;">
         <div style="width:74px;height:74px;border-radius:50%;background:var(--panel);display:grid;place-items:center;"><div style="text-align:center;"><div style="font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--ink);">{{ primary_enrollment.dashboard_progress }}%</div><div style="font-size:9px;color:var(--ink-3);">tugadi</div></div></div>
       </div>
       <div style="flex:1;min-width:0;">
         <div style="font-size:18px;font-weight:600;color:var(--ink);letter-spacing:-.02em;">{{ primary_enrollment.cohort.course.title }}</div>
-        <div style="font-size:13px;color:var(--ink-3);margin-top:3px;">{{ primary_enrollment.cohort.name }} · {{ primary_enrollment.dashboard_completed_lessons }}/{{ primary_enrollment.dashboard_total_lessons }} dars o'tildi</div>
+        <div style="font-size:13px;color:var(--ink-3);margin-top:3px;">{{ primary_enrollment.cohort.name }} · {{ primary_enrollment.dashboard_completed_lessons }}/{{ primary_enrollment.dashboard_total_lessons }} dars tugatilgan</div>
         <div style="height:6px;border-radius:999px;background:var(--line-2);overflow:hidden;margin-top:14px;"><div data-meter data-target="{{ primary_enrollment.dashboard_progress }}" style="height:100%;width:0;background:var(--azure);border-radius:999px;transition:width 1.1s cubic-bezier(.16,1,.3,1);"></div></div>
       </div>
     </div>
+    {% else %}
+    <p>{{ primary_enrollment.cohort.course.title }} · Kursda darslar hali yo‘q.</p>
+    {% endif %}
     <a href="{% url 'course_detail' pk=primary_enrollment.cohort.course.id %}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:13px 15px;border-radius:11px;border:1px solid var(--line);transition:border-color .2s,background .2s;">
       <span style="display:flex;align-items:center;gap:12px;"><span style="width:38px;height:38px;border-radius:9px;background:var(--azure-soft);color:var(--azure);display:grid;place-items:center;font-size:16px;"><i class="bi bi-play-circle"></i></span><span><span style="display:block;font-size:14px;font-weight:600;color:var(--ink);">Kursga o'tish</span><span style="display:block;font-size:12px;color:var(--ink-3);">{{ primary_enrollment.cohort.course.title }}</span></span></span>
       <i class="bi bi-arrow-right" style="color:var(--azure);"></i>
@@ -82,7 +86,7 @@
 
   <div style="grid-column:span 5;display:flex;flex-direction:column;gap:14px;">
     <div style="border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:20px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;"><span style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">Daraja · XP</span><a href="{% url 'leaderboard' %}" style="font-size:12px;font-weight:600;color:var(--azure);">{{ request.user.current_level|default:"A1" }}</a></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;"><span style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">O‘quv faolligi</span><a href="{% url 'leaderboard' %}" style="font-size:12px;font-weight:600;color:var(--azure);">Reyting</a></div>
       <div style="display:flex;align-items:baseline;gap:6px;"><span data-count="{{ xp_points }}" style="font-family:'Space Mono',monospace;font-size:30px;font-weight:700;color:var(--ink);">0</span><span style="font-size:13px;color:var(--ink-3);">XP</span></div>
       <div style="font-size:11.5px;color:var(--ink-3);margin-top:10px;">Reytingdagi o'rningizni ko'rish uchun bosing.</div>
     </div>
@@ -99,9 +103,11 @@
   </div>
 </div>
 
+<p><a href="{% url 'attendance_calendar' %}">Davomat</a> · {{ attended_sessions_count }} ta qatnashilgan mashg‘ulot</p>
+
 <!-- Real statistikalar -->
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px;">
-  <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="display:flex;align-items:center;justify-content:space-between;"><span data-count="{{ completed_lessons_count }}" style="font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--ink);">0</span><i class="bi bi-journal-check" style="color:var(--ink-4);font-size:15px;"></i></div><div style="font-size:12px;color:var(--ink-3);margin-top:4px;">Dars o'tildi</div></div>
+  <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="display:flex;align-items:center;justify-content:space-between;"><span data-count="{{ completed_lessons_count }}" style="font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--ink);">0</span><i class="bi bi-journal-check" style="color:var(--ink-4);font-size:15px;"></i></div><div style="font-size:12px;color:var(--ink-3);margin-top:4px;">Faol kurslarda tugatilgan dars</div></div>
   <a href="{% url 'my_courses' %}" style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;transition:border-color .2s;"><div style="display:flex;align-items:center;justify-content:space-between;"><span data-count="{{ active_courses_count }}" style="font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--ink);">0</span><i class="bi bi-journal-text" style="color:var(--ink-4);font-size:15px;"></i></div><div style="font-size:12px;color:var(--ink-3);margin-top:4px;">Faol kurs</div></a>
   <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;"><div style="display:flex;align-items:center;justify-content:space-between;"><span data-count="{{ achievements_count }}" style="font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--ink);">0</span><i class="bi bi-award" style="color:var(--ink-4);font-size:15px;"></i></div><div style="font-size:12px;color:var(--ink-3);margin-top:4px;">Yutuq nishoni</div></div>
   <a href="{% url 'certificates' %}" style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px 18px;transition:border-color .2s;"><div style="display:flex;align-items:center;justify-content:space-between;"><span data-count="{{ certificates_count }}" style="font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--ink);">0</span><i class="bi bi-patch-check" style="color:var(--ink-4);font-size:15px;"></i></div><div style="font-size:12px;color:var(--ink-3);margin-top:4px;">Sertifikat</div></a>
@@ -119,11 +125,11 @@
 </a>
 {% endif %}
 
-<!-- Tavsiya etilgan kurslar -->
-{% if recommended_courses %}
+<!-- Mashhur kurslar -->
+{% if popular_courses %}
 <div style="border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin-top:14px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);"><span style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">Tavsiya etilgan kurslar</span><a href="{% url 'courses' %}" style="font-size:12.5px;color:var(--azure);font-weight:500;">Barchasi</a></div>
-  {% for course in recommended_courses %}
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);"><span style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);">Mashhur kurslar</span><a href="{% url 'courses' %}" style="font-size:12.5px;color:var(--azure);font-weight:500;">Barchasi</a></div>
+  {% for course in popular_courses %}
   <a href="{% url 'course_detail' pk=course.id %}" style="display:flex;align-items:center;gap:14px;padding:14px 20px;{% if not forloop.last %}border-bottom:1px solid var(--line-2);{% endif %}">
     <span style="width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--azure),var(--azure-2));color:#fff;display:grid;place-items:center;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;flex:0 0 auto;">{{ course.title|slice:":2"|upper }}</span>
     <div style="flex:1;min-width:0;">

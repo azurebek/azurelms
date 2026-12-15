@@ -10,7 +10,7 @@
     </div>
     <h1>{{ request.user.get_full_name|default:request.user.username }}</h1>
     <p>{{ request.user.email }}</p>
-    <span class="profile-level">{{ level_label }}</span>
+    <span class="profile-level">O‘zingiz bildirgan daraja · {{ level_label }}</span>
   </section>
 
   <section class="miniapp-stat-row profile-stats" aria-label="Profil natijalari">

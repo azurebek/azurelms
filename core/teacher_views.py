@@ -29,6 +29,7 @@ from cohorts.models import Attendance, Cohort, Enrollment, enrollment_active_acc
 from core.access import teacher_course_queryset
 from core.flags import flag_enabled, flags_enabled
 from core.frontend_v1 import PLATFORM_CALM_FLAG, render_teacher_v1
+from courses.progress_service import lesson_completion_percent, with_completed_lesson_count
 from courses.models import (
     AssignmentSubmission,
     Course,
@@ -194,14 +195,9 @@ def teacher_students(request):
     courses = context["teacher_courses"]
 
     enrollments = (
-        Enrollment.objects.filter(cohort__course__in=courses)
+        with_completed_lesson_count(Enrollment.objects.filter(cohort__course__in=courses))
         .select_related("student", "cohort", "cohort__course")
         .annotate(
-            completed_lessons=Count(
-                "lesson_progress",
-                filter=Q(lesson_progress__is_completed=True),
-                distinct=True,
-            ),
             last_activity=Max("lesson_progress__last_accessed_at"),
         )
         .order_by("-joined_at")
@@ -245,9 +241,7 @@ def teacher_students(request):
     for enrollment in page:
         total = lessons_by_course.get(enrollment.cohort.course_id, 0)
         enrollment.total_lessons = total
-        enrollment.progress_percent = (
-            int(round(enrollment.completed_lessons / total * 100)) if total else 0
-        )
+        enrollment.progress_percent = lesson_completion_percent(enrollment.completed_lessons, total)
 
     context["page_obj"] = page
     context["cohort_choices"] = Cohort.objects.filter(course__in=courses).select_related("course").order_by("-start_date")

@@ -6,13 +6,13 @@
 <div class="d2-account-page" data-calm-page="profile">
   <header class="d2-profile-head">
     <span class="c-avatar d2-profile-avatar">{% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="" data-avatar-image>{% else %}{{ request.user.first_name.0|default:request.user.username.0|upper }}{{ request.user.last_name.0|upper }}{% endif %}</span>
-    <div class="d2-profile-identity"><h1>{{ request.user.get_full_name|default:request.user.username }}</h1><p>{{ request.user.current_level|default:"A1" }} daraja{% if current_plan %} · {{ current_plan.name }}{% endif %}</p></div>
+    <div class="d2-profile-identity"><h1>{{ request.user.get_full_name|default:request.user.username }}</h1>{% if current_plan %}<p>{{ current_plan.name }}</p>{% endif %}</div>
     <a class="c-button c-button--secondary" href="{% url 'settings_account' %}">Tahrirlash</a>
   </header>
   <p class="d2-profile-bio">{{ request.user.bio|default:"O‘zingiz haqingizda qisqa ma’lumot hali kiritilmagan." }}</p>
 
   <dl class="d2-profile-stats">
-    <div><dt>Daraja</dt><dd>{{ request.user.current_level|default:"A1" }}</dd></div>
+    <div><dt>O‘zingiz bildirgan daraja</dt><dd>{{ request.user.self_reported_level_label }}</dd></div>
     <div><dt>XP</dt><dd>{{ request.user.total_xp }}</dd></div>
     <div><dt>Nishon</dt><dd>{{ earned_badges|length }}</dd></div>
   </dl>

@@ -2,7 +2,7 @@
 {% comment %}
   Profil (UserProfileView) — display; tahrirlash Sozlamalar'da.
   Proto: azurelms-proto/app/profile.html.
-  Kontekst: earned_badges, course_certificates, current_plan, total_hours,
+  Kontekst: earned_badges, course_certificates, current_plan,
   telegram_linked / telegram_bot_link / telegram_username, + global notifications.
 {% endcomment %}
 
@@ -30,7 +30,7 @@
         <div style="padding-bottom:4px;"><div style="font-size:21px;font-weight:600;letter-spacing:-.02em;color:var(--ink);">{{ request.user.get_full_name|default:request.user.username }}</div><div style="font-size:13px;color:var(--ink-3);margin-top:2px;">{{ request.user.email }}{% if request.user.phone_number %} · {{ request.user.phone_number }}{% endif %}</div></div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;padding-bottom:4px;">
-        <span style="display:inline-flex;align-items:center;gap:6px;font-family:'Space Mono',monospace;font-size:11px;color:var(--azure);background:var(--azure-soft);padding:6px 12px;border-radius:999px;"><i class="bi bi-patch-check-fill"></i> {{ request.user.current_level|default:"A1" }} · {{ request.user.total_xp }} XP</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-family:'Space Mono',monospace;font-size:11px;color:var(--azure);background:var(--azure-soft);padding:6px 12px;border-radius:999px;"><i class="bi bi-person"></i> O‘zingiz bildirgan daraja · {{ request.user.self_reported_level_label }}</span>
         <button type="button" class="set-btn" data-profile-edit-open aria-expanded="false" aria-controls="profile-edit"><i class="bi bi-pencil"></i> Tahrirlash</button>
       </div>
     </div>
@@ -55,7 +55,6 @@
 
   <!-- Statistikalar -->
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:16px;">
-    <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ total_hours }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Soat o'qildi</div></div>
     <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ request.user.streak_days|default:0 }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Streak</div></div>
     <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ request.user.total_xp }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">XP</div></div>
     <div style="border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:16px;"><div style="font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--ink);">{{ course_certificates|length }}</div><div style="font-size:11.5px;color:var(--ink-3);margin-top:3px;">Sertifikat</div></div>
