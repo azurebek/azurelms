@@ -16,6 +16,22 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-15 [Codex] — Dashboardda tugatilgan darslar hisobi
+
+- `aa71061` web, ustoz paneli, bot va Mini App’da tugatilgan darsni joriy
+  kursdagi `LessonProgress`dan oladi. Bo‘sh kursda foiz ko‘rsatilmaydi.
+  Davomat alohida sanaladi. Profil taxminiy soatlarni chiqarmaydi va daraja
+  foydalanuvchi bildirgan qiymat sifatida belgilanadi.
+- Eski boshqaruv panelidan taxminiy daromad, bitiruv foizi va talabga bog‘liq
+  RAG skani olib tashlandi. Kurs tavsiyasi faol a’zolik bo‘yicha ommabop kurslar
+  ro‘yxati sifatida ko‘rsatiladi.
+- `python manage.py test users.test_dashboard_progress users.test_frontend_v1 core.tests.BackofficeDashboardTests core.test_dashboard_privacy --noinput`
+  44 ta sinovdan 43 tasi o‘tdi. 1 ta PostgreSQL sinovi SQLite’da o‘tkazib yuborildi.
+  Django tizim va migratsiya tekshiruvlari toza. Frontend 247/247.
+- Edge’da Dashboard, Kurslarim, profil, Mini App kurslari, ustoz ro‘yxati va eski
+  boshqaruv paneli 320/390/1280 px da tekshirildi. Yon tomonga toshish va JS
+  xatosi kuzatilmadi. Dashboarddagi davomat havolasi ochildi.
+
 ## 2026-12-15 [Codex] — Imtihon va sertifikat uchun davomat
 
 - `19c5e25` davomat yozuvi yo‘qligini alohida holat sifatida qaytaradi.
