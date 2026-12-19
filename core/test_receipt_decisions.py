@@ -96,15 +96,36 @@ class ReceiptDecisionSurfaceTests(TestCase):
         self.assertIsNotNone(self.enrollment.next_payment_deadline)
         self.assertTrue(self.enrollment.has_active_access())
 
-    def test_the_learner_is_notified(self):
+    def test_first_web_payment_sends_one_notification_even_on_retry(self):
         self.client.force_login(self.owner)
 
         self._decide("verify")
+        self._decide("verify")
 
-        self.assertTrue(
-            Notification.objects.filter(
-                recipient=self.student, category=Notification.CATEGORY_SUBSCRIPTION
-            ).exists()
+        notification = Notification.objects.get(recipient=self.student, category=Notification.CATEGORY_SUBSCRIPTION)
+        self.assertEqual(notification.title, "To'lov tasdiqlandi ✅")
+        self.assertIn("Kursga kirish ochiq", notification.message)
+
+    def test_manual_activation_still_sends_its_notification(self):
+        self.enrollment.status = Enrollment.STATUS_ACTIVE
+        self.enrollment.save(update_fields=["status"])
+
+        notification = Notification.objects.get(recipient=self.student, category=Notification.CATEGORY_SUBSCRIPTION)
+        self.assertEqual(notification.title, "Obuna faollashtirildi")
+
+    def test_renewal_sends_its_own_single_confirmation(self):
+        self.client.force_login(self.owner)
+        self._decide("verify")
+        first_id = self.receipt.pk
+
+        self.receipt = PaymentReceipt.objects.create(enrollment=self.enrollment, amount=250000)
+        self._decide("verify")
+        self.receipt.refresh_from_db()
+        self.assertTrue(self.receipt.is_verified)
+        self.assertCountEqual(
+            Notification.objects.filter(recipient=self.student, category=Notification.CATEGORY_SUBSCRIPTION)
+            .values_list("external_key", flat=True),
+            [f"receipt-verified-{first_id}", f"receipt-verified-{self.receipt.pk}"],
         )
 
     def test_the_decision_is_audited_as_a_web_action(self):

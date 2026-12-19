@@ -393,6 +393,9 @@ Chekni tasdiqlashda delivery qoidasi guruhga yangi qabul ochiqligini, a’zolik
 muzlatilganini, tarif mosligini va bo‘sh joyni amaldagi locklar ichida tekshiradi.
 Qaror rad etilsa chek ko‘rib chiqish uchun saqlanadi. Kursga kirish va bildirishnoma
 faqat muvaffaqiyatli qaror tranzaksiyasida paydo bo‘ladi.
+Chek tasdig‘ini `cohorts/receipt_service.py` bitta bildirishnoma bilan yakunlaydi.
+Ayni tasdiq sababli a’zolik faollashsa, status signali qo‘shimcha xabar
+yaratmaydi. Telegram ulangan bo‘lsa, tasdiq xabari bitta yetkazish yozuviga ega.
 
 **Mas'uliyat:** Cohort va guruhlar, enrollment status va payment lifecycle, checkout, attendance.
 

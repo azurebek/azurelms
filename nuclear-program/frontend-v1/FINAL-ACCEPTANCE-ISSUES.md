@@ -45,7 +45,7 @@ Yangi redesign yoki production mutation vakolati emas.
 | DATA-01 | OPEN · real release verification | Source default karta raqami va seed 2400+/94%/4.9 bor. AWSning amaldagi qiymati bu auditda tekshirilmagan. Rekvizit va marketing dalillari owner bilan tekshiriladi; taxminiy statistika nashr qilinmaydi. |
 | RULE-01 | OPEN · owner decision | Dars access faqat immediate predecessor assignmentsga qaraydi. Qat’iy transitive ketma-ketlik kerakmi — owner qarori; qarorsiz business-rule o‘zgarmaydi. |
 | UX-04 | PARTIAL · auth | [Packet85](UX04-AUTH-CLARITY-PROTOTYPE.md):4 lokal auth formada bitta inline xato+son, native email/required+mismatch birga, first-invalid fokus va44px havolalar;881 Django/246 Node,56responsive+24state. Real V1 duplicate/errorlist/strength, footer/legal va AI onboarding CTA hali ochiq. Native keyboard/AT/owner qabul bajarilmagan. AWS unchanged. |
-| UX-05 | OPEN · notification | Receipt approval va enrollment activation ikkita notification yo‘li; pending→active uchun “yana” noto‘g‘ri. Trigger/idempotency va renew/first activation ajratilib tekshirilsin. |
+| UX-05 | FIXED · lokal test | 2026-12-19. Birinchi chek tasdig‘i bitta to‘lov bildirishnomasini yaratadi. Bog‘langan Telegram hisobi uchun bitta yetkazish yozuvi ochiladi. Takroriy tasdiqda qo‘shimcha xabar chiqmaydi. Uzaytirish uchun alohida to‘lov xabari tekshirildi. |
 | UX-06 | OPEN · public continuity | Logged-in headerda O‘quv maydoni bor, mobilda menyu ichida. Katalog filter/first-fold, detail price/CTA/0 exam, landing CTA, pricing bullet/feature, rich description spacing, favicon fallback tekshiriladi. |
 
 2026-10-15dagi [PUBLIC-01](PUBLIC-REFORM-PLAN.md) ushbu jadvalni yopmaydi;
