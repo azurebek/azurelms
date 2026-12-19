@@ -587,7 +587,7 @@ class PaymentReceipt(models.Model):
             return True
         return period_start <= (today or timezone.localdate())
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, notify_enrollment_status=True, **kwargs):
         if kwargs.get("update_fields") is not None and not kwargs["update_fields"]:
             return
         with transaction.atomic():
@@ -654,6 +654,8 @@ class PaymentReceipt(models.Model):
                 enrollment.pending_plan = None
                 enrollment.checkout_started_at = None
                 fields += ["pending_plan", "checkout_started_at"]
+                if not notify_enrollment_status:
+                    enrollment._suppress_status_change_notifications = True
                 enrollment.save(update_fields=fields)
 
     def delete(self, *args, **kwargs):

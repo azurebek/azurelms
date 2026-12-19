@@ -944,10 +944,14 @@ class AdminReceiptActionTests(TestCase):
         self.assertEqual(self.enrollment.status, "active")
         self.assertIsNotNone(self.enrollment.next_payment_deadline)
 
-        note = Notification.objects.get(recipient=self.student, title="To'lov tasdiqlandi ✅")
-        # Outbox ko'zgusi ham ishlagan (student bog'langan)
+        retry = verify_receipt(self.receipt.id, self.admin)
+        self.assertEqual(retry.code, "already")
+        note = Notification.objects.get(recipient=self.student, category=Notification.CATEGORY_SUBSCRIPTION)
+        self.assertEqual(note.title, "To'lov tasdiqlandi ✅")
+        # Telegramga shu bildirishnomaning bitta nusxasi navbatga qo‘yiladi.
         from bot.models import TelegramOutbox
-        self.assertTrue(TelegramOutbox.objects.filter(notification=note).exists())
+        queued = TelegramOutbox.objects.get(notification__recipient=self.student)
+        self.assertEqual(queued.notification_id, note.pk)
 
     def test_reject_receipt_deletes_and_notifies(self):
         from bot.services import reject_receipt

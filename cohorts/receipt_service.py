@@ -27,6 +27,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 
 from users.models import Notification
+from users.notification_service import create_notification
 
 
 @dataclass
@@ -107,7 +108,8 @@ def verify_receipt(receipt_id, actor, *, source=None, reason="", request=None):
     try:
         with transaction.atomic():
             receipt.is_verified = True
-            receipt.save()
+            # The receipt confirmation already tells the learner that access is open.
+            receipt.save(update_fields=["is_verified"], notify_enrollment_status=False)
     except ValidationError as exc:
         message = " ".join(exc.messages)
         record_audit_event(
@@ -141,7 +143,7 @@ def verify_receipt(receipt_id, actor, *, source=None, reason="", request=None):
     student = receipt.enrollment.student
     course_title = receipt.enrollment.cohort.course.title
     is_difference = receipt.kind == PaymentReceipt.KIND_DIFFERENCE
-    Notification.objects.create(
+    create_notification(
         recipient=student,
         title="To'lov tasdiqlandi ✅",
         message=(
@@ -155,6 +157,7 @@ def verify_receipt(receipt_id, actor, *, source=None, reason="", request=None):
         icon="check-circle",
         url=f"/courses/{receipt.enrollment.cohort.course_id}/",
         category=Notification.CATEGORY_SUBSCRIPTION,
+        external_key=f"receipt-verified-{receipt.pk}",
     )
     return ReceiptDecision(
         ok=True,

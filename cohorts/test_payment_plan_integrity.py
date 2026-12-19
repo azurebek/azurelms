@@ -345,7 +345,8 @@ class ConcurrentPaymentDecisionTests(PaymentFixture, TransactionTestCase):
     def test_two_approvals_produce_one_activation_notification_and_audit(self):
         _, results = self.race([verify_receipt, verify_receipt])
         self.assertCountEqual(results, ["verified", "already"])
-        self.assertEqual(Notification.objects.filter(title="To'lov tasdiqlandi ✅").count(), 1)
+        notification = Notification.objects.get(recipient=self.student, category=Notification.CATEGORY_SUBSCRIPTION)
+        self.assertEqual(notification.title, "To'lov tasdiqlandi ✅")
         self.assertEqual(SystemAuditEvent.objects.filter(action="receipt.verify").count(), 1)
 
     def test_approval_vs_rejection_has_one_winner(self):

@@ -12,6 +12,10 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 
 ## Hozir qayerdamiz?
 
+**2026-12-19 — To‘lov tasdig‘i.** Birinchi to‘lov tasdiqlanganda o‘quvchiga
+bitta «To‘lov tasdiqlandi» bildirishnomasi yaratiladi. Web va Telegram
+tasdiqlashda bir xil qoida ishlaydi.
+
 **2026-12-15 — Dashboarddagi dars va davomat hisobi.** Tugatilgan darslar
 web, ustoz paneli, bot va Mini App’da bir xil qoida bilan hisoblanadi. Davomat
 alohida ko‘rsatiladi, taxminiy o‘qish soatlari olib tashlandi.
