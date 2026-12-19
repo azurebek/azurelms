@@ -16,6 +16,16 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-19 [Codex] — To‘lov tasdig‘iga bitta xabar
+
+- `f4b2da3` chek tasdig‘ida a’zolik statusidan keladigan ikkinchi
+  bildirishnomani bostiradi. Tasdiq xabari chek raqami bilan bog‘lanadi.
+  Web va botda birinchi to‘lov hamda takroriy tasdiq tekshirildi. Telegram
+  ulangan hisob uchun bitta navbat yozuvi yaratildi.
+- `python manage.py test cohorts subscriptions core.test_receipt_decisions core.test_audit_money_and_enrollment bot.tests.AdminReceiptActionTests bot.test_checkout_parity --noinput`
+  281 ta sinovdan 275 tasi o‘tdi, 6 tasi o‘tkazib yuborildi. Tizim va
+  migratsiya tekshiruvlari toza.
+
 ## 2026-12-15 [Codex] — Dashboardda tugatilgan darslar hisobi
 
 - `aa71061` web, ustoz paneli, bot va Mini App’da tugatilgan darsni joriy
