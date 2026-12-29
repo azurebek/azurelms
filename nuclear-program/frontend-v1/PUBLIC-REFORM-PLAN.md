@@ -2654,7 +2654,7 @@ Ochiq risk va keyingi exact slice
 | ID | Qaror | Xavfsiz default | Qaysi slice bloklanadi |
 |---|---|---|---|
 | PUB-D1 | Primary funnel course-firstmi yoki plan-first? | Course-first; global pricing kurs tanlashga olib boradi | PUB1.4a plan-first varianti |
-| PUB-D2 | Registration yopiq paytda waitlist/support bormi? | Faqat existing login va configured real contact; lead collection yo‘q | PUB1.2d/PUB1.4 UX copy |
+| PUB-D2 | Registration yopiq paytda waitlist/support bormi? | Faqat existing login va configured real contact. **2026-12-29 owner qarori:** bosh sahifada ariza formasi ochildi, “lead collection yo‘q” defaulti bekor. [Qoida](../project-context.md#frontend) | PUB1.2d/PUB1.4 UX copy |
 | PUB-D3 | Marketing claimni kim va qancha muddatga tasdiqlaydi? | Evidence/digest/expiry yo‘q claim yashirin | PUB1.2a production publish |
 | PUB-D4 | Certificate verifier public qoladimi, qanday minimal fields? | Current route noindex/no-store; new verifier owner qarorisiz rollout yo‘q; appendixni kengaytirish yo‘q | PUB1.5c–d |
 | PUB-D5 | Privacy/Terms legal approver, version va effective date? | Generic text approved deb ko‘rsatilmaydi; missing readiness red | PUB1.5a production |

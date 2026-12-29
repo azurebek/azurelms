@@ -16,6 +16,30 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Arizalar: sayt formasi va boshqaruv sahifasi
+
+- Bosh sahifa bloklariga ariza formasi qo‘shildi: ism, telefon, kurs. Hisob
+  ochilmaydi, JavaScript’siz ham ishlaydi. Xato bo‘lsa yozilgan matn saqlanib qoladi.
+- `/backoffice/leads/`: ochiq, navbatdagi va yopilgan arizalar, holat, eslatma,
+  qo‘ng‘iroq havolasi. Eskirgan oyna 409 oladi va boshqa xodimning eslatmasini
+  ko‘rsatadi. Butunlay o‘chirish faqat superuserda.
+- Himoya: bir telefon va kurs uchun bitta yangi ariza (baza cheklovi), IP chegarasi,
+  tuzoq maydoni, CSRF. Ism, telefon va eslatma audit, bildirishnoma va
+  Telegram’ga yozilmaydi. Ko‘rish `learner_pii_view` ruxsati bilan.
+- Qabul qarori: `ADMIT — post-launch`, owner so‘rovi. Natija: hisob ochishga
+  tayyor bo‘lmagan odam ham raqam qoldiradi. KPI: arizadan birinchi javobgacha vaqt.
+  Yagona yozuv yo‘li `frontend/lead_service.py`. PUB-D2 defaulti shu qaror bilan bekor.
+- Migratsiya `frontend.0030` bitta jadval qo‘shadi, eski ma’lumotga tegmaydi.
+- `python manage.py test` (`core`, `frontend`, `users`, `sit`, `blog`, `bot`, `aicontrol`, 6 parallel
+  qismda): 2457 ta sinov, 48 tasi o‘tkazib yuborildi. Birinchi yurishda ikkitasi
+  yiqildi: `test_public_meta` yangi manzilni bilmasdi, tuzatildi; `test_runtime_gate`
+  faqat `python -X utf8` bilan yiqiladi, odatiy buyruqda 17/17. Frontend 251/251.
+- Brauzerda 375, 820, 1280 va 1440 px, yorug‘ va tungi mavzu: forma, xato, qabul,
+  ro‘yxat, ariza oynasi, ikki oyna to‘qnashuvi, muharrirdagi namuna.
+- Branch: `claude/homepage-leads`
+- Davom etilishi kerak: maxfiylik siyosatida ariza formasi (ism, telefon) yozilishi
+  va saqlash muddati owner qarori. “Guruhga yozildi” enrollment yaratmaydi.
+
 ## 2026-12-29 [Claude Code] — Bosh sahifa bloklari va muharriri
 
 - Owner bosh sahifani `/backoffice/landing/blocks/`da bloklardan yig‘adi:
