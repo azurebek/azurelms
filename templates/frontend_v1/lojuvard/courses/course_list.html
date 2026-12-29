@@ -1,0 +1,16 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_content %}
+{% block head %}<header class="lj-head"><div class="hb-wrap"><h1>Kurslar</h1><p>Darajangizga mos kursni tanlang. Dastur va narx har kursning ichida.</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="catalog">
+  <form class="lj-filter" action="{% url 'courses' %}" method="get" role="search" aria-label="Kurslarni saralash">
+    <div class="lj-search"><label class="lj-visually-hidden" for="catalog-q">Qidiruv</label><input class="c-field" id="catalog-q" type="search" name="q" value="{{ search_query }}" maxlength="{{ max_query_chars }}" placeholder="Kurs nomi yoki tavsif"></div>
+    <div class="lj-sort"><label class="lj-visually-hidden" for="catalog-sort">Tartib</label><select class="c-field" id="catalog-sort" name="sort"><option value="newest"{% if current_sort == 'newest' %} selected{% endif %}>Avval yangilari</option><option value="oldest"{% if current_sort == 'oldest' %} selected{% endif %}>Avval eskilari</option><option value="popular"{% if current_sort == 'popular' %} selected{% endif %}>Ommabop</option></select></div>
+    <button class="hb-button hb-button--navy" type="submit">Ko‘rsatish</button>
+    <fieldset class="lj-chips"><legend class="lj-visually-hidden">Daraja</legend>{% for value, label in level_choices %}<label class="lj-chip"><input type="checkbox" name="level" value="{{ value }}"{% if value in selected_levels %} checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset>
+  </form>
+  {% if catalog.is_filtered %}<p class="lj-count" role="status">{% if search_query %}Qidiruv: <strong>{{ search_query }}</strong>. {% endif %}{{ page_obj.paginator.count }} ta natija. <a class="lj-link" href="{% url 'courses' %}">Filtrni tozalash</a></p>{% endif %}
+  {% if courses %}<div class="lj-cards">{% for item in courses %}{% include "frontend_v1/lojuvard/course_card.html" %}{% endfor %}</div>
+  {% else %}<div class="lj-empty">{% if catalog.is_filtered %}<h2>Bu filtr bo‘yicha kurs yo‘q</h2><p>Boshqa so‘z yoki darajani tanlang.</p><a class="hb-button hb-button--navy" href="{% url 'courses' %}">Hamma kurslar</a>{% else %}<h2>Hozircha kurslar e’lon qilinmagan</h2>{% endif %}</div>{% endif %}
+  {% include "frontend_v1/public/catalog_pagination.html" %}
+</div>
+{% endblock %}

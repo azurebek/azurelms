@@ -1,0 +1,41 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_content %}
+{% block head %}<header class="lj-head lj-head--split"><div class="hb-wrap">
+  <div class="lj-head__copy">
+    <a class="lj-back" href="{{ public_back_url }}">Hamma kurslar</a>
+    <h1 id="course-title">{{ course.title }}</h1>
+    {% if course.description %}<p>{{ course.description|public_plain:130 }}</p>{% endif %}
+    <p class="lj-facts"><span>{{ course.get_level_display }}</span>{% if facts.lessons %}<span>{{ facts.lessons }} dars</span>{% endif %}{% if facts.modules %}<span>{{ facts.modules }} modul</span>{% endif %}{% if facts.exams %}<span>{{ facts.exams }} imtihon</span>{% endif %}{% if facts.certificate %}<span>Sertifikat</span>{% endif %}</p>
+  </div>
+  {% if offer.available and offer_cta.destination != "study" and offer.lowest_price is not None %}<aside class="lj-offer lj-offer--bar" aria-label="Qisqa taklif">{% else %}<aside class="lj-offer" aria-label="Qisqa taklif">{% endif %}
+    {% if offer_cta.destination == "study" %}<strong>Siz bu kursdasiz</strong><a class="hb-button hb-button--accent" href="{% url 'course_study' course_id=course.pk %}">Darsni davom ettirish</a>
+    {% else %}{% if offer.lowest_price is not None %}<p><strong>{{ offer.lowest_price|public_som }}</strong> so‘mdan, {{ offer.period_days }} kun</p>{% endif %}
+    <p>{% if offer.starts_later %}Keyingi guruh {{ offer.next_start|public_day }} kuni boshlanadi{% else %}{{ offer.reason_label }}{% endif %}</p>
+    <a class="hb-button hb-button--accent" href="#kurs-taklifi">{% if offer.available %}Kursga yozilish{% else %}Batafsil{% endif %}</a>{% endif %}
+  </aside>
+</div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="course-detail">
+  {% if facts.preview_video_url %}<section aria-labelledby="course-video-title"><h2 id="course-video-title">Tanishtiruv videosi</h2><video class="lj-video" controls preload="none" src="{{ facts.preview_video_url }}">Brauzeringiz videoni ko‘rsata olmaydi.</video></section>{% endif %}
+  {% if course.description|public_plain|length > 130 %}<section aria-labelledby="course-about-title"><h2 id="course-about-title">Kurs haqida</h2><div class="lj-rich">{{ course.description|public_rich }}</div></section>{% endif %}
+  {% if modules %}<section class="hb-split" aria-labelledby="course-program-title"><h2 id="course-program-title">Dastur</h2>
+    <div class="hb-mosaic hb-faq">{% for module in modules %}{% with lessons=module.lessons.all %}<details{% if forloop.first %} open{% endif %}><summary><span>{{ module.title }}{% if lessons %}<small>{{ lessons|length }} dars</small>{% endif %}</span><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2V18M2 10H18"/></svg></summary>{% if lessons %}<ol class="lj-lessons">{% for lesson in lessons %}<li>{{ lesson.title }}</li>{% endfor %}</ol>{% endif %}</details>{% endwith %}{% endfor %}</div>
+  </section>{% endif %}
+  {% if facts.certificate or facts.exams or course.instructor %}<div class="hb-mosaic hb-grid">
+    {% if facts.certificate or facts.exams %}<section class="hb-card">{% if facts.certificate %}<h2>Baholash va sertifikat</h2><p>Oraliq va yakuniy imtihondan o‘tganingizdan so‘ng sertifikat beriladi.</p>{% if facts.certificate_conditions %}<p>Qo‘shimcha shartlar:</p><ul class="lj-dots">{% for condition in facts.certificate_conditions %}<li>{{ condition }}</li>{% endfor %}</ul>{% endif %}{% else %}<h2>Baholash</h2><p>Kursda {{ facts.exams }} ta imtihon bor.</p>{% endif %}</section>{% endif %}
+    {% if course.instructor %}<section class="hb-card"><p>O‘qituvchi</p><h2>{{ course.instructor|public_person:"teacher" }}</h2>{% if course.instructor.bio %}<p>{{ course.instructor.bio }}</p>{% endif %}</section>{% endif %}
+  </div>{% endif %}
+  {% if offer_plan_links %}<section id="kurs-taklifi" aria-labelledby="course-plans-title"><h2 id="course-plans-title">Tarifni tanlang</h2>
+    <div class="hb-mosaic hb-grid hb-grid--wide hb-swipe">{% for plan, link in offer_plan_links %}<article class="hb-card hb-plan"><h3>{{ plan.name }}</h3><p class="hb-plan__price"><strong>{{ plan.price|public_som }}</strong> so‘m</p><p>{{ plan.period_days }} kun uchun{% if plan.group_size_claim %}. {{ plan.group_size_claim }}{% endif %}</p>
+      <ul role="list">{% for name in plan.included %}<li>{{ name }}</li>{% endfor %}{% for name in plan.excluded %}<li class="is-excluded">{{ name }} (kirmaydi)</li>{% endfor %}</ul>
+      <a class="hb-button hb-button--quiet" href="{{ link }}">{{ plan.name }} bilan davom etish</a></article>{% endfor %}</div>
+  </section>{% endif %}
+  <section class="hb-mosaic hb-cta"{% if not offer_plan_links %} id="kurs-taklifi"{% endif %} aria-labelledby="course-next-title"><div class="hb-cta__copy">
+    {% if offer_cta.destination == "study" %}<h2 id="course-next-title">Kursga qayting</h2><div class="hb-actions"><a class="hb-button hb-button--accent" href="{% url 'course_study' course_id=course.pk %}">Darsni davom ettirish</a></div>
+    {% elif offer_cta.destination == "checkout" and user.is_authenticated %}<h2 id="course-next-title">Kursga yozilish</h2><p>Keyingi sahifada mavjud guruh va tariflar bilan tanishing.{% if offer.starts_later %} Keyingi guruh {{ offer.next_start|public_day }} kuni boshlanadi.{% endif %}</p><div class="hb-actions"><a class="hb-button hb-button--accent" href="{% url 'cohorts:checkout' course_id=course.pk %}">Kursga yozilish</a></div>
+    {% elif offer_cta.destination == "checkout" %}<h2 id="course-next-title">Yozilish uchun hisobga kiring</h2><p>Kirishdan keyin shu kursga qaytasiz.{% if offer.starts_later %} Keyingi guruh {{ offer.next_start|public_day }} kuni boshlanadi.{% endif %}</p><div class="hb-actions">{% if public_registration_open %}<a class="hb-button hb-button--accent" href="{% url 'register' %}?next={{ intent_next|urlencode }}">Ro‘yxatdan o‘tish</a>{% endif %}<a class="hb-button hb-button--navy" href="{% url 'login' %}?next={{ intent_next|urlencode }}">Kirish</a></div>
+    {% else %}<h2 id="course-next-title">{{ offer.reason_label }}</h2><p role="status">{{ offer.reason_text }}</p><div class="hb-actions"><a class="hb-button hb-button--navy" href="{% url 'courses' %}">Boshqa kurslar</a></div>{% endif %}
+    <p class="lj-cta-links"><a href="{% url 'subscriptions:pricing' %}">Hamma tariflar</a>{% if site_settings.public_contact_phone %}<a href="tel:{{ site_settings.public_contact_phone|cut:' ' }}">{{ site_settings.public_contact_phone }}</a>{% endif %}{% if site_settings.public_contact_email %}<a href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}</p>
+  </div><svg class="hb-cta__pattern" aria-hidden="true"><rect width="100%" height="100%" fill="url(#hb-flower)"/></svg></section>
+</div>
+{% if offer.available and offer_cta.destination != "study" and offer.lowest_price is not None %}<div class="lj-buybar"><span><strong>{{ offer.lowest_price|public_som }} so‘mdan</strong>{% if offer.starts_later %}{{ offer.next_start|public_day }} boshlanadi{% else %}{{ offer.period_days }} kun uchun{% endif %}</span><a class="hb-button hb-button--accent" href="#kurs-taklifi">Yozilish</a></div>{% endif %}
+{% endblock %}

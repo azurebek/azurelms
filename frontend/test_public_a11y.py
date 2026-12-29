@@ -31,7 +31,8 @@ from sit.models import KnowledgeArticle, University, UniversityFaculty, Universi
 from users.models import CustomUser
 
 # PUBLIC-02: editorial ramka ham shu probe'dan o'tadi (V1 ustida, `public_editorial_v1`).
-RENDERERS = (("legacy", False, False), ("v1", True, False), ("editorial", True, True))
+# Lojuvard mustaqil bayroq: faqat V1 ustida turadi.
+RENDERERS = (("legacy", False, False), ("v1", True, False), ("editorial", True, True), ("lojuvard", True, False))
 HREF_RE = re.compile(r'href="([^"]+)"')
 
 
@@ -61,7 +62,8 @@ class A11yWorld(TestCase):
         SiteSettings.objects.update(logo_mark_image="brand/belgi.png")
         BlogPost.objects.filter(pk=self.post.pk).update(cover_image="blog/covers/muqova.jpg")
 
-    def renderer(self, v1, editorial=False):
+    def renderer(self, v1, editorial=False, lojuvard=False):
+        FeatureFlag.objects.update_or_create(slug="public_lojuvard_v1", defaults={"enabled": lojuvard})
         for slug in ("frontend_v1_public", "frontend_v1_auth"):
             FeatureFlag.objects.update_or_create(slug=slug, defaults={"enabled": v1})
         FeatureFlag.objects.update_or_create(slug="public_editorial_v1", defaults={"enabled": editorial})
@@ -83,7 +85,7 @@ class A11yWorld(TestCase):
 class ProbeTests(A11yWorld):
     def test_public_auth_and_state_pages_have_no_findings(self):
         for renderer, v1, editorial in RENDERERS:
-            self.renderer(v1, editorial)
+            self.renderer(v1, editorial, renderer == "lojuvard")
             for who in ("guest", "member"):
                 client = Client()
                 if who == "member":
@@ -140,7 +142,7 @@ class NoScriptJourneyTests(A11yWorld):
 
     def test_catalog_blog_and_sit_work_without_javascript(self):
         for renderer, v1, editorial in RENDERERS:
-            self.renderer(v1, editorial)
+            self.renderer(v1, editorial, renderer == "lojuvard")
             with self.subTest(renderer=renderer, flow="catalog"):
                 page = self.client.get(reverse("courses")).content.decode()
                 results = self.submit(self.client, reverse("courses"), self.form_with(page, "q"), q="Turk").content.decode()
@@ -159,7 +161,7 @@ class NoScriptJourneyTests(A11yWorld):
 
     def test_login_reset_and_comment_work_without_javascript(self):
         for renderer, v1, editorial in RENDERERS:
-            self.renderer(v1, editorial)
+            self.renderer(v1, editorial, renderer == "lojuvard")
             client = Client()
             with self.subTest(renderer=renderer, flow="login"):
                 page = client.get(reverse("login")).content.decode()
@@ -178,8 +180,11 @@ class NoScriptJourneyTests(A11yWorld):
             with self.subTest(renderer=renderer, flow="reset"):
                 guest = Client()
                 mail.outbox = []
+                # Bitta emailga tiklash so'rovi cheklangan: har renderer o'z manzili bilan.
+                email = f"azo-{renderer}@example.test"
+                CustomUser.objects.filter(pk=self.member.pk).update(email=email)
                 page = guest.get(reverse("password_reset")).content.decode()
-                response = self.submit(guest, reverse("password_reset"), self.form_with(page, "email"), email="azo@example.test")
+                response = self.submit(guest, reverse("password_reset"), self.form_with(page, "email"), email=email)
                 self.assertEqual(response.status_code, 302)
 
 

@@ -1,0 +1,10 @@
+{% load public_content %}{% comment %}Kurs kartasi: kompyuterda ustun, telefonda chapida daraja turgan qator. `heading` — h2 yoki h3.{% endcomment %}
+<a class="hb-card lj-course" href="{% url 'course_detail' item.pk %}{% if catalog_return_to %}?return_to={{ catalog_return_to|urlencode }}{% endif %}">
+  <span class="lj-course__cover">{% if item.uses_uploaded_image_cover %}<img src="{{ item.cover_media_url }}" alt="" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><use href="#hb-m{% if item.pk|divisibleby:2 %}0{% else %}4{% endif %}"/></svg><b>{{ item|course_level_code|default:item.get_level_display }}</b>{% endif %}</span>
+  <span class="lj-course__copy">
+    <{{ heading|default:"h2" }}>{{ item.title }}</{{ heading|default:"h2" }}>
+    {% if item.description %}<span class="lj-course__text">{{ item.description|public_plain:180 }}</span>{% endif %}
+    <span class="lj-facts">{% with lessons=item.lessons_count %}{% if lessons %}<span>{{ lessons }} dars</span>{% endif %}{% endwith %}{% if item.instructor %}<span>{{ item.instructor|public_person:"teacher" }}</span>{% endif %}</span>
+    {% if item.public_offer %}<span class="lj-course__offer">{% if item.public_offer.lowest_price is not None %}<strong>{{ item.public_offer.lowest_price|public_som }} so‘mdan</strong>{% endif %}<span>{% if item.public_offer.starts_later %}{{ item.public_offer.next_start|public_day }} boshlanadi{% else %}{{ item.public_offer.reason_label }}{% endif %}</span></span>{% endif %}
+  </span>
+</a>

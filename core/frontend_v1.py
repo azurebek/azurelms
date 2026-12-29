@@ -10,6 +10,7 @@ from core.flags import flag_enabled, flags_enabled
 
 
 PLATFORM_CALM_FLAG = "platform_calm_v1"
+LOJUVARD_FLAG = "public_lojuvard_v1"
 
 
 def calm_template_names(template, *, enabled):
@@ -199,6 +200,7 @@ class FrontendLoginView(FrontendV1Mixin, LoginView):
             "frontend_v1_public",
             "public_editorial_v1",
             PLATFORM_CALM_FLAG,
+            LOJUVARD_FLAG,
         )
 
     @property
@@ -215,11 +217,13 @@ class FrontendLoginView(FrontendV1Mixin, LoginView):
         return (
             self.frontend_v1_enabled
             and flags["frontend_v1_public"]
-            and (flags["public_editorial_v1"] or flags[PLATFORM_CALM_FLAG])
+            and (flags["public_editorial_v1"] or flags[PLATFORM_CALM_FLAG] or flags[LOJUVARD_FLAG])
         )
 
     def get_template_names(self):
         if self.auth_editorial_enabled:
+            if self.login_renderer_flags[LOJUVARD_FLAG]:
+                return ["frontend_v1/lojuvard/login.html"]
             if self.platform_calm_enabled:
                 return ["frontend_v1/calm/login.html", "frontend_v1/editorial/login.html", self.frontend_v1_template]
             return ["frontend_v1/editorial/login.html"]
@@ -248,6 +252,8 @@ class FrontendLoginView(FrontendV1Mixin, LoginView):
                     "Yorug‘ yoki qorong‘i mavzu — tanlovingiz saqlanadi",
                 ),
             )
+            if self.login_renderer_flags[LOJUVARD_FLAG]:
+                context["platform_calm_v1"] = False
         return context
 
     def get_form(self, form_class=None):

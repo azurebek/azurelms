@@ -14,7 +14,7 @@ from core.audit import audit_trail_for
 from core.backoffice_navigation import CALM_FLAG, flags
 from core.frontend_v1 import calm_template_names
 from frontend.models import LandingRevision
-from frontend.public_content import current_renderer, home_projection
+from frontend.public_content import classic_home_renderer, home_projection
 from frontend.public_v1 import render_public
 from .landing_changes import (
     STEP_FIELDS, current_state, ordered_steps, preview_digest, preview_values, publish, snapshot, state_digest,
@@ -58,7 +58,7 @@ def landing(request):
     page, rows = current_state()
     before = snapshot(page, rows)
     base = state_digest(before, request.user)
-    renderer = current_renderer()
+    renderer = classic_home_renderer()
     post = request.POST if request.method == "POST" else None
     action = post.get("action", "") if post is not None else ""
     restoring = action in {"preview_rollback", "rollback"}

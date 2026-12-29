@@ -1,0 +1,21 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_content %}
+{% block head %}<header class="lj-head"><div class="hb-wrap"><h1>{{ landing_settings.hero_title }}</h1><p>{{ landing_settings.hero_description }}</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="blog">
+  <div class="lj-tools"><form class="lj-filter" action="{% url 'blog:list' %}" method="get" role="search">
+    {% if active_tag %}<input type="hidden" name="tag" value="{{ active_tag }}">{% endif %}
+    <div class="lj-search"><label class="lj-visually-hidden" for="blog-q">{{ landing_settings.search_label }}</label><input class="c-field" id="blog-q" name="q" type="search" value="{{ search_query }}" maxlength="{{ max_query_chars }}" placeholder="{{ landing_settings.search_placeholder }}"></div><button class="hb-button hb-button--navy" type="submit">Qidirish</button>
+  </form>
+  {% if tag_links %}<nav class="lj-chips" aria-label="Mavzu bo‘yicha saralash"><a class="lj-chip" href="{{ all_tags_url }}"{% if not active_tag %} aria-current="page"{% endif %}>Barchasi</a>{% for tag in tag_links %}<a class="lj-chip" href="{{ tag.url }}"{% if tag.current %} aria-current="page"{% endif %}>{{ tag.name }}</a>{% endfor %}</nav>{% endif %}</div>
+  {% if blog_query.is_filtered %}<p class="lj-count" role="status">{{ page_obj.paginator.count }} ta maqola. <a class="lj-link" href="{% url 'blog:list' %}">Filtrni tozalash</a></p>{% endif %}
+  {% if featured_post %}<a class="hb-mosaic lj-featured" href="{{ featured_post.get_absolute_url }}{% if blog_return_to %}?return_to={{ blog_return_to|urlencode }}{% endif %}">
+    <span class="lj-featured__media">{% if featured_post.cover_image %}<img src="{{ featured_post.cover_image.url }}" alt="{{ featured_post.cover_alt_text }}" decoding="async">{% else %}{% include "frontend_v1/lojuvard/pattern.html" %}{% endif %}</span>
+    <span class="lj-featured__copy">{% with tag=featured_post.tags.all.0 %}{% if tag %}<span class="lj-tag">{{ tag.name }}</span>{% endif %}{% endwith %}<h2>{{ featured_post.title }}</h2>{% if featured_post.excerpt %}<span class="lj-post__text">{{ featured_post.excerpt }}</span>{% endif %}
+      <span class="lj-meta">{{ featured_post.author|public_person:"author" }}, <time datetime="{{ featured_post.published_at|date:'c' }}">{{ featured_post.published_at|public_date }}</time>, {{ featured_post.reading_time_minutes }} daqiqa</span></span>
+  </a>{% endif %}
+  {% if posts %}<section class="lj-cards lj-cards--posts" aria-label="{{ landing_settings.stories_title }}">{% for item in posts %}{% if featured_post %}{% include "frontend_v1/lojuvard/blog/card.html" with heading="h3" %}{% else %}{% include "frontend_v1/lojuvard/blog/card.html" %}{% endif %}{% endfor %}</section>
+  {% elif blog_query.is_filtered %}<div class="lj-empty"><h2>Maqola topilmadi</h2><p>Boshqa so‘z yoki mavzu bilan urinib ko‘ring.</p></div>
+  {% elif not featured_post %}<div class="lj-empty"><h2>Hozircha maqola yo‘q</h2><p>Yangi maqolalar e’lon qilinganda shu yerda chiqadi.</p></div>{% endif %}
+  {% include "frontend_v1/public/catalog_pagination.html" with pages_label="Blog sahifalari" %}
+</div>
+{% endblock %}

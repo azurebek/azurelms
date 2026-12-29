@@ -3,7 +3,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 
-from frontend.public_content import EDITORIAL, current_renderer
+from frontend.public_content import DOCUMENT_RENDERERS, current_renderer
 from frontend.public_documents import project_public_document
 from frontend.public_query import MAX_QUERY_CHARS, pagination_context
 from frontend.public_v1 import render_public, safe_return_to
@@ -120,7 +120,7 @@ def knowledge_detail(request, slug):
         "article": article,
         "is_preview": include_unpublished and not article.is_published,
     }
-    if renderer == EDITORIAL:
+    if renderer in DOCUMENT_RENDERERS:
         context["article_document"] = project_public_document(article.body, prefix="guide")
     return render_public(
         request,

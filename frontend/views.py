@@ -3,7 +3,7 @@ from django.utils.cache import patch_cache_control
 from django.views.decorators.http import require_http_methods
 
 from .home_page import FLAG as HOME_BLOCKS_FLAG, home_renderer, render_published, submit_lead
-from .public_content import EDITORIAL, about_projection, current_renderer, home_projection
+from .public_content import DOCUMENT_RENDERERS, about_projection, current_renderer, home_projection
 from .public_documents import project_public_document
 from .public_v1 import render_public
 from .models import LegalPage
@@ -52,7 +52,7 @@ def legal_page_view(request, page_type):
     else:
         page = LegalPage.published(page_type)
     context.update(legal_page=page, legal_title=page.title if page else LegalPage.UNAVAILABLE_TITLES[page_type])
-    if renderer == EDITORIAL and page is not None:
+    if renderer in DOCUMENT_RENDERERS and page is not None:
         context["legal_document"] = project_public_document(page.content, prefix=f"legal-{page_type}")
     response = render_public(request, "legal_page.html", context, renderer=renderer)
     if page is None:

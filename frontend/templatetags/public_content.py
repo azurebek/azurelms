@@ -47,12 +47,26 @@ def public_som(value):
     return f"{number:,}".replace(",", "\u00a0")
 
 
-@register.filter
+@register.filter(expects_localtime=True)
 def public_day(value):
     """Sana o'zbekcha: `5-yanvar`. Django'ning `date` filtri `LANGUAGE_CODE` tufayli inglizcha oy beradi."""
     from users.frontend_v1_records import MONTHS
 
     return f"{value.day}-{dict(MONTHS)[value.month].lower()}" if value else ""
+
+
+@register.filter(expects_localtime=True)
+def public_date(value):
+    """To'liq sana o'zbekcha: `5-yanvar, 2027`."""
+    return f"{public_day(value)}, {value.year}" if value else ""
+
+
+@register.filter
+def course_level_code(course):
+    """Kartadagi katta yozuv: `A1` yoki `B1–B2` (bosh sahifadagi bilan bir qoida)."""
+    from frontend.home_page import level_code
+
+    return level_code(course)
 
 
 @register.filter

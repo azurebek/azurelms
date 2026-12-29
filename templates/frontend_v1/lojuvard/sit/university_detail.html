@@ -1,0 +1,31 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load static public_v1 public_content %}
+{% block public_head %}<script defer src="{% static 'frontend_v1/js/sit-programs.js' %}"></script>{% endblock %}
+{% block head %}<header class="lj-head lj-head--split"><div class="hb-wrap">
+  <div class="lj-head__copy"><a class="lj-back" href="{{ public_back_url }}">Universitetlar</a><h1>{{ university.name }}</h1><p class="lj-facts"><span>{{ university.city }}</span><span>{{ university.get_university_type_display }}</span></p></div>
+  <aside class="lj-offer" id="qabul" aria-labelledby="sit-admission-title"><h2 id="sit-admission-title">Qabul</h2>
+    <p><span class="lj-status {{ university.admission_badge_class }}">{{ university.get_admission_status_display }}</span>{% if university.admission_deadline %} <time datetime="{{ university.admission_deadline|date:'Y-m-d' }}">{{ university.admission_deadline|public_date }}</time> gacha{% endif %}</p>
+    <dl>{% if university.academic_year %}<div><dt>O‘quv yili</dt><dd>{{ university.academic_year }}</dd></div>{% endif %}<div><dt>Kontrakt</dt><dd>{{ university.display_tuition_from }}</dd></div>{% if university.last_verified_on %}<div><dt>Tekshirilgan</dt><dd>{{ university.last_verified_on|public_date }}</dd></div>{% endif %}</dl>
+    {% if university.application_help_enabled and university.is_published %}<a class="hb-button hb-button--accent" href="{% url 'sit:inquiry_create' university.slug %}">Murojaat yuborish</a>{% endif %}
+  </aside>
+</div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="sit-university">
+  {% if university.description %}<p class="lj-lead">{{ university.description|linebreaksbr }}</p>{% endif %}
+  {% if program_sections %}<section aria-labelledby="programs-title" data-sit-programs><h2 id="programs-title">Dasturlar</h2>
+    <nav class="lj-chips" aria-label="Daraja" data-sit-tab-list>{% for section in program_sections %}<a class="lj-chip" id="program-tab-{{ section.value }}" href="#program-{{ section.value }}" data-sit-tab>{{ section.label }}</a>{% endfor %}</nav>
+    {% for section in program_sections %}<section class="lj-programs" id="program-{{ section.value }}" aria-labelledby="program-tab-{{ section.value }}" data-sit-panel>{% for group in section.faculty_groups %}<h3>{{ group.faculty.name }}</h3><ul class="hb-mosaic lj-rows" role="list">{% for program in group.programs %}<li><div><strong>{{ program.name }}</strong><span>{{ program.get_language_display }}, {{ program.duration }}</span><b>{{ program.display_tuition }} / yil</b></div></li>{% endfor %}</ul>{% endfor %}</section>{% endfor %}
+  </section>{% endif %}
+  {% if university.visible_requirements or university.visible_required_documents or university.visible_preparation_courses or university.visible_service_items %}<div class="hb-mosaic hb-grid hb-grid--wide">
+    {% if university.visible_requirements %}<section class="hb-card"><h2>Qabul talablari</h2><ul class="lj-dots">{% for item in university.visible_requirements %}<li>{{ item.text }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if university.visible_required_documents %}<section class="hb-card"><h2>Kerakli hujjatlar</h2><ul class="lj-dots">{% for item in university.visible_required_documents %}<li>{{ item.text }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if university.visible_preparation_courses %}<section class="hb-card"><h2>Til tayyorlov kursi</h2>{% for course in university.visible_preparation_courses %}<p>{{ course.language }}, {{ course.duration }}, {{ course.display_tuition }}</p>{% endfor %}<p><a class="lj-link" href="{% url 'courses' %}">Turk tili kurslari</a></p></section>{% endif %}
+    {% if university.visible_service_items %}<section class="hb-card"><h2>Yordam xizmati</h2><ul class="lj-dots">{% for item in university.visible_service_items %}<li>{{ item.text }}</li>{% endfor %}</ul></section>{% endif %}
+  </div>{% endif %}
+  {% if university.cover_image or university.visible_media_items %}<section aria-labelledby="gallery-title"><h2 id="gallery-title">Galereya</h2><div class="hb-mosaic hb-grid hb-swipe">
+    {% if university.cover_image %}<img class="lj-photo" src="{{ university.cover_image.url }}" alt="" loading="lazy" decoding="async">{% endif %}
+    {% for media in university.visible_media_items %}{% if media.media_type == 'image' and media.image %}<figure class="lj-photo"><img src="{{ media.image.url }}" alt="{{ media.caption }}" loading="lazy" decoding="async">{% if media.caption %}<figcaption>{{ media.caption }}</figcaption>{% endif %}</figure>{% else %}{% with href=media.video_url|public_url %}{% if href %}<a class="hb-card lj-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ media.caption|default:"Videoni ochish" }}</a>{% endif %}{% endwith %}{% endif %}{% endfor %}</div></section>{% endif %}
+  <section class="hb-card lj-sources" aria-labelledby="sources-title"><h2 id="sources-title">Rasmiy ma’lumot</h2>
+    {% if university.application_help_enabled %}{% if site_settings.public_contact_phone or site_settings.public_contact_email %}<p data-sit-help-contact>Hujjat topshirish bo‘yicha savol:{% if site_settings.public_contact_phone %} <a class="lj-link" href="tel:{{ site_settings.public_contact_phone|cut:' ' }}">{{ site_settings.public_contact_phone }}</a>{% endif %}{% if site_settings.public_contact_email %} <a class="lj-link" href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}</p>{% else %}<p data-sit-help-unavailable>Qabul talablari va hujjatlarni rasmiy universitet saytidan tekshiring.</p>{% endif %}{% endif %}
+    <p>{% with href=university.source_url|public_url %}{% if href %}<a class="lj-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">Rasmiy manba</a>{% endif %}{% endwith %} {% with href=university.official_website|public_url %}{% if href %}<a class="lj-link" href="{{ href }}" target="_blank" rel="noopener noreferrer">Universitet sayti</a>{% endif %}{% endwith %}</p></section>
+</div>
+{% endblock %}

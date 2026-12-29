@@ -1369,9 +1369,11 @@ def certificate_verify(request, token):
 
     from . import certificate_verifier as verifier
 
-    enabled = flags_enabled("certificate_public_verifier", "platform_calm_v1")
+    enabled = flags_enabled("certificate_public_verifier", "platform_calm_v1", "public_lojuvard_v1")
     template = (["frontend_v1/calm/public/certificate_verify.html", "courses/certificate_verify.html"]
                 if enabled["platform_calm_v1"] else "courses/certificate_verify.html")
+    if enabled["public_lojuvard_v1"]:
+        template = "frontend_v1/lojuvard/certificate_verify.html"
     if not enabled["certificate_public_verifier"]:
         return render(request, template, {"result": None}, status=404)
     decision = auth_abuse.certificate_verify_blocked(request)
