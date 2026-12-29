@@ -1,7 +1,7 @@
 {% load static public_v1 %}{% comment %}Lojuvard menyusi: bosh sahifa va ichki sahifalar uchun bitta. Ichki sahifa `header_signed_in` va shu sahifaga qaytadigan `header_login`ni beradi; bosh sahifa va uning namunasida doim mehmon ko‘rinishi.{% endcomment %}
 {% url 'login' as login_url_plain %}{% with signed_in=header_signed_in|default:False login_href=header_login|default:login_url_plain %}
-<header class="hb-header{% if not site_settings.logo_image %} hb-header--navy{% endif %}"><div class="hb-header__bar">
-  <a class="hb-brand" href="{% url 'home' %}">{% if site_settings.logo_image %}{% include "components/brand_logo.html" with use_wordmark=True image_class="hb-logo" %}{% else %}{% include "components/brand_logo.html" with mark_class="hb-brand__mark" %}{% endif %}</a>
+<header class="hb-header{% if not site_settings.logo_image or site_settings.logo_dark_image %} hb-header--navy{% endif %}"><div class="hb-header__bar">
+  <a class="hb-brand" href="{% url 'home' %}">{% include "frontend_v1/lojuvard/brand.html" with media="(max-width:640px)" %}</a>
   <nav class="hb-nav hb-nav--wide" aria-label="Asosiy navigatsiya">{% include "frontend_v1/public/header_links.html" %}</nav>
   <div class="hb-header__actions">
     {% if signed_in %}<a class="hb-button hb-button--quiet hb-cabinet" href="{% url 'dashboard' %}">O‘quv maydoni</a>{% else %}<a class="hb-nav-link hb-nav--wide hb-login" href="{{ login_href }}">Kirish</a>

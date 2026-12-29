@@ -16,6 +16,7 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 
 from aicontrol.models import FeatureFlag
+from frontend.models import SiteSettings
 from frontend.test_public_a11y import A11yWorld
 from sit.models import KnowledgeArticle
 
@@ -92,6 +93,20 @@ class RendererTests(LojuvardWorld):
         self.assertIn("data-notice-close", page)
         self.assertIn("js/notices.js", page)
         self.assertNotIn("notices.js", self.html(reverse("courses")))
+
+    def test_dark_logo_is_used_only_where_the_background_is_navy(self):
+        def show(**images):
+            SiteSettings.objects.update_or_create(pk=SiteSettings.current().pk or 1, defaults=images)
+            return self.html(reverse("courses")), self.html(reverse("login"))
+
+        for page in show(logo_image="site/logo/och.png", logo_dark_image=""):
+            self.assertNotIn("<source", page)
+            self.assertNotRegex(page, r'class="(hb-header hb-header|lj-auth lj-auth)--navy')
+        courses, login = show(logo_image="site/logo/och.png", logo_dark_image="site/logo/toq.png")
+        for page in (courses, login):
+            self.assertRegex(page, r'<source media="\(max-width:[^"]+" srcset="[^"]*toq\.png">\s*<img[^>]+och\.png')
+            self.assertRegex(page, r'class="(hb-header hb-header|lj-auth lj-auth)--navy')
+        self.assertRegex(courses.split("hb-footer__brand")[1], r'^[^>]*>\s*<img[^>]+toq\.png')
 
     def test_each_auth_page_has_its_own_form_and_keeps_the_script_hooks(self):
         login = self.html(reverse("login") + "?next=/courses/")

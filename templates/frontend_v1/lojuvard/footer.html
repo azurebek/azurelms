@@ -1,6 +1,6 @@
 {% load public_v1 public_content %}<footer class="hb-footer"><div class="hb-wrap">
   <div class="hb-footer__grid">
-    <div><strong class="hb-footer__brand">{{ site_settings.brand_name|default:"AzureLMS" }}</strong><p>{{ public_page_settings.footer_tagline }}</p>
+    <div><strong class="hb-footer__brand hb-brand">{% if site_settings.logo_dark_image %}{% include "components/brand_logo.html" with use_wordmark=True dark=True image_class="hb-logo" %}{% else %}{{ site_settings.brand_name|default:"AzureLMS" }}{% endif %}</strong><p>{{ public_page_settings.footer_tagline }}</p>
       {% with telegram_url=site_settings.telegram_url|public_nav %}{% if telegram_url %}<a href="{{ telegram_url }}" target="_blank" rel="noopener noreferrer">Telegram</a>{% endif %}{% endwith %}
       {% if site_settings.public_contact_email %}<a href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}</div>
     {% for group_title, links in footer_groups %}{% if links %}<nav aria-label="Footer: {{ group_title }}"><details open data-footer-fold="one"><summary>{{ group_title }}</summary>{% for item in links %}{% include "frontend_v1/public/nav_link.html" %}{% endfor %}</details></nav>{% endif %}{% endfor %}
