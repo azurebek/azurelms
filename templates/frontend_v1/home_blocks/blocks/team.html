@@ -1,0 +1,8 @@
+{% load public_content %}<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
+{% if block.empty_note %}<p class="hb-empty">Saytda ko‘rinmaydi. {{ block.empty_note }}</p>{% endif %}
+{% if block.items %}<div class="hb-mosaic hb-grid">{% for person in block.items %}<article class="hb-card hb-person">
+  <div class="hb-person__photo">{% if person.avatar %}<img src="{{ person.avatar.url }}" alt="{{ person.name }}" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hb-m2"/></svg>{% endif %}</div>
+  <h3>{{ person.name }}</h3><p class="hb-person__role">{{ person.role_1 }}{% if person.role_2 %}, {{ person.role_2 }}{% endif %}</p><p>{{ person.bio|public_plain:200 }}</p>
+</article>{% endfor %}</div>{% endif %}
+</div></section>

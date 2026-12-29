@@ -1,0 +1,3 @@
+<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-mosaic hb-cta"><div class="hb-cta__copy"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}{% if block.href %}<a class="hb-button hb-button--accent" href="{{ block.href }}">{{ block.f.button }}</a>{% endif %}</div><svg class="hb-cta__pattern" aria-hidden="true"><rect width="100%" height="100%" fill="url(#hb-flower)"/></svg></div>
+</div></section>

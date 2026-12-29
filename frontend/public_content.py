@@ -30,6 +30,7 @@ V1 = "v1"
 # PUBLIC-02: V1 ma'lumoti, editorial ramka/shablon. Proyeksiyalar uni V1 kabi o'qiydi (faqat LEGACY farq qiladi).
 EDITORIAL = "editorial"
 CALM = "calm"
+RENDERER_FLAGS = ("frontend_v1_public", "public_editorial_v1", "platform_calm_v1")
 HOME_COURSE_LIMIT = 3
 TESTIMONIAL_LIMIT = 3
 # Editorial bosh sahifa bandlari: Journal (1 tanlangan + 3), Turkiyada o'qish (3 universitet).
@@ -43,7 +44,16 @@ def current_renderer():
     Uchala flag bitta so'rovda o'qiladi — renderer qarori ochiq sahifalarning qulflangan so'rov byudjetiga
     yangi so'rov qo'shmaydi. Editorial faqat V1 ustida ishlaydi: `frontend_v1_public` o'chiq bo'lsa legacy.
     """
-    flags = flags_enabled("frontend_v1_public", "public_editorial_v1", "platform_calm_v1")
+    return renderer_with()[0]
+
+
+def renderer_with(*slugs):
+    """`(renderer, bayroqlar)` — sahifaning o'z bayrog'i ham renderer bilan bitta so'rovda o'qiladi."""
+    flags = flags_enabled(*RENDERER_FLAGS, *slugs)
+    return _renderer_from(flags), flags
+
+
+def _renderer_from(flags):
     if not flags["frontend_v1_public"]:
         return LEGACY
     if flags["platform_calm_v1"]:

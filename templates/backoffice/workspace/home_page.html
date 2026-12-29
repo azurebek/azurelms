@@ -1,0 +1,45 @@
+{% extends "backoffice/workspace/base.html" %}{% load static %}
+{% block workspace_section %}Bosh sahifa bloklari{% endblock %}
+{% block workspace_main_class %}he-main{% endblock %}
+{% block workspace_media %}
+<link rel="stylesheet" href="{% static 'backoffice/home-editor.css' %}">
+<script type="module" src="{% static 'backoffice/home-editor.mjs' %}"></script>
+{% endblock %}
+{% block workspace_content %}
+<section id="home-editor" class="he" data-command-url="{% url 'backoffice_home_command' %}" data-preview-url="{% url 'backoffice_home_preview' %}" data-image-url="{% url 'backoffice_home_image' %}">
+  <div hidden>{% csrf_token %}</div>
+  <header class="he-bar">
+    <div class="he-bar__title"><h1>Bosh sahifa</h1><p data-status role="status" aria-live="polite">Yuklanmoqda…</p></div>
+    <div class="he-bar__actions">
+      <button type="button" class="ws-button" data-open="history">Tarix</button>
+      <button type="button" class="ws-button" data-discard disabled>Qoralamani bekor qilish</button>
+      <button type="button" class="ws-button ws-button-primary" data-open="publish" disabled>Saytga chiqarish</button>
+    </div>
+  </header>
+  {% if not home_live %}<p class="ws-notice he-notice">Saytda hozir oldingi bosh sahifa turibdi. Yangisini tayyorlab chiqaring, keyin <a class="ws-link" href="{% url 'backoffice_feature_flags' %}">Yoqish/o‘chirish</a> bo‘limida “Bosh sahifa — bloklardan yig‘ilgan yangi ko‘rinish”ni yoqing.</p>{% endif %}
+  <div class="ws-notice ws-notice-error he-notice" data-error role="alert" hidden><span data-error-text></span> <button type="button" class="ws-link-button" data-error-action hidden></button></div>
+  <noscript><p class="ws-notice">Muharrir uchun brauzerda JavaScript yoqilgan bo‘lishi kerak.</p></noscript>
+  <div class="he-tabs" role="group" aria-label="Muharrir paneli"><button type="button" class="ws-button" data-pane="edit" aria-pressed="true">Tahrirlash</button><button type="button" class="ws-button" data-pane="preview" aria-pressed="false">Ko‘rinish</button></div>
+  <div class="he-grid" data-active-pane="edit">
+    <div class="he-panel" data-panel></div>
+    <div class="he-stage">
+      <div class="he-stage__bar"><span>Mehmon ko‘radigan ko‘rinish</span><div role="group" aria-label="Ekran o‘lchami"><button type="button" class="ws-button ws-button-small" data-device="desktop" aria-pressed="true">Kompyuter</button><button type="button" class="ws-button ws-button-small" data-device="phone" aria-pressed="false">Telefon</button></div></div>
+      <div class="he-frame" data-frame-box><iframe title="Bosh sahifa namunasi" sandbox="allow-same-origin" data-frame></iframe></div>
+    </div>
+  </div>
+  <dialog class="he-dialog" data-dialog="add" aria-labelledby="he-add-title"><div class="he-dialog__head"><h2 id="he-add-title">Blok qo‘shish</h2><button type="button" class="ws-icon-button" data-close aria-label="Yopish">×</button></div><div class="he-add" data-add-list></div></dialog>
+  <dialog class="he-dialog" data-dialog="history" aria-labelledby="he-history-title"><div class="he-dialog__head"><h2 id="he-history-title">Nashrlar tarixi</h2><button type="button" class="ws-icon-button" data-close aria-label="Yopish">×</button></div><p class="ws-muted">Tanlangan nashr qoralamaga qo‘yiladi. Saytga chiqishi uchun uni qayta chiqarasiz.</p><div data-history></div></dialog>
+  <dialog class="he-dialog" data-dialog="publish" aria-labelledby="he-publish-title"><div class="he-dialog__head"><h2 id="he-publish-title">Saytga chiqarish</h2><button type="button" class="ws-icon-button" data-close aria-label="Yopish">×</button></div>
+    <form data-publish-form><ul class="he-changes" data-changes></ul>
+      <label class="he-field"><span>Nega o‘zgartirdingiz?</span><input type="text" name="reason" minlength="3" maxlength="240" required placeholder="Masalan: yanvar guruhi e’lon qilindi"></label>
+      <label class="he-check"><input type="checkbox" name="confirmed" required><span>Namunani ko‘rdim, saytga chiqarilsin</span></label>
+      <button type="submit" class="ws-button ws-button-primary">Saytga chiqarish</button></form></dialog>
+  <dialog class="he-dialog" data-dialog="image" aria-labelledby="he-image-title"><div class="he-dialog__head"><h2 id="he-image-title">Rasm tanlash</h2><button type="button" class="ws-icon-button" data-close aria-label="Yopish">×</button></div>
+    <div class="he-images" data-images></div>
+    <form data-image-form><h3>Yangi rasm yuklash</h3>
+      <label class="he-field"><span>Fayl (JPG, PNG yoki WebP, 5 MB gacha)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp" required></label>
+      <label class="he-field"><span>Rasmda nima bor?</span><input type="text" name="alt" minlength="3" maxlength="160" required placeholder="Masalan: noutbuk atrofidagi talabalar"></label>
+      <button type="submit" class="ws-button">Yuklash</button></form></dialog>
+  {{ home_catalog|json_script:"home-catalog" }}{{ home_state|json_script:"home-state" }}
+</section>
+{% endblock %}

@@ -538,6 +538,18 @@ qaytarish uchun saqlanadi. `/backoffice/site-settings/` aloqa va to‘lovni
 `SiteSettings`ga yozadi. Legacy checkout, V1 checkout, Telegram va reliz
 tekshiruvi `frontend/payment_details.py`dan bir xil rekvizit oladi.
 
+**Bosh sahifa bloklari (2026-12-29).** `public_home_blocks_v1` va
+`frontend_v1_public` yoqilganda bosh sahifa bloklardan chiziladi. Blok turlari,
+maydonlari va tekshiruvi `frontend/home_blocks.py`da. Yagona yozuv yo‘li
+`frontend/home_service.py`: `HomePageState` qoralamani va `revision`ni,
+`HomePageVersion` o‘zgarmas nashrlarni, `HomePageImage` rasmlarni saqlaydi.
+Nashr sabab, tasdiq va `home_page.publish` auditini talab qiladi. Tarixdagi
+nashr avval qoralamaga tushadi. Sayt ham, namuna ham `frontend/home_page.py`
+orqali bir xil shablondan chiziladi. Kurs, narx, guruh sanasi, ustoz,
+qo‘llanma, raqam va fikrlar blokka yozilmaydi, o‘z domenidan o‘qiladi.
+Ma’lumoti yo‘q blok saytda chiqmaydi. `LandingPage` va
+`/backoffice/landing/` oldingi rendererlarga xizmat qiladi.
+
 **Forma elementlari (2026-12-13).** Web sahifalari, imtihon va Telegram
 Mini App shablonlari `static/css/form-controls.css`dagi umumiy uslubdan
 foydalanadi. Sahifaning maxsus klasslari ustun turadi. Yangi backoffice
@@ -895,6 +907,7 @@ Custom yashirin admin URL'lari:
 /backoffice/control/ai-circuit-reset/ # faqat owner; A8 circuit cooldown'ini tozalash
 /backoffice/control/brand/           # faqat active superuser; markaziy brend/logo
 /backoffice/landing/                 # faqat owner; landing phase-1 editor
+/backoffice/landing/blocks/          # faqat owner; bosh sahifa bloklari, namuna, nashr va tarix
 /backoffice/users/
 /backoffice/chats/
 /backoffice/courses/new/

@@ -1,5 +1,6 @@
 from django.shortcuts import redirect
 from django.utils.cache import patch_cache_control
+from .home_page import FLAG as HOME_BLOCKS_FLAG, home_renderer, render_published
 from .public_content import EDITORIAL, about_projection, current_renderer, home_projection
 from .public_documents import project_public_document
 from .public_v1 import render_public
@@ -15,7 +16,9 @@ def home_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
     # Renderer bir marta tanlanadi: proyeksiya va shablon ayni qarordan.
-    renderer = current_renderer()
+    renderer = home_renderer()
+    if renderer == HOME_BLOCKS_FLAG:
+        return render_published(request)
     return render_public(request, 'index.html', home_projection(renderer), renderer=renderer)
 
 

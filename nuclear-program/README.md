@@ -12,6 +12,12 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 
 ## Hozir qayerdamiz?
 
+**2026-12-29 — Bosh sahifa bloklari.** Sayt va dizayn → Bosh sahifa bloklari (`/backoffice/landing/blocks/`):
+owner yangi bosh sahifani 14 turdagi blokdan yig‘adi, namunada ko‘radi va sabab bilan chiqaradi. Tarixdan
+qaytarish bor. Sahifa `public_home_blocks_v1` orqasida, registrdagi default OFF: yoqilmaguncha oldingi bosh
+sahifa turadi. `frontend.0029` uchta yangi jadval qo‘shadi. Ariza bloki yo‘q, chunki arizalar bo‘limi hali
+qurilmagan. [Qoida va manbalar](project-context.md#frontend).
+
 **2026-12-19 — To‘lov tasdig‘i.** Birinchi to‘lov tasdiqlanganda o‘quvchiga
 bitta «To‘lov tasdiqlandi» bildirishnomasi yaratiladi. Web va Telegram
 tasdiqlashda bir xil qoida ishlaydi.

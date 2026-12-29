@@ -9,6 +9,10 @@
 > [Haqiqiy dizayn boshqaruvi](frontend-v1/BACKOFFICE-REFORM-STAGE-4.md)
 > va [B2.6 tekshiruvi](frontend-v1/BACKOFFICE-02-STAGE-6.md) keyingi dalillardir;
 > ular bu rejaning barcha repeatable/media/builder bosqichlarini avtomatik yopmaydi.
+>
+> **2026-12-29:** blokli muharrir alohida yo‘l bilan qurildi:
+> [bosh sahifa bloklari](project-context.md#frontend). Quyidagi 2–5-bosqichlar
+> oldingi rendererlar uchun yozilgan, ular bo‘yicha yangi ish boshlanmaydi.
 
 *Yaratildi: 2026-07-27 [Claude Code]. Rebaseline: 2026-08-14. Bosqich 0 va Bosqich 1 kodi/TOC main'da; Bosqich 1 authenticated visual QA kutadi. Bosqich 2–4 `HOLD/NEXT`, Bosqich 5 partial, Bosqich 6 optional; active core slice emas.*
 

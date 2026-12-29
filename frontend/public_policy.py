@@ -165,6 +165,7 @@ PRIVATE_ROUTES = frozenset({
     "backoffice_ai_kill_switch", "backoffice_ai_circuit_reset", "backoffice_feature_flags",
     "backoffice_runtime_settings", "backoffice_ai_cost", "backoffice_dead_letter", "backoffice_brand",
     "backoffice_design", "backoffice_design_state", "backoffice_design_command", "backoffice_landing", "backoffice_landing_media",
+    "backoffice_home", "backoffice_home_command", "backoffice_home_image", "backoffice_home_preview",
     "backoffice_receipts", "backoffice_catalog", "backoffice_plan_edit", "backoffice_cohort_create",
     "backoffice_cohort_edit", "backoffice_cohort_members", "backoffice_control", "backoffice_dashboard",
     "backoffice_workspace_home", "backoffice_workspace_search", "backoffice_workspace_payments",

@@ -16,6 +16,34 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Bosh sahifa bloklari va muharriri
+
+- Owner bosh sahifani `/backoffice/landing/blocks/`da bloklardan yig‘adi:
+  tartib, matn, rasm, ko‘rinish. Yozganda qoralama o‘zi saqlanadi, o‘ng tomonda
+  saytdagi shablonning o‘zi namuna bo‘lib turadi. Nashr sabab va tasdiq bilan
+  chiqadi, tarixdan qaytarish mumkin. Eskirgan oyna yangi ishni bosib ketmaydi.
+- Sahifa `playground/Fourteenth Trial` ko‘rinishida, `public_home_blocks_v1`
+  orqasida (default OFF). O‘chirilsa oldingi bosh sahifa qaytadi, nashrlar qoladi.
+- Qabul qarori: `ADMIT — post-launch`. Natija: owner bosh sahifani dasturchisiz
+  yangilaydi. KPI: bosh sahifadan tarif yoki kurs sahifasiga o‘tish ulushi.
+  Kanonik holat `HomePageState`/`HomePageVersion`, yagona yozuv yo‘li
+  `frontend/home_service.py`; HTTP muharrir va ochiq sahifa uni iste’mol qiladi.
+  Haftalik yuk oshmaydi: narx, kurs va sana o‘z bo‘limidan olinadi.
+- Migratsiya `frontend.0029` faqat jadval qo‘shadi. Ochiq sahifa CSS’i gzipda
+  10,4 KB, tashqi manba yo‘q.
+- `python manage.py test` (`core`, `frontend`, `sit`, `blog`, `aicontrol`, 7 parallel qismda):
+  1684 ta sinovdan 1641 tasi o‘tdi, 43 tasi o‘tkazib yuborildi. Frontend 251/251.
+  Tizim va migratsiya tekshiruvlari toza.
+- Brauzerda 375, 820 va 1440 px: yon tomonga toshish yo‘q. Saqlash, blok
+  qo‘shish va surish, rasm yuklash, nashr, tarix, bekor qilish va ikki oyna
+  to‘qnashuvi tekshirildi.
+- `main`ga kutubxonalar PR’i qo‘shilgach jurnalning o‘zida conflict chiqdi, ikkala
+  yozuv saqlandi. Kodda conflict bo‘lmadi.
+- Branch: `claude/homepage-block-editor`
+- Davom etilishi kerak: flagni yoqish owner qarori. Ariza bloki arizalar
+  bo‘limidan keyin. Prototipdagi Unbounded shrifti repoda yo‘q, sarlavhalar
+  Figtree’da.
+
 ## 2026-12-29 [Claude Code] — To‘rtta kutubxona zaifligi
 
 - CI’dagi `pip-audit` yangi e’lon qilingan to‘rtta advisory topdi. pypdf 7.2.0,

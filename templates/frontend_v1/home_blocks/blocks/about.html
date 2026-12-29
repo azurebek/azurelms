@@ -1,0 +1,7 @@
+<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
+{% if block.image or block.statistics %}<div class="hb-mosaic hb-about">
+  {% if block.image %}<div class="hb-about__media"><img src="{{ block.image.image.url }}" alt="{{ block.image.alt }}" loading="lazy" decoding="async"></div>{% endif %}
+  {% if block.statistics %}<ul class="hb-stats" role="list">{% for item in block.statistics %}<li class="hb-card"><svg class="hb-corner" viewBox="0 0 100 100" aria-hidden="true"><path d="M100 0A100 100 0 0 0 0 100H100Z"/></svg><strong>{{ item.display_value }}</strong><span>{{ item.label }}</span></li>{% endfor %}</ul>{% endif %}
+</div>{% endif %}
+</div></section>

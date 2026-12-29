@@ -148,6 +148,12 @@ def _brand(context):
 
 
 def _home(context):
+    seo = context.get("home_seo")
+    if seo is not None:
+        return _Inputs(
+            title=seo["title"].strip() or _brand(context), description=bounded_description(seo["description"]),
+            indexable=not context.get("home_preview"),
+        )
     page = context.get("page")
     settings_obj = context.get("site_settings")
     return _Inputs(

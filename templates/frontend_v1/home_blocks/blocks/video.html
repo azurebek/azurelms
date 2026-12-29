@@ -1,0 +1,4 @@
+<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
+<div class="hb-mosaic hb-video">{% if block.youtube and not home_preview %}<iframe src="https://www.youtube.com/embed/{{ block.youtube }}?rel=0" title="{{ block.f.title }}" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>{% else %}<p>{% if block.youtube %}YouTube videosi saytda shu yerda ochiladi.{% else %}YouTube havolasini kiriting.{% endif %}</p>{% endif %}</div>
+</div></section>

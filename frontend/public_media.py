@@ -72,6 +72,7 @@ PUBLIC_MEDIA = (
         "how_it_works_background_image", "how_it_works_background_video",
         "footer_background_image", "footer_background_video", "cta_background_image", "cta_background_video",
     ), _model("frontend.LandingPage")),
+    ("frontend.HomePageImage", ("image",), _model("frontend.HomePageImage")),
     ("frontend.Testimonial", ("avatar",), _testimonials),
     ("frontend.TeamMember", ("avatar",), _model("frontend.TeamMember")),
     ("frontend.SiteSettings", ("logo_image", "logo_dark_image", "logo_mark_image", "favicon_image"),

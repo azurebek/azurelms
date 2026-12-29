@@ -190,6 +190,20 @@ FLAG_REGISTRY: tuple[FlagDefinition, ...] = (
         ),
     ),
     FlagDefinition(
+        slug="public_home_blocks_v1",
+        label="Bosh sahifa — bloklardan yig‘ilgan yangi ko‘rinish",
+        description=(
+            "Mehmon uchun bosh sahifa “Bosh sahifa bloklari” muharriridagi nashrdan chiziladi: bloklar, tartibi, "
+            "matni va rasmi. Kurs, narx, guruh sanasi va fikrlar avvalgidek o‘z bo‘limidan olinadi."
+        ),
+        default=False, category="Frontend",
+        runbook=(
+            "Avval Boshqaruv → Sayt va dizayn → Bosh sahifa bloklari’da namunani ko‘rib nashr qiling, keyin yoqing. "
+            "OFF — oldingi bosh sahifa darhol qaytadi, nashr va qoralama saqlanib qoladi. "
+            "frontend_v1_public ham ON bo‘lishi kerak."
+        ),
+    ),
+    FlagDefinition(
         slug="certificate_legacy_public_view",
         label="Eski sertifikat havolasi — o'tish davri",
         description=(

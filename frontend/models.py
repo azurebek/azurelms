@@ -4,6 +4,8 @@ from django.db import models
 from django.urls import NoReverseMatch, reverse
 from django_ckeditor_5.fields import CKEditor5Field
 
+from core.design_models import ImmutableDesignRecord
+
 class SingletonModel(models.Model):
     class Meta:
         abstract = True
@@ -1267,3 +1269,46 @@ class PublicFunnelReceipt(models.Model):
 
     def __str__(self):
         return f"{self.event} {self.created_at:%Y-%m-%d}"
+
+
+class HomePageImage(models.Model):
+    """Bosh sahifa bloklariga yuklangan rasm. Tarixdagi nashr unga tayanadi, shuning uchun o'chirilmaydi."""
+
+    image = models.ImageField(upload_to="landing/blocks/", max_length=200, verbose_name="Rasm")
+    alt = models.CharField(max_length=160, blank=True, verbose_name="Rasmda nima bor")
+    checksum = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-pk",)
+
+
+class HomePageVersion(ImmutableDesignRecord):
+    """Nashr qilingan bosh sahifa surati (`frontend/home_blocks.py` hujjati) — o'zgarmas."""
+
+    number = models.PositiveBigIntegerField(unique=True)
+    value = models.JSONField()
+    changes = models.JSONField(default=list)
+    reason = models.CharField(max_length=240)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    actor_label = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-number",)
+        base_manager_name = "objects"
+
+
+class HomePageState(models.Model):
+    """Saytdagi nashr va yagona umumiy qoralama. Yozuv faqat `frontend/home_service.py` orqali."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    published = models.ForeignKey(HomePageVersion, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    # `None` — nashrdan farqli qoralama yo'q.
+    draft = models.JSONField(null=True, blank=True)
+    # Har yozuvda o'sadi: boshqa oynadagi eskirgan saqlash shu bilan rad etiladi.
+    revision = models.PositiveBigIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="frontend_home_singleton")]
