@@ -370,7 +370,7 @@ qayta tasniflamaydi.
 | Capability | Joriy haqiqat | Ochiq evidence/gap |
 |---|---|---|
 | Learner streak/freeze | `LearnerStreak`, canonical `record_activity` va self-updating nudge main'da | Windows/SQLite teng timestamp ordering flake'i `-created_at, -id` tie-breaker va state-change bubble bilan tuzatildi; post-fix full 527/527 va focused streak 15/15; “done” update qayta Telegram outbox yaratmaydi |
-| Landing editor | Bosqich 1 + TOC/tab main'da | Bosqich 2–5 `HOLD/NEXT`; active core slice emas |
+| Landing editor | Bosqich 1 + TOC/tab main'da. 2026-12-29: bloklar, tartib, jonli namuna, nashr tarixi va rasm yuklash `public_home_blocks_v1` (default OFF) orqasida | Flagni yoqish owner qarori; ariza formasi arizalar bo‘limidan keyin; ustozlar ro‘yxati hali Django admin’da |
 | Telegram F0–F9 | onboarding, checkout, attendance, AI, admin, outbox, lesson, assignment va quiz main'da | Public webhook/outbox process `HOLD`; F11–F13 to'liq emas |
 
 ## B. NEXT — faqat core gate'lardan keyin
