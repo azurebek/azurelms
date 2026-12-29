@@ -11,17 +11,20 @@ tasdiqlangan fikr yo'q) saytda chiqmaydi, namunada esa sababi aytiladi.
 from copy import copy
 import re
 
+from django.contrib import messages
 from django.contrib.auth.models import AnonymousUser
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.utils.functional import cached_property
 
 from core.flags import flag_enabled
-from frontend import home_blocks, home_service
+from frontend import home_blocks, home_service, lead_service
+from frontend.lead_service import LeadForm
 from frontend.models import HomePageImage, SiteSettings, TeamMember
 from frontend.public_content import LEGACY, home_courses, renderer_with
 from frontend.public_url_policy import public_nav_url
+from users.auth_abuse import apply_throttle_headers, consume_home_lead
 
 FLAG = "public_home_blocks_v1"
 TEMPLATE = "frontend_v1/home_blocks/index.html"
@@ -30,7 +33,7 @@ TESTIMONIAL_LIMIT = 6
 STATISTIC_LIMIT = 4
 
 ANCHORS = {"about": "haqida", "courses": "kurslar", "team": "ustozlar", "plans": "narxlar", "guides": "turkiya",
-           "testimonials": "fikrlar", "faq": "savollar"}
+           "testimonials": "fikrlar", "faq": "savollar", home_blocks.LEAD: "ariza"}
 LINK_ROUTES = {"pricing": "subscriptions:pricing", "courses": "courses", "register": "register", "sit": "sit:home",
                "about": "about", "blog": "blog:list"}
 EMPTY_NOTES = {
@@ -115,6 +118,9 @@ class _Sources:
         return public_nav_url(SiteSettings.current().telegram_url)
 
     def link(self, key):
+        if key == home_blocks.LEAD:
+            # Ariza bloki yashirilsa tugma bo'sh joyga emas, kurslarga olib boradi.
+            return f"#{ANCHORS[key]}" if home_blocks.has_lead_form(self.value) else reverse("courses")
         if key == "telegram":
             return self.telegram
         if key == "register" and not flag_enabled("public_registration"):
@@ -122,7 +128,7 @@ class _Sources:
         return reverse(LINK_ROUTES[key])
 
 
-def _load(block, sources):
+def _load(block, sources, lead):
     """Blokning domendan olinadigan qismi: `{...}`; ro'yxat bo'sh bo'lsa blok bo'sh hisoblanadi."""
     kind, fields = block["type"], block["fields"]
     if kind == home_blocks.HERO:
@@ -155,6 +161,9 @@ def _load(block, sources):
         from frontend.public_claims import public_testimonials
 
         return {"items": public_testimonials(TESTIMONIAL_LIMIT)}
+    if kind == home_blocks.LEAD:
+        form = lead.get("form") or LeadForm(courses=[row["course"] for row in sources.courses])
+        return {"form": form, "sent": lead.get("sent", False), "telegram": sources.telegram}
     if kind == "image_text":
         return {"image": sources.images.get(fields["image"])}
     if kind == "video":
@@ -164,13 +173,13 @@ def _load(block, sources):
     return {}
 
 
-def project(value, *, preview=False):
+def project(value, *, preview=False, lead=None):
     """Shablon chizadigan bloklar ro'yxati (faqat ko'rinadiganlari, hujjat tartibida)."""
     sources, blocks = _Sources(value), []
     for block in value["blocks"]:
         if not block["visible"]:
             continue
-        data = _load(block, sources)
+        data = _load(block, sources, lead or {})
         empty = "items" in data and not data["items"]
         if empty and not preview:
             continue
@@ -188,18 +197,41 @@ def project(value, *, preview=False):
     return blocks
 
 
-def render_home(request, value, *, preview=False):
+def render_home(request, value, *, preview=False, lead=None, status=200):
     if preview:
         # Egasi saytni mehmon ko'zi bilan ko'radi: menyu va tugmalar ham mehmonniki.
         request = copy(request)
         request.user = AnonymousUser()
     response = render(request, TEMPLATE, {
-        "blocks": project(value, preview=preview), "home_seo": value["seo"], "home_preview": preview,
+        "blocks": project(value, preview=preview, lead=lead), "home_seo": value["seo"], "home_preview": preview,
         "frontend_v1_title": value["seo"]["title"] or "Bosh sahifa",
-    })
+    }, status=status)
     patch_cache_control(response, private=True, no_store=True)
     return response
 
 
 def render_published(request):
-    return render_home(request, home_service.read_published()[1])
+    return render_home(request, home_service.read_published()[1], lead={"sent": request.GET.get("ariza") == "yuborildi"})
+
+
+def submit_lead(request):
+    """Ochiq ariza formasi. Xatoda ayni sahifa kiritilgan matn bilan qaytadi; JavaScript shart emas."""
+    anchor = f"{reverse('home')}#{ANCHORS[home_blocks.LEAD]}"
+    value = home_service.read_published()[1] if home_renderer() == FLAG else None
+    if value is None or not home_blocks.has_lead_form(value):
+        if request.method == "POST":
+            messages.error(request, "Ariza formasi hozir yopiq. Kurslar sahifasidan guruh tanlashingiz mumkin.")
+        return redirect("home")
+    if request.method != "POST":
+        return redirect(anchor)
+    form, decision = LeadForm(request.POST, courses=home_courses()), None
+    if form.is_valid():
+        if not form.cleaned_data["website"]:
+            decision = consume_home_lead(request)
+        if decision is None or decision.allowed:
+            if decision:  # avtomatik to'ldirilgan ariza saqlanmaydi, lekin dasturga sezdirilmaydi
+                lead_service.submit(**{key: form.cleaned_data[key] for key in ("name", "phone", "course")})
+            return redirect(f"{reverse('home')}?ariza=yuborildi#{ANCHORS[home_blocks.LEAD]}")
+        form.add_error(None, decision.message)
+    response = render_home(request, value, lead={"form": form}, status=400)
+    return apply_throttle_headers(response, decision) if decision else response

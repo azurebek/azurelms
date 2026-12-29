@@ -22,9 +22,11 @@ VERSION = 1
 MAX_BLOCKS = 30
 HERO = "hero"
 ANNOUNCEMENT = "announcement"
+LEAD = "lead"
 
 TONES = (("plain", "Oddiy"), ("soft", "Och ko‘k"), ("dark", "To‘q ko‘k"))
 LINKS = (
+    (LEAD, "Ariza formasi"),
     ("pricing", "Tariflar"),
     ("courses", "Kurslar"),
     ("register", "Ro‘yxatdan o‘tish"),
@@ -148,6 +150,11 @@ CATALOG = (
     _block("image_text", "Rasm va matn", "Chapda rasm, yonida matn", [
         _title(), _area("text", "Matn", 1200), {**_image(), "required": True},
     ]),
+    _block(LEAD, "Ariza formasi", "Ism, telefon va kurs", [
+        _title("Birinchi darsingizga tayyormisiz?"), _area("text", "Matn", 240),
+        _text("button", "Tugma yozuvi", 40, required=True, default="Ariza qoldirish"),
+    ], once=True, source=_source(
+        "Kelgan arizalar “Arizalar” bo‘limiga tushadi.", "backoffice_leads", "Arizalarni ochish")),
     _block("cta", "Chaqiriq", "Bitta gap va tugma", [
         _title(), _area("text", "Matn", 240),
         _text("button", "Tugma yozuvi", 40, required=True), _link("link", "Tugma qayerga olib boradi", "pricing"),
@@ -187,7 +194,7 @@ def defaults():
                 HERO, "hero", title="Turk tili, birinchi harfdan sertifikatgacha",
                 text="Hammasi o‘zbek tilida tushuntiriladi: jadval bo‘yicha jonli darslar, ustoz tekshiradigan "
                      "vazifalar va istalgan payt savol beriladigan AI repetitor.",
-                button="Guruhga yozilish", button2="Kurslarni ko‘rish",
+                button="Guruhga yozilish", link=LEAD, button2="Kurslarni ko‘rish",
                 words=[["ko‘z", "göz"], ["kitob", "kitap"], ["yo‘l", "yol"], ["bosh", "baş"], ["til", "dil"],
                        ["tosh", "taş"]]),
             new_block(
@@ -216,8 +223,7 @@ def defaults():
                     ["Qanday to‘layman?",
                      "Tarifni tanlab, kartaga o‘tkazasiz va chek rasmini yuklaysiz. Administrator tasdiqlagach kurs "
                      "ochiladi."]]),
-            new_block("cta", "cta", tone="dark", title="Birinchi darsingizga tayyormisiz?",
-                      text="Darajangizga mos guruhni tanlang.", button="Tarifni tanlash"),
+            new_block(LEAD, "lead", text="Ism va raqamingizni qoldiring. Darajangizga mos guruhni birga tanlaymiz."),
         ],
     }
 
@@ -326,9 +332,14 @@ def youtube_id(url):
     return match.group(1) if match else ""
 
 
+def has_lead_form(value):
+    """Ariza formasi saytda ochiqmi: ko'rinadigan ariza bloki bor."""
+    return any(block["type"] == LEAD and block["visible"] for block in value["blocks"])
+
+
 def problems(value):
     """Nashrga to'siqlar: `[{"block", "field", "message"}]`. Yashirin blok tekshirilmaydi."""
-    found = []
+    found, lead_open = [], has_lead_form(value)
     for block in value["blocks"]:
         if not block["visible"]:
             continue
@@ -346,6 +357,10 @@ def problems(value):
                     report(field, f"{name} ro‘yxati bo‘sh.")
                 elif any(not cell.strip() for row in item for cell in row):
                     report(field, f"{name} ichida to‘ldirilmagan qator bor.")
+            elif field["kind"] == "link":
+                button = "button" + field["key"].removeprefix("link")
+                if item == LEAD and not lead_open and fields[button].strip():
+                    report(field, "tugma ariza formasiga olib boradi, lekin sahifada ariza bloki yo‘q yoki yashirilgan.")
             elif field["kind"] == "image":
                 if item is None and (field.get("required") or (block["type"] == HERO and fields["variant"] == "image")):
                     report(field, "rasm tanlanmagan.")

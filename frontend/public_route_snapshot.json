@@ -433,6 +433,15 @@
   "post": "302>login"
  },
  {
+  "name": "backoffice_leads",
+  "class": "private",
+  "anonymous": "302>login",
+  "authenticated": "403",
+  "deactivated": "302>login",
+  "head": "302>login",
+  "post": "302>login"
+ },
+ {
   "name": "backoffice_legal_documents",
   "class": "private",
   "anonymous": "302>login",
@@ -1304,6 +1313,16 @@
   "deactivated": "200",
   "head": "200",
   "post": "405",
+  "differences": []
+ },
+ {
+  "name": "home_lead",
+  "class": "public",
+  "anonymous": "302>home",
+  "authenticated": "302>home",
+  "deactivated": "302>home",
+  "head": "302>home",
+  "post": "302>home",
   "differences": []
  },
  {

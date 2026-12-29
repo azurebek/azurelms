@@ -60,6 +60,7 @@ SCOPE_TELEGRAM_INIT_IP = "telegram_init_ip"
 SCOPE_MINIAPP_IP = "miniapp_ip"
 SCOPE_PASSWORD_CHANGE_ACCOUNT = "password_change_account"
 SCOPE_CERTIFICATE_VERIFY_IP = "certificate_verify_ip"
+SCOPE_HOME_LEAD_IP = "home_lead_ip"
 
 #: scope → (limit sozlamasi, oyna sozlamasi) — `core.operational_settings`dagi nomlar.
 SCOPE_SETTINGS = {
@@ -74,6 +75,8 @@ SCOPE_SETTINGS = {
     # Joriy parolni taxmin qilish — login taxmini bilan bir xil xavf, bir xil limit.
     SCOPE_PASSWORD_CHANGE_ACCOUNT: ("auth_login_account_limit", "auth_login_window_minutes"),
     SCOPE_CERTIFICATE_VERIFY_IP: ("certificate_verify_ip_limit", "certificate_verify_window_minutes"),
+    # Bosh sahifadagi ariza — ro'yxat formasi kabi ochiq forma, chegarasi ham o'sha.
+    SCOPE_HOME_LEAD_IP: ("auth_register_attempt_ip_limit", "auth_register_window_minutes"),
 }
 
 THROTTLED_MESSAGE = (
@@ -339,6 +342,10 @@ def consume_telegram_init(request):
 
 def consume_miniapp_attempt(request):
     return record(SCOPE_MINIAPP_IP, client_ip(request))
+
+
+def consume_home_lead(request):
+    return record(SCOPE_HOME_LEAD_IP, client_ip(request))
 
 
 def apply_throttle_headers(response, decision):

@@ -4,7 +4,7 @@ from django.views.generic import TemplateView
 from django.conf import settings
 from django.conf.urls.static import static
 
-from frontend.views import home_view, about_view, legal_page_view
+from frontend.views import home_view, home_lead_view, about_view, legal_page_view
 from courses.views import certificate_verify
 from frontend.crawler_views import robots_txt, sitemap_xml
 from core import health_views
@@ -18,7 +18,7 @@ from core import student_support_views as student_support
 from core import design_views
 from core import backoffice_claims
 from core import backoffice_legal
-from core import backoffice_release, backoffice_site_settings, home_editor, landing_editor, landing_media
+from core import backoffice_leads, backoffice_release, backoffice_site_settings, home_editor, landing_editor, landing_media
 from subscriptions import backoffice_views as catalog_views
 
 handler404 = "core.views.page_not_found"
@@ -28,6 +28,7 @@ handler500 = "core.views.server_error"
 urlpatterns = [
     # Bosh sahifa (Home / Landing)
     path('', home_view, name='home'),
+    path('ariza/', home_lead_view, name='home_lead'),
     path('about/', about_view, name='about'),
     path('privacy-policy/', legal_page_view, {"page_type": "privacy"}, name='privacy_policy'),
     path('terms-of-service/', legal_page_view, {"page_type": "terms"}, name='terms_of_service'),
@@ -129,6 +130,7 @@ urlpatterns = [
     path('backoffice/workspace/courses/<int:course_id>/lessons/<int:lesson_id>/quizzes/new/', practice.quiz_editor, name='backoffice_workspace_quiz_new'),
     path('backoffice/workspace/courses/<int:course_id>/lessons/<int:lesson_id>/quizzes/<int:quiz_id>/', practice.quiz_editor, name='backoffice_workspace_quiz_edit'),
     path('backoffice/users/', core_views.backoffice_users, name='backoffice_users'),
+    path('backoffice/leads/', backoffice_leads.leads, name='backoffice_leads'),
     path('backoffice/chats/', core_views.backoffice_chats, name='backoffice_chats'),
     path('backoffice/courses/', core_views.backoffice_courses, name='backoffice_courses'),
     path('backoffice/courses/new/', core_views.backoffice_course_editor, name='backoffice_course_create'),

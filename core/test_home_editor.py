@@ -101,5 +101,5 @@ class HomeEditorTests(TestCase):
     def test_site_section_leads_to_the_editor(self):
         FeatureFlag.objects.update_or_create(slug="backoffice_unified_navigation", defaults={"enabled": True})
         self.assertContains(self.client.get(reverse("backoffice_workspace_site")), reverse("backoffice_home"))
-        self.assertEqual(len(home_blocks.CATALOG), 14)
+        self.assertEqual(len(home_blocks.CATALOG), 15)
         self.assertFalse(HomePageVersion.objects.exists())

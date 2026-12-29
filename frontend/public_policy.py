@@ -83,6 +83,8 @@ PUBLIC_SURFACES = (
     # `max-age=0, must-revalidate`; shared cache faqat isbotdan keyin.
     # `telemetry` — mehmon ko'rishi voronkaning qaysi hodisasi (PUB1.8a, `frontend/public_telemetry.py`).
     _content("home", claim_gate=True, telemetry="public_landing_view"),
+    # Bosh sahifadagi ariza formasi: ism va telefon qabul qiladi — saqlanmaydi, indekslanmaydi.
+    _sensitive("home_lead"),
     _content("about", claim_gate=True),
     _content("privacy_policy"),
     _content("terms_of_service"),
@@ -173,7 +175,7 @@ PRIVATE_ROUTES = frozenset({
     "backoffice_workspace_groups", "backoffice_workspace_students", "backoffice_workspace_student",
     "backoffice_workspace_courses", "backoffice_workspace_course_create", "backoffice_workspace_course_edit",
     "backoffice_workspace_course", "backoffice_workspace_assignment_new", "backoffice_workspace_assignment_edit",
-    "backoffice_workspace_quiz_new", "backoffice_workspace_quiz_edit", "backoffice_users", "backoffice_chats",
+    "backoffice_workspace_quiz_new", "backoffice_workspace_quiz_edit", "backoffice_users", "backoffice_chats", "backoffice_leads",
     "backoffice_courses", "backoffice_course_create", "backoffice_course_edit", "backoffice_lessons",
     "backoffice_lesson_edit", "backoffice_exams", "backoffice_exam_edit", "backoffice_ai_control",
     # Ballar ilovasi — faqat egasi va xodimlar (PUB1.5d).

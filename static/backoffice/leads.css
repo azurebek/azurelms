@@ -1,0 +1,57 @@
+/* Arizalar: chapda ro'yxat, o'ngda tanlangan ariza. Telefonda bir vaqtda bittasi. */
+.ld { display: grid; gap: 18px; }
+.ld .ws-notice { margin: 0; }
+.ld h1 { margin: 0 0 4px; font-size: 28px; }
+.ld-grid { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ld-list, .ld-detail { min-width: 0; border: 1px solid var(--az-border); border-radius: var(--ws-radius); background: var(--az-surface); }
+.ld-list { overflow: hidden; }
+.ld-list ul { margin: 0; padding: 0; list-style: none; }
+.ld-tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--az-border); }
+.ld-tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 9px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ld-tabs a:hover { background: var(--az-soft); }
+.ld-tabs span { color: var(--az-muted); font-weight: 500; }
+.ld-tabs [aria-current], .ld-row[aria-current] { background: var(--az-action-soft); }
+.ld-tabs [aria-current] { color: var(--az-action); }
+.ld-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--az-border); }
+.ld-row:hover:not([aria-current]) { background: var(--az-soft); }
+.ld-row:focus-visible { outline-offset: -3px; }
+.ld-row__text { flex: 1; min-width: 0; display: grid; }
+.ld-row strong { overflow-wrap: anywhere; font-size: 15px; font-weight: 600; }
+.ld-row small { color: var(--az-muted); font-size: 13px; }
+.ld-row__side { display: grid; justify-items: end; gap: 4px; }
+.ld-row__side small { white-space: nowrap; }
+.ld-avatar { flex: 0 0 42px; display: grid; place-items: center; height: 42px; border-radius: 50%; background: var(--az-action-soft); color: var(--az-action); font-weight: 600; }
+.ld-row[aria-current] .ld-avatar { background: var(--az-surface); }
+.ld-avatar--big { flex-basis: 52px; height: 52px; font-size: 20px; }
+.ld-none { margin: 0; padding: 40px 20px; color: var(--az-muted); text-align: center; }
+.ld-detail { padding: 24px; }
+.ld-back { display: none; }
+.ld-person { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.ld-person > div { flex: 1 1 160px; min-width: 0; }
+.ld-person h2 { margin: 0; overflow-wrap: anywhere; font-size: 20px; }
+.ld-person p { margin: 0; }
+.ld-detail dl { margin: 20px 0; }
+.ld-detail dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--az-border); }
+.ld-detail dt { color: var(--az-muted); }
+.ld-detail dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.ld-detail dd a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+.ld-detail form { display: grid; justify-items: start; gap: 10px; }
+.ld-detail form > label { font-weight: 600; }
+.ld-detail textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--az-border); border-radius: 10px; background: var(--az-canvas); color: var(--az-text); font: 400 15px/1.45 var(--az-font); resize: vertical; }
+.ld-saved { margin: 0; padding: 10px 12px; border: 1px solid var(--az-border); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; white-space: pre-line; }
+.ld-detail fieldset { min-width: 0; width: 100%; margin: 14px 0 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--az-border); }
+.ld-detail legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+.ld-detail fieldset p { clear: both; margin: 0; padding: 4px 0 12px; }
+.ld-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ld .ws-button { min-height: 44px; }
+.ld-detail details { margin-top: 20px; border-top: 1px solid var(--az-border); }
+.ld-detail summary { display: flex; align-items: center; min-height: 48px; color: var(--az-muted); font-size: 14px; cursor: pointer; }
+.ld-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.ld-check input { width: 20px; height: 20px; accent-color: var(--az-action); }
+.ld-danger { color: var(--az-danger); }
+@media (max-width: 1000px) {
+  .ld-grid { grid-template-columns: minmax(0, 1fr); }
+  .ld-grid:not([data-chosen]) .ld-detail, .ld-grid[data-chosen] .ld-list { display: none; }
+  .ld-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; }
+  .ld-detail { padding: 18px; }
+}
