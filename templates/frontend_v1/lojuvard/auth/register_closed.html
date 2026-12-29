@@ -1,0 +1,4 @@
+{% extends "frontend_v1/lojuvard/auth_base.html" %}
+{% block auth_body %}
+<div class="lj-auth__actions"><a class="hb-button hb-button--accent" href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Hisobga kirish</a><a class="hb-button hb-button--quiet" href="{% url 'courses' %}">Kurslarni ko‘rish</a></div>
+{% endblock %}

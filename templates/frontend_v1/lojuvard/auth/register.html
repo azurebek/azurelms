@@ -1,0 +1,12 @@
+{% extends "frontend_v1/lojuvard/auth_base.html" %}{% load static %}
+{% block auth_script %}{{ block.super }}<script defer src="{% static 'frontend_v1/js/login.js' %}"></script>{% endblock %}
+{% block auth_lead %}{% endblock %}
+{% block auth_body %}
+<form method="post" action="{% url 'register' %}" data-auth-form data-auth-validate{% if form.is_bound %} data-auth-unsaved{% endif %}>
+  {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  {% include "frontend_v1/lojuvard/auth/fields.html" with submit_label="Hisob yaratish" %}
+</form>
+{% include "frontend_v1/lojuvard/auth/telegram.html" with start_label="Telegram orqali davom etish" %}
+{% include "frontend_v1/lojuvard/auth/data_note.html" with note_key="register" telegram_note=True %}
+<p class="lj-auth__other">Hisobingiz bormi? <a class="lj-link" href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Kiring</a></p>
+{% endblock %}

@@ -67,6 +67,12 @@ class AuthV1Mixin(FrontendV1Mixin):
             and (flags['public_editorial_v1'] or flags[PLATFORM_CALM_FLAG] or flags[LOJUVARD_FLAG])
         )
 
+    def get_template_names(self):
+        if self.auth_editorial_enabled and self.auth_renderer_flags[LOJUVARD_FLAG]:
+            # `frontend_v1/auth_reset.html` → `frontend_v1/lojuvard/auth/reset.html`
+            return [self.frontend_v1_template.replace('frontend_v1/auth_', 'frontend_v1/lojuvard/auth/')]
+        return super().get_template_names()
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         if self.frontend_v1_enabled:

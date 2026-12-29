@@ -9,6 +9,7 @@ Asosiy da'volar:
 
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -80,6 +81,46 @@ class RendererTests(LojuvardWorld):
         onboarding = self.client.get(reverse("onboarding_choice"))
         self.assertTemplateUsed(onboarding, "frontend_v1/lojuvard/auth_base.html")
         self.assertContains(onboarding, reverse("start_smart_onboarding"))
+        self.assertContains(onboarding, "data-onboarding-skip")
+
+    def test_a_message_is_shown_once_and_can_be_closed(self):
+        self.client.post(reverse("register"), {"first_name": "Malika", "email": "malika@misol.uz",
+                                               "password1": "Uzun-Parol-77", "password2": "Uzun-Parol-77"})
+        page = self.html(reverse("onboarding_choice"))
+        self.assertEqual(page.count("Hisobingiz tayyor."), 1)
+        self.assertIn('data-notice="auto"', page)
+        self.assertIn("data-notice-close", page)
+        self.assertIn("js/notices.js", page)
+        self.assertNotIn("notices.js", self.html(reverse("courses")))
+
+    def test_each_auth_page_has_its_own_form_and_keeps_the_script_hooks(self):
+        login = self.html(reverse("login") + "?next=/courses/")
+        for text in ("Email yoki username", "data-password-toggle", "data-auth-validate", "data-telegram-start",
+                     'name="next" value="/courses/"', "lojuvard-auth.css", f'{reverse("register")}?next=%2Fcourses%2F'):
+            self.assertIn(text, login)
+        self.assertNotIn("css/auth.css", login)
+        register = self.html(reverse("register") + "?next=/courses/")
+        self.assertEqual(register.count("data-auth-toggle"), 2)
+        for text in ('data-field="first_name"', "data-auth-form", 'data-activity-notice="register"',
+                     f'{reverse("login")}?next=%2Fcourses%2F'):
+            self.assertIn(text, register)
+        self.assertIn("data-auth-form", self.html(reverse("password_reset")))
+        # Uzun ma’lumot izohi yopiq qatorda turadi, lekin sahifadan yo‘qolmaydi.
+        self.assertRegex(login, r'<details class="lj-more"><summary>[^<]+</summary><p[^>]*data-activity-notice="telegram_login"')
+
+    def test_auth_states_without_a_form_offer_the_next_step(self):
+        flag("public_registration", False)
+        closed = self.client.get(reverse("register"))
+        self.assertTemplateUsed(closed, "frontend_v1/lojuvard/auth/register_closed.html")
+        self.assertContains(closed, f'href="{reverse("courses")}"')
+        self.assertNotContains(closed, "<form")
+        with mock.patch("users.frontend_v1_auth.reset_delivery_available", return_value=False):
+            unavailable = self.client.get(reverse("password_reset"))
+        self.assertContains(unavailable, "data-reset-unavailable")
+        self.assertNotContains(unavailable, "<form")
+        broken = self.client.get(reverse("password_reset_confirm", args=("bad", "bad")))
+        self.assertContains(broken, f'href="{reverse("password_reset")}"')
+        self.assertNotContains(broken, "<form")
 
 
 class ContentTests(LojuvardWorld):
@@ -119,6 +160,11 @@ class ContentTests(LojuvardWorld):
         self.assertIn("Foydali izoh", page)
         self.assertIn('name="content"', page)
         self.assertIn("csrfmiddlewaretoken", page)
+
+    def test_footer_groups_fold_on_phones_and_stay_open_without_javascript(self):
+        page = self.html(reverse("courses"))
+        self.assertGreaterEqual(page.count('<details open data-footer-fold="one">'), 3)
+        self.assertIn("public-header.js", page)
 
     def test_the_header_offers_login_with_a_return_path_or_the_cabinet(self):
         target = reverse("course_detail", args=[self.course.pk])

@@ -1,0 +1,6 @@
+{% extends "frontend_v1/lojuvard/auth_base.html" %}
+{% block auth_back %}{% if reset_delivery_available %}{% include "frontend_v1/lojuvard/auth/back.html" %}{% endif %}{% endblock %}
+{% block auth_body %}
+{% if reset_delivery_available %}<form method="post" action="{% url 'password_reset' %}" data-auth-form data-auth-validate{% if form.is_bound %} data-auth-unsaved{% endif %}>{% csrf_token %}{% include "frontend_v1/lojuvard/auth/fields.html" with submit_label="Tiklash havolasini so‘rash" %}</form>
+{% include "frontend_v1/lojuvard/auth/data_note.html" with note_key="password_reset" %}{% else %}<p class="lj-auth__note" role="status" data-reset-unavailable>{{ reset_unavailable_message }}</p><div class="lj-auth__actions"><a class="hb-button hb-button--accent" href="{% url 'login' %}">Kirishga qaytish</a></div>{% endif %}
+{% endblock %}

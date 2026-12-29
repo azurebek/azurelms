@@ -45,9 +45,10 @@ BUDGETS = {
     # public 13 442 CSS, auth 14 531 CSS; keyingi o'sish jim o'tmasligi uchun tor limit.
     ("calm", "public"): {"css": 14_260, "js": 2_600},
     ("calm", "auth"): {"css": 15_360, "js": 9_100},
-    # Lojuvard: bosh sahifa bloklari uslubi + ichki sahifalar. O'lchov: ochiq 17 062, kirish 18 151 CSS.
-    ("lojuvard", "public"): {"css": 18_000, "js": 2_600},
-    ("lojuvard", "auth"): {"css": 19_100, "js": 9_100},
+    # Lojuvard: bosh sahifa bloklari uslubi + ichki sahifalar. O'lchov (2026-12-29): ochiq ~16 600, kirish ~19 500 CSS
+    # (`lojuvard-auth.css` alohida, ochiq sahifalar uni yuklamaydi).
+    ("lojuvard", "public"): {"css": 17_600, "js": 2_600},
+    ("lojuvard", "auth"): {"css": 20_100, "js": 9_100},
 }
 
 # DESIGN-02 Katalog: maxsus kartalar va filtr qatori uchun alohida CSS;

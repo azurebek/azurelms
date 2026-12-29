@@ -1,0 +1,5 @@
+{% extends "frontend_v1/lojuvard/auth_base.html" %}
+{% block auth_body %}
+<p>{% if auth_reset_completed %}Parolingiz yangilandi. Endi yangi parol bilan kiring.{% else %}Bu sahifani ochish parolni o‘zgartirmaydi. Tiklashni yakunlagan bo‘lsangiz, yangi parolingiz bilan kiring.{% endif %}</p>
+<div class="lj-auth__actions"><a class="hb-button hb-button--accent" href="{{ login_url }}">Hisobga kirish</a>{% if not auth_reset_completed %}<a class="hb-button hb-button--quiet" href="{% url 'password_reset' %}">Parolni tiklashni boshlash</a>{% endif %}</div>
+{% endblock %}

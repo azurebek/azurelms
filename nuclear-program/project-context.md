@@ -540,7 +540,8 @@ tekshiruvi `frontend/payment_details.py`dan bir xil rekvizit oladi.
 
 **Lojuvard ochiq sahifalar (2026-12-29).** `public_lojuvard_v1` (default OFF) V1 ustida turadi va
 editorial/CALM’dan ustun. Shablonlar `templates/frontend_v1/lojuvard/`, uslub `lojuvard.css`
-(`home-blocks.css` ustida). Kirish sahifalari uchun `frontend_v1_auth` ham kerak. Bosh sahifaga ta’sir
+(`home-blocks.css` ustida). Kirish sahifalari uchun `frontend_v1_auth` ham kerak. Ularning
+shablonlari `lojuvard/auth/`da (`AuthV1Mixin.get_template_names` tanlaydi), uslubi `lojuvard-auth.css`da. Bosh sahifaga ta’sir
 qilmaydi: `classic_home_renderer` uni bu flagsiz hisoblaydi. Menyu va footer bosh sahifa bilan umumiy.
 
 **Bosh sahifa bloklari (2026-12-29).** `public_home_blocks_v1` va

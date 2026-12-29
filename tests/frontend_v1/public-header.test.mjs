@@ -7,10 +7,10 @@ const code = readFileSync(new URL('../../static/frontend_v1/js/public-header.js'
 const DESKTOP_MENU = '(min-width: 1200px)';
 const COMPACT_FOOTER = '(max-width: 639.98px)';
 
-function fold() {
+function fold(mode = '') {
   const listeners = {};
   const summary = {tabIndex: 0, addEventListener: (type, fn) => {listeners[type] = fn;}};
-  return {open: true, summary, listeners, querySelector: () => summary};
+  return {open: true, dataset: {footerFold: mode}, summary, listeners, querySelector: () => summary};
 }
 function harness({folds = [], compact = false} = {}) {
   const events = {}, media = {}, summary = {focus(){this.focused = true;}};
@@ -18,7 +18,7 @@ function harness({folds = [], compact = false} = {}) {
   runInNewContext(code, {
     document: {
       querySelector: () => menu,
-      querySelectorAll: selector => (selector === '[data-footer-fold]' ? folds : []),
+      querySelectorAll: selector => ((selector === '[data-footer-fold]' ? folds : [])),
       addEventListener: (type, fn) => {events[type] = fn;},
     },
     window: {
@@ -67,6 +67,22 @@ test('footer summary toggles only on phones', () => {
   prevented = false;
   folds[0].listeners.click({preventDefault: () => {prevented = true;}});
   assert.equal(prevented, false);
+});
+test('lojuvard footer keeps one group open on phones and all of them on wider screens', () => {
+  const folds = [fold('one'), fold('one'), fold('one')];
+  const h = harness({folds, compact: true});
+  folds[0].open = true;
+  folds[1].listeners.click({preventDefault: assert.fail});
+  assert.equal(folds[0].open, false);
+  h.media[COMPACT_FOOTER].matches = false; h.media[COMPACT_FOOTER].change();
+  folds[1].listeners.click({preventDefault: () => {}});
+  assert.deepEqual(folds.map(f => f.open), [true, true, true]);
+  // Boshqa ko'rinishlarning footeri avvalgidek: guruhlar bir-biriga bog'liq emas.
+  const plain = [fold(), fold()];
+  harness({folds: plain, compact: true});
+  plain[0].open = true;
+  plain[1].listeners.click({preventDefault: assert.fail});
+  assert.equal(plain[0].open, true);
 });
 test('without footer folds nothing is wired', () => {
   const h = harness();

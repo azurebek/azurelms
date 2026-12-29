@@ -1,0 +1,4 @@
+/* Lojuvard sahifalaridagi server xabari; `lojuvard/messages.html` faqat xabar bo'lganda yuklaydi. */
+.hb-messages{display:grid;gap:8px}.hb-message{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:4px 4px 4px 18px;border-radius:16px;background:var(--hb-soft);transition:opacity .3s}.hb-message span{padding:8px 0}.hb-message--error{background:#fdeceb;color:#8c1d17}.hb-message.is-leaving{opacity:0}
+.hb-message button{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:linear-gradient(45deg,transparent 46%,currentColor 46% 54%,transparent 54%) center/14px 14px no-repeat,linear-gradient(-45deg,transparent 46%,currentColor 46% 54%,transparent 54%) center/14px 14px no-repeat;color:inherit;cursor:pointer}
+.lj-auth .hb-messages{margin-top:20px}

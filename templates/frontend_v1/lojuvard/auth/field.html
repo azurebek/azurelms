@@ -1,0 +1,5 @@
+{% firstof label field.label as field_label %}<div class="lj-field" data-field="{{ field.html_name }}">
+  <div class="lj-field__top"><label for="{{ field.id_for_label }}">{{ field_label }}</label>{% if forgot_url %}<a class="lj-link" href="{{ forgot_url }}">Parolni unutdingizmi?</a>{% endif %}</div>
+  {% if field.field.widget.input_type == 'password' %}<div class="p-auth-input">{{ field }}<button type="button" aria-controls="{{ field.id_for_label }}" aria-label="{{ field_label }}: ko‘rsatish" aria-pressed="false" {% if login_toggle %}data-password-toggle{% else %}data-auth-toggle{% endif %}>Ko‘rsatish</button></div>{% else %}{{ field }}{% endif %}
+  {{ field.errors }}{% if field.help_text %}<p class="lj-field__help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+</div>

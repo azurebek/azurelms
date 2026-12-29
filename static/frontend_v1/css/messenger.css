@@ -35,6 +35,7 @@ noscript:has(.s-mw-composer) { grid-row: 4; }
 .s-mw-message[data-own] .s-mw-bubble { background: var(--az-action-soft); border-color: var(--az-action-border); }
 .s-mw-author { font-size: var(--az-text-xs); color: var(--az-action); display: block; margin-bottom: var(--az-space-1); }
 .s-mw-bubble p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.s-mw-bubble p a { color: var(--az-action); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .s-mw-message-meta { display: block; text-align: right; color: var(--az-muted); font-size: var(--az-text-xs); margin-top: var(--az-space-1); }
 .s-mw-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--az-space-2); }
 .s-mw-actions button { min-height: var(--az-control); font-size: var(--az-text-xs); }

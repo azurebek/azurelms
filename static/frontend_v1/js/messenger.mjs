@@ -1,7 +1,7 @@
 const root = document.querySelector('[data-chat-root]');
 if (root) {
   // The template supplies a manifest-hashed module URL (also in production).
-  const {prefix, draftKey, parseDraft, canSend, confirms, mergeMessages, composeShortcut} = await import(root.dataset.stateUrl);
+  const {prefix, draftKey, parseDraft, canSend, confirms, mergeMessages, composeShortcut, messageParts} = await import(root.dataset.stateUrl);
   const q = selector => document.querySelector(selector);
   const room = root.dataset.roomId, user = root.dataset.userId;
   const history = q('[data-history]'), list = q('[data-messages]'), notice = q('[data-notice]');
@@ -153,7 +153,13 @@ if (root) {
       item.dataset.messageId = id;
       if (String(m.sender_id) === user && !m.is_ai) item.dataset.own = '';
       const bubble = element('div', '', 's-mw-bubble');
-      bubble.append(element('strong', m.sender_name, 's-mw-author'), element('p', m.message ?? m.text));
+      const parts = m.is_ai ? messageParts(m.message ?? m.text, location.origin) : [{text: m.message ?? m.text ?? ''}];
+      const body = element('p');
+      for (const part of parts) {
+        if (!part.href) { body.append(part.text); continue; }
+        const link = element('a', part.text); link.href = part.href; body.append(link);
+      }
+      bubble.append(element('strong', m.sender_name, 's-mw-author'), body);
       if (m.attachment && !m.is_deleted) {
         // Server private-media URL only; never render an untrusted arbitrary URL.
         const url = new URL(m.attachment.url, location.origin);
@@ -171,7 +177,7 @@ if (root) {
       if (ai) {
         item.tabIndex = 0;
         const attachmentName = m.attachment && !m.is_deleted ? ` · ${m.attachment.name || 'Fayl'}` : '';
-        item.setAttribute('aria-label', `${m.sender_name || 'Azure AI'}: ${m.message ?? m.text ?? ''}${attachmentName}. Amallar: Shift+F10 yoki bosib turing.`);
+        item.setAttribute('aria-label', `${m.sender_name || 'Azure AI'}: ${parts.map(part => part.text).join('')}${attachmentName}. Amallar: Shift+F10 yoki bosib turing.`);
         const menu = button('⋯', () => openMessageMenu(id)); menu.className = 'c-icon-button s-mw-menu-trigger'; menu.setAttribute('aria-label', 'Xabar amallari');
         menu.setAttribute('aria-haspopup', 'dialog'); bubble.append(menu);
       }
