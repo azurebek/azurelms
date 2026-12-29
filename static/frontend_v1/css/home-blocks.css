@@ -23,7 +23,7 @@
 .hb-announcement+.hb-header{margin-top:16px;margin-bottom:-88px}
 .hb-header__bar{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1216px;min-height:72px;margin:0 auto;padding:0 12px 0 24px;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgb(10 26 79/.18)}
 .hb-brand{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:19px;font-weight:600;white-space:nowrap}
-.hb-body .hb-brand img{width:auto;max-width:170px;height:34px;object-fit:contain}
+.hb-body .hb-brand img{width:auto;max-width:170px;height:40px;object-fit:contain}
 .hb-nav{display:flex;gap:24px}
 .hb-nav a,.hb-nav-link{display:inline-flex;align-items:center;min-height:44px;font-size:15px;font-weight:500;white-space:nowrap}
 .hb-nav a:hover,.hb-nav-link:hover{color:var(--hb-blue)}

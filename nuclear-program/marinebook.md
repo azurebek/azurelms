@@ -16,6 +16,16 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Yangi Azure logosi
+
+- Owner so‘rovi. Lokal saytda Boshqaruv → Brend maydonlari to‘ldirildi: asosiy (ko‘k), to‘q fon
+  uchun (oq), kvadrat belgi va favicon; manba `azure-brand-kit/` (repoda yo‘q). Boshqa muhitda
+  shu bo‘limdan qayta yuklanadi: rasm bazada va `media/`da, kodda emas.
+- Lojuvard telefonda to‘q ko‘k menyuni va kirish sahifasi tepasini saqlaydi: `lojuvard/brand.html`
+  kichik ekranda “Qorong‘i fon uchun logo”ni oladi. U yuklanmasa, asosiy logo och fonda chiqadi.
+- Test: `frontend` 365, `users` 459 OK, `node --test` 254/254, `check` toza; brauzerda 320–1440 px.
+- Migratsiya yo‘q. Branch: `claude/brand-logo`
+
 ## 2026-12-29 [Claude Code] — Kirish sahifalarida forma osti soddalashdi
 
 - Owner izohi: forma ostida yozuv ko‘p edi. Endi o‘tish havolasi va bitta yopiq qator

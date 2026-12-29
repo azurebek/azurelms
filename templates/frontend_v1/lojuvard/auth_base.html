@@ -10,9 +10,9 @@
 {% block public_footer %}{% endblock %}
 {% block notices %}{% endblock %}
 {% block content %}
-<div class="lj-auth{% if not site_settings.logo_image %} lj-auth--navy{% endif %}">
+<div class="lj-auth{% if not site_settings.logo_image or site_settings.logo_dark_image %} lj-auth--navy{% endif %}">
   <div class="lj-auth__side">
-    <div class="lj-auth__brand"><a class="hb-brand" href="{% url 'home' %}">{% if site_settings.logo_image %}{% include "components/brand_logo.html" with use_wordmark=True image_class="hb-logo" %}{% else %}{% include "components/brand_logo.html" with mark_class="hb-brand__mark" %}{% endif %}</a></div>
+    <div class="lj-auth__brand"><a class="hb-brand" href="{% url 'home' %}">{% include "frontend_v1/lojuvard/brand.html" with media="(max-width:899px),(max-width:1200px) and (orientation:portrait)" %}</a></div>
     <section class="lj-auth__form" aria-labelledby="auth-title">
       {% block auth_back %}{% endblock %}
       <h1 id="auth-title">{% block auth_heading %}{{ frontend_v1_title }}{% endblock %}</h1>
