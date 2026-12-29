@@ -16,6 +16,19 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Bosh sahifaning telefon ko‘rinishi qayta qurildi
+
+- Owner izohi: telefonda sahifa kompyuter ko‘rinishining cho‘zilgani edi. Endi
+  640 px gacha alohida kompozitsiya: to‘liq kenglikdagi menyu, avval naqsh, keyin
+  gap va yonma-yon tugmalar. Kurs, tarif, ustoz, qo‘llanma va fikrlar yonga suriladi.
+  Lokal bazada 393 px da sahifa 8,2 ekrandan 4,6 ekranga qisqardi.
+- Hero “rasm” varianti 1023 px gacha surat ustida matn bilan chiqadi.
+- Tuzatildi: 320 px da yonga toshish; dizayn mavzusi sarlavha shriftini
+  almashtirib yuborishi; guruh sanasidagi inglizcha oy nomi (`public_day`).
+- CSS chegarasi 11 400 dan 12 000 ga ko‘tarildi, sabab telefon qoidalari.
+- Branch: `claude/homepage-mobile`
+- Davom etilishi kerak: hero va “Biz haqimizda” uchun haqiqiy suratlar owner’dan.
+
 ## 2026-12-29 [Claude Code] — Arizalar: sayt formasi va boshqaruv sahifasi
 
 - Bosh sahifa bloklariga ariza formasi qo‘shildi: ism, telefon, kurs. Hisob

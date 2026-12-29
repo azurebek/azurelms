@@ -1,9 +1,9 @@
-<section class="hb-hero hb-hero--{{ block.f.variant }}" data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title">
+{% load public_content %}<section class="hb-hero hb-hero--{{ block.f.variant }}" data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title">
   <div class="hb-hero__copy">
     <h1 id="{{ block.id }}-title">{{ block.f.title|linebreaksbr }}</h1>
     {% if block.f.text %}<p class="hb-hero__text">{{ block.f.text|linebreaksbr }}</p>{% endif %}
     <div class="hb-actions">{% if block.href %}<a class="hb-button hb-button--accent" href="{{ block.href }}">{{ block.f.button }}</a>{% endif %}{% if block.f.button2 and block.href2 %}<a class="hb-button hb-button--navy" href="{{ block.href2 }}">{{ block.f.button2 }}</a>{% endif %}</div>
-    {% if block.next_group %}<p class="hb-hero__next">Keyingi {% if block.next_group.level %}{{ block.next_group.level }} {% endif %}guruhi <strong>{{ block.next_group.start|date:"j-F"|lower }}</strong> kuni boshlanadi</p>{% endif %}
+    {% if block.next_group %}<p class="hb-hero__next">Keyingi {% if block.next_group.level %}{{ block.next_group.level }} {% endif %}guruhi <strong>{{ block.next_group.start|public_day }}</strong> kuni boshlanadi</p>{% endif %}
   </div>
   {% if block.tiles %}<div class="hb-wall"><div class="hb-wall__grid" role="group" aria-label="O‘zbekcha va turkcha o‘xshash so‘zlar" data-home-words>{% for tile in block.tiles %}{% if tile.uz %}<button type="button" class="hb-word" aria-pressed="false" data-home-word aria-label="{{ tile.uz }} so‘zi, turkchasi {{ tile.tr }}"><span class="hb-word__face"><b>{{ tile.uz }}</b><small>o‘zbekcha</small></span><span class="hb-word__face hb-word__face--tr" lang="tr"><b>{{ tile.tr }}</b><small lang="uz">turkcha</small></span></button>{% else %}<svg class="hb-tile hb-tile--{{ tile.turn }}" viewBox="0 0 100 100" aria-hidden="true"><use href="#hb-m{{ tile.motif }}"/></svg>{% endif %}{% endfor %}</div></div>
   {% elif block.image %}<div class="hb-hero__image"><img src="{{ block.image.image.url }}" alt="{{ block.image.alt }}" decoding="async"></div>{% endif %}

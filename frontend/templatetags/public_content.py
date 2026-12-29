@@ -48,6 +48,14 @@ def public_som(value):
 
 
 @register.filter
+def public_day(value):
+    """Sana o'zbekcha: `5-yanvar`. Django'ning `date` filtri `LANGUAGE_CODE` tufayli inglizcha oy beradi."""
+    from users.frontend_v1_records import MONTHS
+
+    return f"{value.day}-{dict(MONTHS)[value.month].lower()}" if value else ""
+
+
+@register.filter
 def public_nav(value):
     """Navbar/footer/ijtimoiy tarmoq havolasi; ruxsatsiz bo'lsa ``""``."""
     return public_nav_url(value)

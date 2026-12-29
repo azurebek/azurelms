@@ -1,7 +1,7 @@
 {% load public_content %}<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
 <div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
 {% if block.empty_note %}<p class="hb-empty">Saytda ko‘rinmaydi. {{ block.empty_note }}</p>{% endif %}
-{% if block.items %}<div class="hb-mosaic hb-grid hb-grid--wide">{% for plan in block.items %}<article class="hb-card hb-plan">
+{% if block.items %}<div class="hb-mosaic hb-grid hb-grid--wide hb-swipe">{% for plan in block.items %}<article class="hb-card hb-plan">
   <h3>{{ plan.name }}</h3><p class="hb-plan__price"><strong>{{ plan.price|public_som }}</strong> so‘m</p><p>{{ block.period_days }} kun uchun{% if plan.group_size_claim %}. {{ plan.group_size_claim }}{% endif %}</p>
   <ul role="list">{% for feature in plan.features.all %}<li{% if not feature.is_included %} class="is-excluded"{% endif %}>{{ feature.name }}{% if not feature.is_included %} (kirmaydi){% endif %}</li>{% endfor %}</ul>
   <a class="hb-button hb-button--quiet" href="{% url 'courses' %}" aria-label="{{ plan.name }}: kurs tanlash">Kurs tanlash</a>
