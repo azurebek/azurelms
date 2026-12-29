@@ -7,12 +7,15 @@ tasdiq biror narsani anglatadi.
 """
 
 import json
+import re
 import subprocess
 from datetime import date
+from importlib import metadata
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from django.conf import settings
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, override_settings
 
@@ -24,13 +27,16 @@ from core.dependency_audit import (
     report_findings,
     review_overdue,
 )
-from core.secret_scan import scan_repository, scan_text, tracked_env_files
+from core.secret_scan import scan_repository, scan_text, tracked_env_files, tracked_files
 
 # Ko'rib chiqilgan va owner qabul qilgan istisnolar. Reyestrga yangi yozuv
 # qo'shish shu konstantani ham ataylab o'zgartirishni talab qiladi.
 # 2026-10-30 dan yana bo'sh: Twisted 26.10.0 CVE-2026-106454ni tuzatdi va
 # 2026-10-16 dagi yagona istisno (hamda uning `twisted.mail` qo'riqchisi) olib tashlandi.
-REVIEWED_EXEMPTIONS = {}
+REVIEWED_EXEMPTIONS = {
+    # 2026-12-29: tuzatilgan reliz yo'q; zaif modul ishlatilmaydi (pastdagi qo'riqchi test).
+    "pillow==13.0.0": ["CVE-2026-137940"],
+}
 
 # Soxta, ammo formati haqiqiy sirlar. Skaner ularni ushlashi shart — shu sababli
 # skanerning o'zi ham ularni topadi va bu fayl uni qizil qilib qo'yadi. `allow`
@@ -238,6 +244,35 @@ class CommittedBaselineTests(SimpleTestCase):
                 (baseline.get("review_by") or "").strip(),
                 "Istisno bor, ammo `review_by` sanasi yo'q.",
             )
+
+    def test_the_pillow_exemption_stays_unreachable(self):
+        """CVE-2026-137940 istisnosining asosi: zaif modul hech qayerda ishlatilmaydi.
+
+        Loyiha kodi yoki Pillow'ni talab qiluvchi paket uni chaqira boshlasa,
+        istisno asossiz qoladi. Naqsh ikki bo'lakdan yig'iladi — aks holda bu
+        faylning o'zi topilmaga aylanadi.
+        """
+        if "pillow==13.0.0" not in load_json(baseline_path())["known"]:
+            self.skipTest("Pillow istisnosi reyestrda yo'q — tekshiruv shart emas.")
+
+        needle = "Image" + "Math"
+        root = Path(settings.BASE_DIR)
+        files = {name: root / name for name in tracked_files(root) if name.endswith(".py")}
+        for dist in metadata.distributions():
+            name = (dist.metadata["Name"] or "").lower()
+            needs_pillow = any(re.match(r"pillow\b", item, re.I) for item in dist.requires or [])
+            # Pillow'ning o'zi zaif modulni saqlaydi — gap uni kim chaqirishida.
+            if name != "pillow" and needs_pillow:
+                files.update({f"{name}:{file}": Path(dist.locate_file(file))
+                              for file in dist.files or [] if str(file).endswith(".py")})
+        self.assertTrue(any(":" in name for name in files), "Pillow'ni talab qiluvchi paket topilmadi.")
+        offenders = [name for name, path in files.items()
+                     if path.is_file() and needle in path.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual(
+            offenders, [],
+            "Zaif Pillow moduli ishlatila boshlandi — CVE-2026-137940 istisnosi endi "
+            "asossiz. Pillow'ni ko'taring yoki istisnoni qayta baholang.",
+        )
 
     def test_an_exemption_would_require_a_review_date(self):
         """Bo'sh reyestrda ham qoida amalda ekanini tekshiradi."""
