@@ -1,0 +1,18 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_content %}
+{% block head %}<header class="lj-head"><div class="hb-wrap"><h1>{{ page.hero_title_start }} {{ page.hero_title_highlight }}</h1><p>{{ page.hero_subtitle|public_plain:260 }}</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="about">
+  {% if page.mission_text or page.vision_text %}<section aria-labelledby="mission-title"><h2 id="mission-title">Qanday o‘qitamiz</h2><div class="hb-mosaic hb-grid hb-grid--wide">
+    {% if page.mission_text %}<article class="hb-card"><h3>{{ page.mission_title }}</h3><div class="lj-rich">{{ page.mission_text|public_rich }}</div></article>{% endif %}
+    {% if page.vision_text %}<article class="hb-card"><h3>{{ page.vision_title }}</h3><div class="lj-rich">{{ page.vision_text|public_rich }}</div></article>{% endif %}
+  </div></section>{% endif %}
+  {% if statistics %}<section aria-labelledby="about-stats-title"><h2 id="about-stats-title">{{ site_settings.brand_name|default:"AzureLMS" }} raqamlarda</h2><ul class="hb-mosaic hb-stats" role="list">{% for item in statistics %}<li class="hb-card"><strong>{{ item.value }}</strong><span>{{ item.label }}</span></li>{% endfor %}</ul></section>{% endif %}
+  {% if team %}<section aria-labelledby="team-title"><h2 id="team-title">Jamoamiz</h2><div class="hb-mosaic hb-grid hb-swipe">{% for person in team %}<article class="hb-card hb-person">
+    <div class="hb-person__photo">{% if person.avatar %}<img src="{{ person.avatar.url }}" alt="{{ person.name }}" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#hb-m2"/></svg>{% endif %}</div>
+    <h3>{{ person.name }}</h3><p class="hb-person__role">{{ person.role_1 }}{% if person.role_2 %}, {{ person.role_2 }}{% endif %}</p><p>{{ person.bio|public_plain:240 }}</p></article>{% endfor %}</div></section>{% endif %}
+  <section class="hb-mosaic hb-cta" aria-labelledby="about-picker-title"><div class="hb-cta__copy"><h2 id="about-picker-title">Darajangizni tanlang</h2><p>Shu darajadagi kurslarni ko‘rsatamiz.</p>
+    <div class="lj-chips">{% for value, label in course_levels %}<a class="lj-chip" href="{% url 'courses' %}?level={{ value }}">{{ label }}</a>{% endfor %}</div>
+    <p class="lj-cta-links"><a href="{% url 'faq_page' %}">Savol-javob</a></p></div>
+    <svg class="hb-cta__pattern" aria-hidden="true"><rect width="100%" height="100%" fill="url(#hb-flower)"/></svg></section>
+</div>
+{% endblock %}

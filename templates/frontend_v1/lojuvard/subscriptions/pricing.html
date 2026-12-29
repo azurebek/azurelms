@@ -1,0 +1,13 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_content %}
+{% block head %}<header class="lj-head"><div class="hb-wrap"><h1>Narxlar</h1><p>Avval kursni tanlaysiz, tarif esa yozilishda belgilanadi. Yakuniy summa to‘lovdan oldin ko‘rinadi.</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="pricing">
+  {% if plans %}<section aria-label="Tariflar"><h2 class="lj-visually-hidden">Tariflar</h2><div class="hb-mosaic hb-grid hb-grid--wide lj-plans">{% for plan in plans %}<article class="hb-card hb-plan"><h3>{{ plan.name }}</h3><p class="hb-plan__price"><strong>{{ plan.price|public_som }}</strong> so‘m</p><p>{{ period_days }} kun uchun{% if plan.group_size_claim %}. {{ plan.group_size_claim }}{% endif %}</p>
+    {% if plan.description %}<div class="lj-rich lj-plan-text">{{ plan.description|public_rich }}</div>{% endif %}
+    <ul role="list">{% for feature in plan.features.all %}<li{% if not feature.is_included %} class="is-excluded"{% endif %}>{{ feature.name }}{% if not feature.is_included %} (kirmaydi){% endif %}</li>{% endfor %}</ul>
+    <a class="hb-button hb-button--quiet" href="{% url 'courses' %}" aria-label="{{ plan.name }}: kurs tanlash">{{ plan.button_text|default:"Kurs tanlash" }}</a></article>{% endfor %}</div></section>
+  {% else %}<div class="lj-empty"><h2>Tariflar hozircha mavjud emas</h2><a class="hb-button hb-button--navy" href="{% url 'courses' %}">Kurslarni ko‘rish</a></div>{% endif %}
+  {% if pricing_courses %}<section aria-labelledby="pricing-courses-title"><div class="lj-title"><h2 id="pricing-courses-title">Kursni tanlang</h2><a class="lj-link" href="{% url 'courses' %}">Hamma kurslar</a></div>
+    <div class="lj-cards">{% for item in pricing_courses %}{% include "frontend_v1/lojuvard/course_card.html" with heading="h3" %}{% endfor %}</div></section>{% endif %}
+</div>
+{% endblock %}

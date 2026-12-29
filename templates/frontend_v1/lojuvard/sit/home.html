@@ -1,0 +1,13 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_v1 public_content %}
+{% block head %}<header class="lj-head"><div class="hb-wrap"><h1>Turkiyada o‘qish</h1><p>Universitetlar, dasturlar va qabul ma’lumotlari bilan tanishing.</p><div class="hb-actions"><a class="hb-button hb-button--accent" href="{% url 'sit:university_list' %}">Universitetlar</a><a class="hb-button hb-button--navy" href="#kb">Qo‘llanmalar</a></div></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="sit-home">
+  {% if portal_stats.universities %}<ul class="hb-mosaic hb-stats" role="list" aria-label="Katalog raqamlarda"><li class="hb-card"><strong>{{ portal_stats.universities }}</strong><span>universitet</span></li><li class="hb-card"><strong>{{ portal_stats.programs }}</strong><span>dastur</span></li><li class="hb-card"><strong>{{ portal_stats.cities }}</strong><span>shahar</span></li><li class="hb-card"><strong>{{ portal_stats.languages }}</strong><span>ta’lim tili</span></li></ul>{% endif %}
+  <section aria-labelledby="sit-universities-title"><div class="lj-title"><h2 id="sit-universities-title">Qabuli ochiq universitetlar</h2><a class="lj-link" href="{% url 'sit:university_list' %}">Hammasi</a></div>
+    {% if featured_universities %}<div class="hb-mosaic hb-grid hb-swipe">{% for university in featured_universities %}{% include "frontend_v1/lojuvard/sit/card.html" %}{% endfor %}</div>{% else %}<p class="lj-empty">Hozircha ochiq qabuldagi universitetlar yo‘q.</p>{% endif %}</section>
+  {% if announcements %}<section aria-labelledby="sit-announcements-title"><h2 id="sit-announcements-title">E’lonlar</h2><ul class="hb-mosaic lj-rows" role="list">{% for item in announcements %}<li>{% with href=item.target_url|public_url %}{% if href %}<a href="{{ href }}">{% else %}<div>{% endif %}<strong>{{ item.title }}</strong><span>{{ item.get_category_display }}, <time datetime="{{ item.published_on|date:'Y-m-d' }}">{{ item.published_on|public_date }}</time></span>{% if href %}</a>{% else %}</div>{% endif %}{% endwith %}</li>{% endfor %}</ul></section>{% endif %}
+  <section id="kb" aria-labelledby="sit-guides-title"><h2 id="sit-guides-title">Qo‘llanmalar</h2>
+    {% if knowledge_articles %}<ul class="hb-mosaic lj-rows" role="list">{% for article in knowledge_articles %}<li><a href="{{ article.get_absolute_url }}"><strong>{{ article.title }}</strong><span>{{ article.category }}</span></a></li>{% endfor %}</ul>{% else %}<p class="lj-empty">Hozircha qo‘llanmalar e’lon qilinmagan.</p>{% endif %}
+    <p class="lj-note">Yakuniy qabul shartlarini universitetning rasmiy manbasidan tekshiring.</p></section>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_v1 public_content %}
+{% block head %}<header class="lj-head lj-head--plain"><div class="hb-wrap"><a class="lj-back" href="{% url 'sit:home' %}#kb">Qo‘llanmalar</a><h1>{{ article.title }}</h1><p class="lj-meta">{{ article.category }}{% if article.last_verified_on %}, tekshirilgan: {{ article.last_verified_on|public_date }}{% endif %}</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page lj-page--reading" data-lojuvard-page="sit-guide">
+  {% if article_document.toc %}<details class="lj-toc"><summary>Mundarija</summary><nav aria-label="Mundarija">{% for heading in article_document.toc %}<a href="#{{ heading.anchor }}">{{ heading.label }}</a>{% endfor %}</nav></details>{% endif %}
+  <article>{% if article.cover_image %}<img class="lj-cover" src="{{ article.cover_image.url }}" alt="" decoding="async">{% endif %}{% if article.excerpt %}<p class="lj-lead">{{ article.excerpt }}</p>{% endif %}<div class="lj-rich">{{ article_document.html }}</div></article>
+  {% with href=article.source_url|public_url %}{% if href %}<p class="lj-note">Asosiy manba: <a class="lj-link" href="{{ href }}" rel="noopener noreferrer" target="_blank">rasmiy sahifa</a></p>{% endif %}{% endwith %}
+</div>
+{% endblock %}

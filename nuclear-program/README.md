@@ -12,6 +12,10 @@ soni o‘z-o‘zidan bugungi ishlar ro‘yxati hisoblanmaydi.
 
 ## Hozir qayerdamiz?
 
+**2026-12-29 — Qolgan ochiq sahifalar.** Kurslar, narxlar, blog, Turkiyada o‘qish, huquqiy, kirish va sertifikat
+sahifalari yangi bosh sahifa ko‘rinishiga o‘tdi. Ular `public_lojuvard_v1` orqasida, default OFF: yoqilmaguncha
+oldingi ko‘rinish turadi. Xato va texnik ish sahifalari flagsiz yangilangan. [Qoida](project-context.md#frontend).
+
 **2026-12-29 — Arizalar.** Bosh sahifadagi ariza formasi ism, telefon va kursni qabul qiladi, hisob ochmaydi.
 Arizalar O‘quvchilar → Arizalar (`/backoffice/leads/`) sahifasiga tushadi: holat, eslatma, qo‘ng‘iroq havolasi.
 “Guruhga yozildi” faqat belgi, o‘quvchini guruhga qo‘shmaydi. Forma `public_home_blocks_v1` yoqilib, ariza bloki

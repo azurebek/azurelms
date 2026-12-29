@@ -15,29 +15,29 @@
 
 :root {
   color-scheme: light dark;
-  --sys-bg: #ffffff;
-  --sys-panel: #f1f3f4;
-  --sys-ink: #1f1f1f;
-  --sys-muted: #444746;
-  --sys-line: #c4c7c5;
-  --sys-accent: #1d57d8;
-  --sys-accent-hover: #17459f;
+  --sys-bg: #f0f5fd;
+  --sys-panel: #ffffff;
+  --sys-ink: #0b1636;
+  --sys-muted: #33416b;
+  --sys-line: #c3d2ee;
+  --sys-accent: #1b4fd6;
+  --sys-accent-hover: #0c1f63;
   --sys-on-accent: #ffffff;
-  --sys-code: #5f6368;
+  --sys-code: #42507a;
   --sys-danger: #b3261e;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --sys-bg: #131314;
-    --sys-panel: #26282b;
-    --sys-ink: #e3e3e3;
-    --sys-muted: #c4c7c5;
-    --sys-line: #474a4d;
+    --sys-bg: #0a1438;
+    --sys-panel: #14245c;
+    --sys-ink: #eef3ff;
+    --sys-muted: #c3d2ee;
+    --sys-line: #2f4488;
     --sys-accent: #8ab4f8;
     --sys-accent-hover: #aecbfa;
     --sys-on-accent: #0b1d3f;
-    --sys-code: #9aa0a6;
+    --sys-code: #a9b9e2;
     --sys-danger: #f28b82;
   }
 }
@@ -69,7 +69,14 @@ body.sys {
 
 .sys-skip:focus { top: 12px; }
 
-.sys-head { border-bottom: 1px solid var(--sys-line); }
+/* Naqsh fayl ichida: xato paytida qo'shimcha so'rov kerak bo'lmasin. */
+.sys-head {
+  background: #0c1f63 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100'%3E%3Cpath fill='%23183180' d='M0 0a100 100 0 0 1 100 100A100 100 0 0 1 0 0zM200 0a100 100 0 0 0-100 100h30a70 70 0 0 1 70-70z'/%3E%3C/svg%3E") repeat-x right top / 144px 72px;
+  color: #ffffff;
+}
+
+.sys-head .sys-brand { padding-inline: 12px; margin-inline-start: -12px; background: #0c1f63; }
+.sys-head .sys-brand:focus-visible { outline-color: #8ab4f8; }
 
 .sys-head-inner {
   width: min(100%, 75rem);
@@ -141,7 +148,7 @@ body.sys {
 
 .sys-note {
   background: var(--sys-panel);
-  border-radius: 12px;
+  border-radius: 20px;
   padding: 12px 16px;
   font-size: 15px;
 }
@@ -157,13 +164,13 @@ body.sys {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
+  min-height: 52px;
   padding: 4px 24px;
-  border-radius: 999px;
+  border-radius: 16px;
   border: 1px solid var(--sys-line);
-  background: var(--sys-bg);
+  background: var(--sys-panel);
   color: var(--sys-ink);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
@@ -175,7 +182,7 @@ body.sys {
   color: var(--sys-on-accent);
 }
 
-.sys-button:hover { background: var(--sys-panel); }
+.sys-button:hover { border-color: var(--sys-accent); }
 .sys-button--primary:hover { background: var(--sys-accent-hover); }
 
 .sys-button:focus-visible,

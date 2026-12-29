@@ -9,6 +9,7 @@ from django.utils.functional import cached_property
 from core.email_delivery import RESET_UNAVAILABLE_MESSAGE, reset_delivery_available
 from core.flags import flags_enabled
 from core.frontend_v1 import FrontendV1Mixin, PLATFORM_CALM_FLAG
+from frontend.public_content import LOJUVARD_FLAG
 from .forms import UzbekPasswordResetForm, UzbekSetPasswordForm
 
 logger = logging.getLogger(__name__)
@@ -47,7 +48,7 @@ class AuthV1Mixin(FrontendV1Mixin):
     @cached_property
     def auth_renderer_flags(self):
         """Auth V1 va editorial ramka ayni DB snapshot'idan tanlansin."""
-        return flags_enabled('frontend_v1_auth', 'frontend_v1_public', 'public_editorial_v1', PLATFORM_CALM_FLAG)
+        return flags_enabled('frontend_v1_auth', 'frontend_v1_public', 'public_editorial_v1', PLATFORM_CALM_FLAG, LOJUVARD_FLAG)
 
     @property
     def frontend_renderer_flags(self):
@@ -63,7 +64,7 @@ class AuthV1Mixin(FrontendV1Mixin):
         return (
             flags['frontend_v1_auth']
             and flags['frontend_v1_public']
-            and (flags['public_editorial_v1'] or flags[PLATFORM_CALM_FLAG])
+            and (flags['public_editorial_v1'] or flags[PLATFORM_CALM_FLAG] or flags[LOJUVARD_FLAG])
         )
 
     def get_context_data(self, **kwargs):
@@ -82,6 +83,8 @@ class AuthV1Mixin(FrontendV1Mixin):
                 auth_aside_note=self.auth_aside_note,
                 auth_aside_ordered=self.auth_aside_ordered,
             )
+            if self.auth_renderer_flags[LOJUVARD_FLAG]:
+                context.update(auth_base_template='frontend_v1/lojuvard/auth_base.html', platform_calm_v1=False)
         return context
 
     def get_form(self, form_class=None):

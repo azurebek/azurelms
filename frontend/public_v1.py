@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils.cache import patch_cache_control
 from django.utils.functional import cached_property
 
-from frontend.public_content import CALM, EDITORIAL, LEGACY, current_renderer
+from frontend.public_content import CALM, EDITORIAL, LEGACY, LOJUVARD, current_renderer
 
 
 TITLES = {
@@ -41,12 +41,16 @@ def safe_return_to(request, fallback):
 PUBLIC_FRAME = {
     EDITORIAL: "frontend_v1/editorial/base.html",
     CALM: "frontend_v1/calm/public/base.html",
+    LOJUVARD: "frontend_v1/lojuvard/base.html",
 }
 DEFAULT_FRAME = "frontend_v1/public/base.html"
 
 
 def public_template_names(template, renderer):
     """Shablon tanlovining yagona nuqtasi: editorial nusxa bo'lsa u, bo'lmasa hozirgi V1 (sahifama-sahifa ko'chish)."""
+    if renderer == LOJUVARD:
+        # Hamma ochiq sahifaning nusxasi bor; yo'q bo'lsa TemplateDoesNotExist — jim boshqa ko'rinishga o'tmaydi.
+        return ["frontend_v1/lojuvard/" + template]
     if renderer == CALM:
         return [
             "frontend_v1/calm/" + template,

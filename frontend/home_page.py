@@ -22,7 +22,7 @@ from core.flags import flag_enabled
 from frontend import home_blocks, home_service, lead_service
 from frontend.lead_service import LeadForm
 from frontend.models import HomePageImage, SiteSettings, TeamMember
-from frontend.public_content import LEGACY, home_courses, renderer_with
+from frontend.public_content import LEGACY, classic_home_renderer, home_courses, renderer_with
 from frontend.public_url_policy import public_nav_url
 from users.auth_abuse import apply_throttle_headers, consume_home_lead
 
@@ -57,7 +57,7 @@ def home_renderer():
     Bayroqlar bitta so'rovda; yangi bosh sahifa ham V1 ochiq sahifalar yoqilgandagina ishlaydi.
     """
     renderer, flags = renderer_with(FLAG)
-    return FLAG if flags[FLAG] and renderer != LEGACY else renderer
+    return FLAG if flags[FLAG] and renderer != LEGACY else classic_home_renderer(flags)
 
 
 def pattern_wall(words):

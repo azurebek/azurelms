@@ -1,0 +1,6 @@
+{% load public_content %}<a class="hb-card lj-uni" href="{{ university.get_absolute_url }}{% if sit_return_to %}?return_to={{ sit_return_to|urlencode }}{% endif %}">
+  <span class="lj-uni__media">{% if university.cover_image %}<img src="{{ university.cover_image.url }}" alt="" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#hb-m{% if university.pk|divisibleby:2 %}1{% else %}4{% endif %}"/></svg>{% endif %}<span class="lj-status {{ university.admission_badge_class }}">{{ university.get_admission_status_display }}</span></span>
+  <span class="lj-uni__copy"><h3>{{ university.name }}</h3><span class="lj-meta">{{ university.city }}, {{ university.get_university_type_display }}</span>
+    <span class="lj-post__text">{{ university.degree_summary }}{% if university.language_summary %}, {{ university.language_summary }}{% endif %}</span>
+    <strong>{{ university.display_tuition_from }}</strong></span>
+</a>

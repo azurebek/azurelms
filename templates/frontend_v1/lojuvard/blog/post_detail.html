@@ -1,0 +1,16 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load static public_content %}
+{% block public_head %}<script defer src="{% static 'frontend_v1/js/public.js' %}"></script>{% endblock %}
+{% block head %}<header class="lj-head lj-head--plain"><div class="hb-wrap"><a class="lj-back" href="{{ public_back_url }}">Blog</a><h1>{{ post.title }}</h1><p class="lj-meta">{{ post.author|public_person:"author" }}, <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|public_date }}</time>, {{ post.reading_time_minutes }} daqiqa</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page lj-page--reading" data-lojuvard-page="blog-post">
+  <article>
+    {% if post.cover_image %}<img class="lj-cover" src="{{ post.cover_image.url }}" alt="{{ post.cover_alt_text }}" decoding="async">{% endif %}
+    {% if post.excerpt %}<p class="lj-lead">{{ post.excerpt }}</p>{% endif %}
+    <div class="lj-rich">{{ post.body|public_rich }}{% if post.featured_quote %}<blockquote>{{ post.featured_quote }}</blockquote>{% endif %}</div>
+    {% if post.tags.all %}<nav class="lj-chips" aria-label="Mavzular">{% for tag in post.tags.all %}<a class="lj-chip" href="{% url 'blog:list' %}?tag={{ tag.slug|urlencode }}">{{ tag.name }}</a>{% endfor %}</nav>{% endif %}
+    <div class="lj-reactions">{% include "frontend_v1/editorial/blog/reaction.html" %}{% include "frontend_v1/editorial/blog/share.html" %}</div>
+  </article>
+  {% include "frontend_v1/editorial/blog/discussion.html" %}
+  {% if related_posts %}<section aria-labelledby="related-title"><h2 id="related-title">Yana o‘qing</h2><ul class="hb-mosaic lj-rows" role="list">{% for item in related_posts %}<li><a href="{{ item.get_absolute_url }}"><strong>{{ item.title }}</strong>{% with tag=item.tags.all.0 %}{% if tag %}<span>{{ tag.name }}</span>{% endif %}{% endwith %}</a></li>{% endfor %}</ul></section>{% endif %}
+</div>
+{% endblock %}

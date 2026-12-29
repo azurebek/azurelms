@@ -538,6 +538,11 @@ qaytarish uchun saqlanadi. `/backoffice/site-settings/` aloqa va to‘lovni
 `SiteSettings`ga yozadi. Legacy checkout, V1 checkout, Telegram va reliz
 tekshiruvi `frontend/payment_details.py`dan bir xil rekvizit oladi.
 
+**Lojuvard ochiq sahifalar (2026-12-29).** `public_lojuvard_v1` (default OFF) V1 ustida turadi va
+editorial/CALM’dan ustun. Shablonlar `templates/frontend_v1/lojuvard/`, uslub `lojuvard.css`
+(`home-blocks.css` ustida). Kirish sahifalari uchun `frontend_v1_auth` ham kerak. Bosh sahifaga ta’sir
+qilmaydi: `classic_home_renderer` uni bu flagsiz hisoblaydi. Menyu va footer bosh sahifa bilan umumiy.
+
 **Bosh sahifa bloklari (2026-12-29).** `public_home_blocks_v1` va
 `frontend_v1_public` yoqilganda bosh sahifa bloklardan chiziladi. Blok turlari,
 maydonlari va tekshiruvi `frontend/home_blocks.py`da. Yagona yozuv yo‘li

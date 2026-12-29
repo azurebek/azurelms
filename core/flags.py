@@ -190,6 +190,19 @@ FLAG_REGISTRY: tuple[FlagDefinition, ...] = (
         ),
     ),
     FlagDefinition(
+        slug="public_lojuvard_v1",
+        label="Ochiq sahifalar — lojuvard dizayn",
+        description=(
+            "Kurslar, narxlar, blog, Turkiyada o‘qish, ma’lumot va kirish sahifalari bloklardan yig‘ilgan bosh sahifa "
+            "bilan bir xil ko‘rinishda. Faqat ko‘rinish: kontent, narx, kirish va to‘lov qoidalari o‘zgarmaydi."
+        ),
+        default=False, category="Frontend",
+        runbook=(
+            "frontend_v1_public ham ON bo‘lishi kerak (kirish sahifalari uchun frontend_v1_auth ham). Bosh sahifani o‘z "
+            "bayrog‘i (public_home_blocks_v1) boshqaradi. OFF — oldingi ko‘rinish darhol qaytadi."
+        ),
+    ),
+    FlagDefinition(
         slug="public_home_blocks_v1",
         label="Bosh sahifa — bloklardan yig‘ilgan yangi ko‘rinish",
         description=(

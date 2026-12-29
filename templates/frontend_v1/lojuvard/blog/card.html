@@ -1,0 +1,7 @@
+{% load public_content %}<a class="hb-card lj-post" href="{{ item.get_absolute_url }}{% if blog_return_to %}?return_to={{ blog_return_to|urlencode }}{% endif %}">
+  <span class="lj-post__media">{% if item.cover_image %}<img src="{{ item.cover_image.url }}" alt="{{ item.cover_alt_text }}" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#hb-m{% if item.pk|divisibleby:3 %}2{% elif item.pk|divisibleby:2 %}0{% else %}3{% endif %}"/></svg>{% endif %}</span>
+  <span class="lj-post__copy">{% with tag=item.tags.all.0 %}{% if tag %}<span class="lj-tag">{{ tag.name }}</span>{% endif %}{% endwith %}
+    <{{ heading|default:"h2" }}>{{ item.title }}</{{ heading|default:"h2" }}>
+    {% if item.excerpt %}<span class="lj-post__text">{{ item.excerpt }}</span>{% endif %}
+    <span class="lj-meta"><time datetime="{{ item.published_at|date:'c' }}">{{ item.published_at|public_date }}</time>, {{ item.reading_time_minutes }} daqiqa</span></span>
+</a>

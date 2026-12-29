@@ -1,0 +1,11 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load public_content %}
+{% block head %}<header class="lj-head lj-head--plain"><div class="hb-wrap"><h1>{{ legal_title }}</h1>{% if legal_version %}<p data-legal-version>Versiya {{ legal_version }}, {{ legal_effective_at|public_date }} dan amal qiladi</p>{% elif legal_page %}<p>Yangilangan: {{ legal_page.updated_at|public_date }}</p>{% endif %}</div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page lj-page--reading" data-lojuvard-page="legal">
+  <nav class="lj-chips" aria-label="Ma’lumot sahifalari"><a class="lj-chip" href="{% url 'faq_page' %}"{% if active_legal_page == 'faq' %} aria-current="page"{% endif %}>Savol-javob</a><a class="lj-chip" href="{% url 'terms_of_service' %}"{% if active_legal_page == 'terms' %} aria-current="page"{% endif %}>Shartlar</a><a class="lj-chip" href="{% url 'privacy_policy' %}"{% if active_legal_page == 'privacy' %} aria-current="page"{% endif %}>Maxfiylik</a></nav>
+  {% if legal_page %}
+  {% if legal_document.toc %}<details class="lj-toc"><summary>{% if active_legal_page == 'faq' %}Savollar{% else %}Mundarija{% endif %}</summary><nav aria-label="Mundarija">{% for heading in legal_document.toc %}<a href="#{{ heading.anchor }}">{{ heading.label }}</a>{% endfor %}</nav></details>{% endif %}
+  <article class="lj-sheet lj-rich">{{ legal_document.html }}</article>
+  {% else %}<section class="lj-empty" data-legal-unavailable><h2>Sahifa hali e’lon qilinmagan</h2><p>Matn tayyor bo‘lgach shu yerda chiqadi.</p></section>{% endif %}
+</div>
+{% endblock %}

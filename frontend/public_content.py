@@ -30,7 +30,12 @@ V1 = "v1"
 # PUBLIC-02: V1 ma'lumoti, editorial ramka/shablon. Proyeksiyalar uni V1 kabi o'qiydi (faqat LEGACY farq qiladi).
 EDITORIAL = "editorial"
 CALM = "calm"
-RENDERER_FLAGS = ("frontend_v1_public", "public_editorial_v1", "platform_calm_v1")
+# Bosh sahifa bloklari bilan bir xil ko'rinish. O'zining klassik bosh sahifasi yo'q: `classic_home_renderer`ga qarang.
+LOJUVARD = "lojuvard"
+LOJUVARD_FLAG = "public_lojuvard_v1"
+# Boy matnni mundarijali hujjat qilib chizadigan rendererlar (`project_public_document`).
+DOCUMENT_RENDERERS = (EDITORIAL, CALM, LOJUVARD)
+RENDERER_FLAGS = ("frontend_v1_public", "public_editorial_v1", "platform_calm_v1", LOJUVARD_FLAG)
 HOME_COURSE_LIMIT = 3
 TESTIMONIAL_LIMIT = 3
 # Editorial bosh sahifa bandlari: Journal (1 tanlangan + 3), Turkiyada o'qish (3 universitet).
@@ -41,7 +46,7 @@ HOME_SIT_LIMIT = 3
 def current_renderer():
     """`render_public` bilan ayni qaror: qaysi shablon chiziladi.
 
-    Uchala flag bitta so'rovda o'qiladi — renderer qarori ochiq sahifalarning qulflangan so'rov byudjetiga
+    Flaglar bitta so'rovda o'qiladi — renderer qarori ochiq sahifalarning qulflangan so'rov byudjetiga
     yangi so'rov qo'shmaydi. Editorial faqat V1 ustida ishlaydi: `frontend_v1_public` o'chiq bo'lsa legacy.
     """
     return renderer_with()[0]
@@ -56,9 +61,17 @@ def renderer_with(*slugs):
 def _renderer_from(flags):
     if not flags["frontend_v1_public"]:
         return LEGACY
+    if flags[LOJUVARD_FLAG]:
+        return LOJUVARD
     if flags["platform_calm_v1"]:
         return CALM
     return EDITORIAL if flags["public_editorial_v1"] else V1
+
+
+def classic_home_renderer(flags=None):
+    """Bloklarsiz bosh sahifa qaysi shablondan chiqadi: lojuvard ichki sahifalarga tegishli, bosh sahifaga emas."""
+    flags = flags_enabled(*RENDERER_FLAGS) if flags is None else flags
+    return _renderer_from({**flags, LOJUVARD_FLAG: False})
 
 
 def _visible(model):
@@ -156,6 +169,6 @@ def about_projection(renderer=None):
             team_members=team[1:],
             testimonials=public_testimonials(TESTIMONIAL_LIMIT),
         )
-    if renderer in (EDITORIAL, CALM):
+    if renderer in DOCUMENT_RENDERERS:
         data["course_levels"] = course_levels()
     return data

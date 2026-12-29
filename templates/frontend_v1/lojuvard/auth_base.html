@@ -1,0 +1,29 @@
+{% extends "frontend_v1/lojuvard/base.html" %}{% load static auth_forms %}
+{% comment %}
+  Kirish, ro'yxatdan o'tish va parolni tiklash. Forma, amal va tokenlar bola shablonlarda (`auth_*.html`) — bu yerda
+  faqat joylashuv: chapda forma, o'ngda naqsh va yo'l-yo'riq; telefonda naqsh tepada.
+{% endcomment %}
+{% block body_class %}hb-body lj-body lj-auth-body{% endblock %}
+{% block public_head %}<link rel="stylesheet" href="{% static 'frontend_v1/css/auth.css' %}"><script defer src="{% static 'frontend_v1/js/auth-validation.js' %}"></script>{% block auth_script %}<script defer src="{% static 'frontend_v1/js/auth-form.js' %}"></script>{% endblock %}{% endblock %}
+{% block public_header %}{% endblock %}
+{% block public_footer %}{% endblock %}
+{% block content %}
+<div class="lj-auth">
+  <div class="lj-auth__side">
+    <a class="hb-brand" href="{% url 'home' %}">{% if site_settings.logo_image %}{% include "components/brand_logo.html" with use_wordmark=True image_class="hb-logo" %}{% else %}{% include "components/brand_logo.html" with mark_class="hb-brand__mark" %}{% endif %}</a>
+    <section class="lj-auth__form" aria-labelledby="auth-title">
+      {% with name=request.resolver_match.url_name %}{% if public_registration_open and name == "login" or public_registration_open and name == "register" %}<nav class="lj-switch" aria-label="Kirish yoki ro‘yxatdan o‘tish"><a href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}"{% if name == 'login' %} aria-current="page"{% endif %}>Kirish</a><a href="{% url 'register' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}"{% if name == 'register' %} aria-current="page"{% endif %}>Ro‘yxatdan o‘tish</a></nav>{% endif %}{% endwith %}
+      <div class="lj-auth__title">{% block auth_heading %}<h1 id="auth-title">{{ frontend_v1_title }}</h1>{% if auth_intro %}<p>{{ auth_intro }}</p>{% endif %}{% endblock %}</div>
+      {% include "frontend_v1/messages.html" %}
+      {% include "components/auth_intent_note.html" with note_class="c-alert c-alert--info p-auth-notice" %}<div class="c-alert v1-error p-auth-notice" role="alert" tabindex="-1" data-form-errors{% if not form.errors %} hidden{% endif %}>{% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}{% with count=form|field_error_count %}<p data-error-count{% if not count %} hidden{% endif %}>{{ count }} ta maydonni tekshiring.</p>{% endwith %}</div>
+      <p class="c-alert v1-error p-auth-notice" role="alert" tabindex="-1" data-auth-offline hidden>Aloqa yo‘q. Forma yuborilmadi; kiritgan ma’lumotlaringiz shu sahifada qoldi.</p>
+      {% block auth_body %}<div class="p-auth-content">{% block auth_content %}{% endblock %}</div>{% endblock %}
+    </section>
+    <footer class="lj-auth__foot"><a href="{% url 'terms_of_service' %}">Shartlar</a><a href="{% url 'privacy_policy' %}">Maxfiylik</a><a href="{% url 'faq_page' %}">Yordam</a></footer>
+  </div>
+  <aside class="lj-auth__aside" aria-labelledby="auth-aside-title">{% include "frontend_v1/lojuvard/pattern.html" %}
+    <div><h2 id="auth-aside-title">{{ auth_aside_title }}</h2>
+    {% if auth_aside_ordered %}<ol class="lj-dots">{% for item in auth_aside_items %}<li>{{ item }}</li>{% endfor %}</ol>{% else %}<ul class="lj-dots">{% for item in auth_aside_items %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+    {% if auth_aside_note %}<p>{{ auth_aside_note }}</p>{% endif %}</div></aside>
+</div>
+{% endblock %}

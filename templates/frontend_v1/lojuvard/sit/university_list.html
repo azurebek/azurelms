@@ -1,0 +1,13 @@
+{% extends "frontend_v1/lojuvard/base.html" %}
+{% block head %}<header class="lj-head"><div class="hb-wrap"><h1>Universitetlar</h1><p>Turkiyadagi universitetlar: qabul holati, shahar, ta’lim tili va narx.</p></div>{% include "frontend_v1/lojuvard/pattern.html" %}</header>{% endblock %}
+{% block content %}
+<div class="hb-wrap lj-page" data-lojuvard-page="sit-universities">
+  <form method="get" action="{% url 'sit:university_list' %}" aria-label="Universitetlarni filtrlash">
+    <div class="lj-filter"><div class="lj-search"><label class="lj-visually-hidden" for="sit-q">Qidirish</label><input class="c-field" id="sit-q" name="q" type="search" value="{{ filters.q }}" maxlength="{{ max_query_chars }}" placeholder="Universitet yoki shahar"></div><button class="hb-button hb-button--navy" type="submit">Ko‘rsatish</button></div>
+    <details class="lj-toc lj-facets"{% if sit_return_to %} open{% endif %}><summary>Filtrlar</summary><div>{% include "frontend_v1/editorial/sit/catalog_facets.html" %}</div></details>
+  </form>
+  <p class="lj-count" role="status">{{ result_count }} ta universitet.{% if sit_return_to %} <a class="lj-link" href="{% url 'sit:university_list' %}">Filtrni tozalash</a>{% endif %}</p>
+  {% if universities %}<section class="lj-cards" aria-label="Universitetlar ro‘yxati">{% for university in universities %}{% include "frontend_v1/lojuvard/sit/card.html" %}{% endfor %}</section>{% else %}<div class="lj-empty"><h2>Natija topilmadi</h2><p>Filtrlarni kamaytirib yoki qidiruv so‘zini o‘zgartirib ko‘ring.</p></div>{% endif %}
+  {% include "frontend_v1/public/catalog_pagination.html" with pages_label="Universitetlar sahifalari" %}
+</div>
+{% endblock %}

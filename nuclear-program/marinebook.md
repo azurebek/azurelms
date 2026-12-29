@@ -16,6 +16,27 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Qolgan ochiq sahifalar ham lojuvard ko‘rinishida
+
+- Kurslar, kurs, narxlar, biz haqimizda, huquqiy sahifalar, blog, Turkiyada o‘qish,
+  kirish/ro‘yxatdan o‘tish/parol tiklash va sertifikat tekshiruvi bosh sahifa bilan bitta
+  menyu, footer va uslubda. `public_lojuvard_v1` orqasida, default OFF; o‘chirilsa
+  oldingi ko‘rinish qaytadi. Bosh sahifa o‘z flagida qoladi.
+- Telefon alohida kompozitsiya: yupqa naqsh, rasm chapda turgan qator-kartalar, yonga
+  suriladigan filtrlar, kurs sahifasida pastga yopishgan narx va yozilish tugmasi.
+- 403/404/500, texnik ishlar, oflayn va CSRF sahifalari ham shu rangda. Ular bazasiz
+  ishlashi kerak, shuning uchun flagga bog‘lanmagan: o‘zgarish hammaga ko‘rinadi.
+- Tuzatildi: huquqiy matn, qo‘llanma va tarif davri konteksti endi CALM’ga ham beriladi;
+  tarif belgilari bosh sahifaning kompyuter ko‘rinishida ham chiqadi.
+- Test: `frontend`, `blog`, `sit`, `courses`, `subscriptions`, `aicontrol`, `users`, `core`
+  4 parallel qismda, 2676 ta. Bittasi yiqildi: `subscriptions.test_catalog` migratsiya testi
+  `courses` bilan bitta jarayonda yurganda yiqiladi, toza `main`da ham xuddi shunday;
+  yolg‘iz o‘tadi. Node 251/251. Brauzerda 11 sahifa 320–1440 px da toshmaydi.
+- Migratsiya yo‘q. CSS gzipda ochiq sahifada 17 KB, kirishda 18 KB.
+- Branch: `claude/public-pages-lojuvard`
+- Davom etilishi kerak: flagni yoqish owner qarori. Universitet va qo‘llanma lokal bazada yo‘q,
+  ular namuna ma’lumot bilan tekshirildi.
+
 ## 2026-12-29 [Claude Code] — Bosh sahifaning telefon ko‘rinishi qayta qurildi
 
 - Owner izohi: telefonda sahifa kompyuter ko‘rinishining cho‘zilgani edi. Endi
