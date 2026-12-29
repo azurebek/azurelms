@@ -1,4 +1,4 @@
 <section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
 <div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
-<ul class="hb-mosaic hb-grid" role="list">{% for title, text in block.f.cards %}<li class="hb-card"><h3>{{ title }}</h3><p>{{ text|linebreaksbr }}</p></li>{% endfor %}</ul>
+<ul class="hb-mosaic hb-grid" role="list">{% for title, text in block.f.cards %}<li class="hb-card hb-benefit"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#hb-m{% cycle '0' '2' '1' '4' %}"/></svg><div><h3>{{ title }}</h3><p>{{ text|linebreaksbr }}</p></div></li>{% endfor %}</ul>
 </div></section>

@@ -21,7 +21,7 @@ from frontend.models import HomePageImage, HomePageState, HomePageVersion, SiteS
 from frontend.public_budgets import page_weight
 
 # Gzip bayt: 2026-12-29 o'lchovi + ~10%. Ochiq sahifalarning umumiy chegarasidan (14 260 / 2 600) past.
-CSS_BUDGET, JS_BUDGET = 11_400, 2_600
+CSS_BUDGET, JS_BUDGET = 12_000, 2_600  # telefon va planshet kompozitsiyasi bilan
 
 
 def picture(color="blue"):
@@ -108,6 +108,14 @@ class SchemaTests(SimpleTestCase):
         block(value, "hero")["fields"]["link"] = "courses"
         block(value, "hero")["fields"].update(link2="lead", button2="")  # yozuvsiz tugma saytda chiqmaydi
         self.assertEqual(home_blocks.problems(value), [])
+
+    def test_dates_are_shown_with_uzbek_months(self):
+        from datetime import date
+
+        from frontend.templatetags.public_content import public_day
+
+        self.assertEqual([public_day(date(2027, 1, 5)), public_day(date(2027, 8, 31)), public_day(None)],
+                         ["5-yanvar", "31-avgust", ""])
 
     def test_youtube_accepts_only_youtube_addresses(self):
         for url in ("https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3"):

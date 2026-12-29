@@ -1,12 +1,12 @@
 {% load public_content %}<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
 <div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
 {% if block.empty_note %}<p class="hb-empty">Saytda ko‘rinmaydi. {{ block.empty_note }}</p>{% endif %}
-{% if block.items %}<div class="hb-mosaic hb-grid hb-grid--wide">{% for row in block.items %}<article class="hb-card hb-course{% if forloop.first %} hb-course--lead{% endif %}">
+{% if block.items %}<div class="hb-mosaic hb-grid hb-grid--wide hb-swipe">{% for row in block.items %}<article class="hb-card hb-course{% if forloop.first %} hb-course--lead{% endif %}">
   <svg class="hb-corner" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0A100 100 0 0 0 100 100V0Z"/><path d="M44 0A56 56 0 0 0 100 56V0Z"/></svg>
   {% if row.level %}<span class="hb-course__level{% if row.level|length > 2 %} hb-course__level--range{% endif %}">{{ row.level }}</span>{% endif %}
   <h3 id="{{ block.id }}-course-{{ row.course.pk }}">{{ row.course.title }}</h3>
   <p>{{ row.course.description|public_plain:180 }}</p>
-  <div class="hb-course__foot"><span>{% with lessons=row.course.lessons_count %}{% if lessons %}{{ lessons }} dars<br>{% endif %}{% endwith %}<strong>{% if row.offer.starts_later %}Keyingi guruh: {{ row.offer.next_start|date:"j-F"|lower }}{% else %}{{ row.offer.reason_label }}{% endif %}</strong></span>
+  <div class="hb-course__foot"><span>{% with lessons=row.course.lessons_count %}{% if lessons %}{{ lessons }} dars<br>{% endif %}{% endwith %}<strong>{% if row.offer.starts_later %}Keyingi guruh: {{ row.offer.next_start|public_day }}{% else %}{{ row.offer.reason_label }}{% endif %}</strong></span>
   <a class="hb-button hb-button--quiet" href="{% url 'course_detail' row.course.pk %}" id="{{ block.id }}-course-link-{{ row.course.pk }}" aria-labelledby="{{ block.id }}-course-link-{{ row.course.pk }} {{ block.id }}-course-{{ row.course.pk }}">Kursni ko‘rish</a></div>
 </article>{% endfor %}</div>{% endif %}
 </div></section>

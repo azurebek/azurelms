@@ -14,8 +14,15 @@ if (wall) {
   words.forEach((word, index) => word.addEventListener('click', () => { stop(); show(lit === index ? -1 : index); }));
   wall.addEventListener('focusin', stop);
   reduced.addEventListener('change', () => { if (reduced.matches) stop(); });
+  // Kichik ekranda devorning pastki qatorlari yashirin: navbat faqat ko'rinib turgan so'zlarda yuradi.
+  const next = () => {
+    for (let step = 1; step <= words.length; step += 1) {
+      const index = (lit + step) % words.length;
+      if (words[index].offsetParent) return show(index);
+    }
+  };
   if (words.length > 1 && !reduced.matches) {
-    show(0);
-    timer = setInterval(() => { if (!document.hidden) show((lit + 1) % words.length); }, 3200);
+    next();
+    timer = setInterval(() => { if (!document.hidden) next(); }, 3200);
   }
 }
