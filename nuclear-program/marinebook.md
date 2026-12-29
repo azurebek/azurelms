@@ -16,6 +16,14 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Kirish sahifalarida forma osti soddalashdi
+
+- Owner izohi: forma ostida yozuv ko‘p edi. Endi o‘tish havolasi va bitta yopiq qator
+  “Maxfiylik va yordam”: ichida ma’lumot eslatmasi va uchta havola. Telefonda footer yo‘q; yopiq
+  qator bo‘lmagan sahifalarda (tiklash natijasi, yopiq ro‘yxatdan o‘tish) faqat uch havola qoladi.
+- Test: `frontend` 364, `users` 459 OK, `node --test` 254/254, `check` toza; brauzerda 12 holat × 9 o‘lcham.
+- Migratsiya yo‘q. Branch: `claude/auth-less-noise`
+
 ## 2026-12-29 [Claude Code] — Bosh sahifa telefonda: sarlavha naqsh ustida
 
 - Owner so‘rovi: telefonda (≤640 px) sarlavha, matn va tugmalar naqsh ustida turadi, so‘zli kataklar

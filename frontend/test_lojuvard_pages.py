@@ -107,6 +107,11 @@ class RendererTests(LojuvardWorld):
         self.assertIn("data-auth-form", self.html(reverse("password_reset")))
         # Uzun ma’lumot izohi yopiq qatorda turadi, lekin sahifadan yo‘qolmaydi.
         self.assertRegex(login, r'<details class="lj-more"><summary>[^<]+</summary><p[^>]*data-activity-notice="telegram_login"')
+        # Huquqiy va yordam havolalari ham shu qatorda; forma ostida undan boshqa faqat o‘tish havolasi bor.
+        fold = login.split('<details class="lj-more">')[1].split("</details>")[0]
+        for name in ("terms_of_service", "privacy_policy", "faq_page"):
+            self.assertIn(f'href="{reverse(name)}"', fold)
+        self.assertLess(login.index("lj-auth__other"), login.index('class="lj-more"'))
 
     def test_auth_states_without_a_form_offer_the_next_step(self):
         flag("public_registration", False)
