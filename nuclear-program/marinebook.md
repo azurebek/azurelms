@@ -16,6 +16,15 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Bosh sahifa telefonda: sarlavha naqsh ustida
+
+- Owner so‘rovi: telefonda (≤640 px) sarlavha, matn va tugmalar naqsh ustida turadi, so‘zli kataklar
+  ko‘rinmaydi va fokus olmaydi. Tepa qism 393 px da 543 px edi, endi 340–360 px. Naqsh pastga
+  qarab so‘nadi. Planshet va kompyuter o‘zgarmadi, muharrirdagi so‘zlar joyida.
+- Test: `frontend` 364 OK, `node --test` 254/254, `check` toza; brauzerda 320–1440 px.
+- Migratsiya yo‘q. Branch: `claude/hero-on-pattern`
+- Davom etilishi kerak: haqiqiy telefonda ko‘rilmagan.
+
 ## 2026-12-29 [Claude Code] — Kirish sahifalari lojuvard prototipi bo‘yicha qayta ishlandi
 
 - Kirish, ro‘yxatdan o‘tish (ochiq va yopiq), parolni tiklashning to‘rt sahifasi va tanishuv
