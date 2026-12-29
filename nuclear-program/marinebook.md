@@ -37,10 +37,26 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 - Brauzerda 375, 820 va 1440 px: yon tomonga toshish yo‘q. Saqlash, blok
   qo‘shish va surish, rasm yuklash, nashr, tarix, bekor qilish va ikki oyna
   to‘qnashuvi tekshirildi.
+- `main`ga kutubxonalar PR’i qo‘shilgach jurnalning o‘zida conflict chiqdi, ikkala
+  yozuv saqlandi. Kodda conflict bo‘lmadi.
 - Branch: `claude/homepage-block-editor`
 - Davom etilishi kerak: flagni yoqish owner qarori. Ariza bloki arizalar
   bo‘limidan keyin. Prototipdagi Unbounded shrifti repoda yo‘q, sarlavhalar
   Figtree’da.
+
+## 2026-12-29 [Claude Code] — To‘rtta kutubxona zaifligi
+
+- CI’dagi `pip-audit` yangi e’lon qilingan to‘rtta advisory topdi. pypdf 7.2.0,
+  sqlparse 0.6.1 va ujson 6.0.0 ga ko‘tarildi. pypdf yuklangan PDF’ni o‘qiydi,
+  shuning uchun uning zaifligi (CVE-2026-150312) platformaga bevosita tegadi.
+- Pillow 13.0.0 (CVE-2026-137940) uchun tuzatilgan reliz yo‘q. Owner roziligi
+  bilan reyestrga 2027-01-28 qayta ko‘rish sanasi bilan yozildi. Zaif
+  `ImageMath` ishlatilmasligini `core.test_supply_chain_gate` qo‘riqlaydi.
+- Yangi versiyalar bilan `ai`, `messenger`, `classbook`, `library`, `bot` va
+  `core.test_supply_chain_gate`: 785 ta sinov, yiqilgani yo‘q.
+- Branch: `claude/dependency-advisories-dec29`
+- Davom etilishi kerak: Pillow’ning tuzatilgan relizi chiqqach ko‘tarish va
+  istisnoni olib tashlash.
 
 ## 2026-12-19 [Codex] — To‘lov tasdig‘iga bitta xabar
 

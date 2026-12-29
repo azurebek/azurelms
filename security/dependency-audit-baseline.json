@@ -1,8 +1,14 @@
 {
   "_nima": "A1a supply-chain gate: `pip-audit` topgan, ammo hali tuzatilmagan advisory'lar reyestri. CI shu ro'yxatda YO'Q har qanday advisory'ga qizil beradi.",
-  "_holat": "BO'SH — bu maqsad holati: har qanday yangi zaiflik darhol CI'ni qizil qiladi. Tarix: 2026-08-15…10-16 bo'sh; 2026-10-16…10-30 bitta istisno (Twisted 26.4.0, CVE-2026-106454 — tuzatilgan reliz yo'q edi); 2026-10-30 da Twisted 26.10.0 uni tuzatdi va reyestr yana bo'shatildi.",
+  "_holat": "BITTA ISTISNO (Pillow 13.0.0, 2026-12-29). Maqsad holati — bo'sh reyestr: har qanday yangi zaiflik darhol CI'ni qizil qiladi. Tarix: 2026-08-15…10-16 bo'sh; 2026-10-16…10-30 bitta istisno (Twisted 26.4.0, CVE-2026-106454 — tuzatilgan reliz yo'q edi); 2026-10-30 da Twisted 26.10.0 uni tuzatdi va reyestr yana bo'shatildi.",
   "_qanday_ishlatiladi": "Zaiflik chiqsa, birinchi yo'l — paketni ko'tarish. Faqat ko'tarib bo'lmaydigan holatda (major/RC talab qiladi, mos kelmaydi yoki tuzatilgan reliz umuman yo'q) shu faylga sabab bilan yoziladi, va o'shanda `review_by` sanasi majburiy bo'ladi.",
   "_buyruq": "pip-audit -r requirements.txt --no-deps -f json > pip-audit.json && python manage.py audit_dependencies --report pip-audit.json",
-  "recorded_on": "2026-10-30",
-  "known": {}
+  "recorded_on": "2026-12-29",
+  "review_by": "2027-01-28",
+  "known": {
+    "pillow==13.0.0": ["CVE-2026-137940"]
+  },
+  "reasons": {
+    "pillow==13.0.0": "CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, o'rta): `PIL.ImageMath`da butun sonli bo'lish va qoldiq amali protsessor istisnosiga olib kelib, jarayonni to'xtatishi mumkin. AzureLMS `ImageMath`ni ishlatmaydi; loyiha kodi ham, Pillow'ni talab qiluvchi o'rnatilgan paketlar ham uni chaqirmaydi (`core.test_supply_chain_gate` buni tekshiradi). PyPI'da 13.0.0 eng yangi reliz, tuzatilgan versiya yo'q. Owner qarori: 2026-12-29. Tuzatilgan reliz chiqqach Pillow ko'tariladi va bu yozuv o'chiriladi."
+  }
 }
