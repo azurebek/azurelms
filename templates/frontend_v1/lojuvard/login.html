@@ -10,7 +10,7 @@
     <button class="hb-button hb-button--accent" type="submit">Kirish</button>
   </form>
   {% include "frontend_v1/lojuvard/auth/telegram.html" %}
-  {% if public_registration_open %}{% include "frontend_v1/lojuvard/auth/data_note.html" with telegram_note=True %}<p class="lj-auth__other">Hisobingiz yo‘qmi? <a class="lj-link" href="{% url 'register' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Ro‘yxatdan o‘ting</a></p>{% endif %}
+  {% if public_registration_open %}<p class="lj-auth__other">Hisobingiz yo‘qmi? <a class="lj-link" href="{% url 'register' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Ro‘yxatdan o‘ting</a></p>{% include "frontend_v1/lojuvard/auth/data_note.html" with telegram_note=True %}{% endif %}
 </div>
 {% endblock %}
 {% block auth_panel %}{% include "frontend_v1/lojuvard/auth/greeting.html" %}{% endblock %}

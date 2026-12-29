@@ -8,7 +8,7 @@
 .lj-body .lj-auth__lead{margin-top:12px;color:var(--hb-text)}
 .lj-auth__back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}.lj-body .lj-auth__back{color:var(--hb-blue);font-weight:600}.lj-body .lj-auth__back:hover{color:var(--hb-n0)}
 .lj-auth__back::before{content:"";width:8px;height:8px;margin-left:3px;border:solid;border-width:0 0 2.4px 2.4px;transform:rotate(45deg)}
-.lj-auth__body{margin-top:28px;overflow-wrap:anywhere}.lj-body .lj-auth__body>p{margin-bottom:24px;color:var(--hb-text)}
+.lj-auth__body{margin-top:28px;overflow-wrap:anywhere}.lj-body .lj-auth__body>p:not(.lj-auth__other){margin-bottom:24px;color:var(--hb-text)}
 .lj-body .lj-auth__note{margin-top:20px;padding:14px 18px;border-radius:16px;background:var(--hb-soft);color:var(--hb-ink)}.lj-body .lj-auth__body>.lj-auth__note{margin-top:0;color:var(--hb-ink)}
 .lj-body .lj-auth__note--error{background:#fdeceb;color:#8c1d17}
 .lj-auth .errorlist{color:#b3261e}.lj-auth__note .errorlist{color:inherit}
@@ -38,6 +38,8 @@
 .lj-tg__actions{display:grid;gap:4px}.lj-tg__cancel{min-height:44px;border:0;background:none;color:var(--hb-blue);font:600 17px "Figtree","Segoe UI",sans-serif;cursor:pointer}
 
 .lj-auth__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;font-size:15px;color:#42507a}.lj-auth__foot nav{display:flex;flex-wrap:wrap;gap:0 20px}.lj-auth__foot a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.lj-body .lj-auth__foot a{color:var(--hb-blue)}
+.lj-more__links{display:flex;justify-content:center;gap:0 24px}.lj-more__links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.lj-body .lj-more__links a{color:var(--hb-blue)}
+.lj-auth__side:has(.lj-more__links) .lj-auth__foot nav{display:none}
 
 /* Devorning o'zida fon va kesish yo'q: oq oyna naqshdan 1px tashqariga chiqib, chetdagi chokni yopadi.
    Devor eni 6 katak: oyna 2-katakdan va 3-qatordan boshlanadi. */
@@ -64,7 +66,9 @@
 .lj-auth__wall .lj-pattern{order:-1;position:static;border-radius:0;flex:none;height:33.34vw;background:var(--hb-n0)}
 .lj-auth__brand{position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(50vw - 2px);height:calc(16.67vw - 2px);padding:0 16px;background:var(--hb-page);overflow:hidden}.lj-auth--navy .lj-auth__brand{background:var(--hb-n3);color:#fff}
 .lj-auth__form{box-sizing:border-box;max-width:548px;margin:0 auto;padding:36px 24px 0}
-.lj-auth__foot{order:1;box-sizing:border-box;width:100%;max-width:548px;margin:auto auto 0;padding:24px 24px 16px}
+.lj-auth__foot{order:1;box-sizing:border-box;width:100%;max-width:548px;margin:auto auto 0;padding:24px 24px 16px;justify-content:center}
+/* Kichik ekranda forma ostida ortiqcha qator yo‘q: yopiq qator bo‘lsa footer kerak emas, bo‘lmasa faqat havolalar. */
+.lj-auth__foot span,.lj-auth__side:has(.lj-more) .lj-auth__foot{display:none}.lj-auth__form:has(.lj-more){padding-bottom:24px}
 }
 @media (max-width:640px){
 .lj-auth__form{padding:24px 16px 0}.lj-body .lj-auth__lead{margin-top:6px}.lj-auth__body{margin-top:20px}

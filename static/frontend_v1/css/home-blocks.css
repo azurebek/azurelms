@@ -1,5 +1,4 @@
-/* `--dc-*`: boshqaruvdagi dizayn mavzusi bu sahifaning sarlavha shriftini almashtirmasin. */
-/* Bloklardan yig'ilgan bosh sahifa (lojuvard). Ranglar qat'iy yorug': sahifa mavzu almashtirgichiga bog'liq emas. */
+/* Bosh sahifa (lojuvard): ranglar qat'iy yorug', shrift boshqaruvdagi mavzudan mustaqil (`--dc-*`). */
 .hb-body{--dc-heading-font:"Figtree","Segoe UI",system-ui,sans-serif;--dc-heading-weight:600;--dc-heading-leading:1.15;--dc-body-leading:1.5;--hb-n0:#0c1f63;--hb-n1:#10266f;--hb-n2:#17307f;--hb-n3:#1f3b92;--hb-ink:#0b1636;--hb-text:#33426e;--hb-page:#f1f5fc;--hb-soft:#e3ecfb;--hb-line:#d5e0f3;--hb-blue:#1b4fd6;--hb-accent:#d4361f;margin:0;background:var(--hb-page);color:var(--hb-ink);color-scheme:light;font:400 17px/1.5 "Figtree","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .hb-body :focus-visible{outline:3px solid #22b8c7;outline-offset:3px}
 .hb-body h1,.hb-body h2,.hb-body h3,.hb-body p,.hb-body ul,.hb-body figure,.hb-body blockquote{margin:0;padding:0}
@@ -154,7 +153,7 @@
 .hb-footer small{display:block;margin-top:48px;font-size:15px}
 
 @media (max-width:1199.98px){.hb-nav--wide{display:none}.hb-menu{display:block}}
-/* Planshet: naqsh 12 ustunli yupqa tasma, rasm butun kenglikda. */
+/* Planshet: naqsh 12 ustunli tasma. */
 @media (max-width:1023px){
 .hb-wrap{padding:0 24px}
 .hb-hero{position:relative;flex-direction:column}.hb-hero__copy{flex:none;padding:128px 24px 40px}
@@ -164,7 +163,7 @@
 .hb-hero__image::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(12 31 99/.05),rgb(12 31 99/.78) 38%,rgb(12 31 99/.95) 72%)}
 .hb-hero--image .hb-hero__copy{position:relative;z-index:1;padding-top:240px}
 }
-/* Telefon: o'z kompozitsiyasi. Gap va tugmalar naqsh ustida, so'zli kataklarsiz; ro'yxatlar yonga suriladi. */
+/* Telefon: gap naqsh ustida, so'zli kataklarsiz. */
 @media (max-width:640px){
 .hb-body{font-size:16px}
 .hb-body h2{font-size:26px}.hb-body h3{font-size:19px}

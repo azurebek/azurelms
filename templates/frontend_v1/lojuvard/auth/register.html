@@ -7,6 +7,6 @@
   {% include "frontend_v1/lojuvard/auth/fields.html" with submit_label="Hisob yaratish" %}
 </form>
 {% include "frontend_v1/lojuvard/auth/telegram.html" with start_label="Telegram orqali davom etish" %}
-{% include "frontend_v1/lojuvard/auth/data_note.html" with note_key="register" telegram_note=True %}
 <p class="lj-auth__other">Hisobingiz bormi? <a class="lj-link" href="{% url 'login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Kiring</a></p>
+{% include "frontend_v1/lojuvard/auth/data_note.html" with note_key="register" telegram_note=True %}
 {% endblock %}
