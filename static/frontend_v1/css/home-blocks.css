@@ -148,7 +148,7 @@
 .hb-body .hb-footer{border:0;background:#0a1a4f;color:#fff}
 .hb-footer .hb-wrap{padding-top:64px;padding-bottom:40px}
 .hb-footer__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:32px}
-.hb-footer strong{font-weight:600}.hb-footer .hb-footer__brand{font-size:24px}
+.hb-footer strong,.hb-footer summary{font-weight:600}.hb-footer summary{display:block;list-style:none;cursor:default}.hb-footer summary::-webkit-details-marker{display:none}.hb-footer .hb-footer__brand{font-size:24px}
 .hb-footer p,.hb-footer small{color:#c9d8fa}.hb-body .hb-footer p{margin:8px 0;max-width:28ch}
 .hb-footer a{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:500}.hb-body .hb-footer a:hover{text-decoration:underline;text-underline-offset:4px}
 .hb-footer small{display:block;margin-top:48px;font-size:15px}
@@ -214,7 +214,7 @@
 .hb-cta__pattern{order:-1;flex:0 0 100%;min-height:0;height:70px}
 .hb-cta__copy{padding:24px 20px 28px}.hb-section--dark .hb-cta__copy{padding:24px 0 0}
 .hb-lead{gap:12px;margin-top:20px}.hb-field :is(input,select){height:52px}.hb-lead .hb-button{margin-top:4px;min-height:54px}
-.hb-footer .hb-wrap{padding-top:36px;padding-bottom:28px}.hb-footer__grid{grid-template-columns:1fr 1fr;gap:24px 16px}.hb-footer__grid>:first-child{grid-column:1/-1}.hb-footer small{margin-top:28px}
+.hb-footer .hb-wrap{padding-top:36px;padding-bottom:28px}.hb-footer__grid{grid-template-columns:1fr;gap:0}.hb-footer__grid>:first-child{margin-bottom:16px}.hb-footer nav{border-top:1px solid #2b3f86}.hb-footer nav:last-child{border-bottom:1px solid #2b3f86}.hb-footer summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer}.hb-footer summary::after{content:"";width:7px;height:7px;margin:-4px 4px 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.hb-footer [open]>summary::after{margin-top:4px;transform:rotate(225deg)}.hb-footer [open]{padding-bottom:10px}.hb-footer small{margin-top:20px}
 }
 @media (max-width:640px) and (max-height:720px){.hb-wall__grid>:nth-child(n+17){display:none}}
 @media (prefers-reduced-motion:reduce){.hb-word,.hb-word__face,.hb-faq svg{transition:none}}

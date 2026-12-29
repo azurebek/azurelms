@@ -1,18 +1,16 @@
 {% extends "frontend_v1/lojuvard/auth_base.html" %}{% load static %}
 {% block auth_script %}<script defer src="{% static 'frontend_v1/js/login.js' %}"></script>{% endblock %}
-{% block auth_heading %}<h1 id="auth-title">Xush kelibsiz</h1><p>{{ auth_intro }}</p>{% endblock %}
+{% block auth_heading %}Xush kelibsiz{% endblock %}
 {% block auth_body %}
+{% url 'password_reset' as forgot %}
 <div data-lojuvard-page="login">
-  <form method="post" action="{% url 'login' %}" class="v1-login-form" data-auth-validate>
+  <form method="post" action="{% url 'login' %}" data-auth-validate>
     {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
-    <div class="p-auth-fields">
-      <div><label class="c-field__label" for="{{ form.username.id_for_label }}">Email yoki username</label>{{ form.username }}{{ form.username.errors }}</div>
-      <div><label class="c-field__label" for="{{ form.password.id_for_label }}">Parol</label>
-        <div class="p-auth-input">{{ form.password }}<button class="c-button c-button--secondary p-auth-visibility" type="button" aria-controls="{{ form.password.id_for_label }}" aria-pressed="false" data-password-toggle>Ko‘rsatish</button></div>
-        {{ form.password.errors }}<a class="lj-link" href="{% url 'password_reset' %}">Parolni unutdingizmi?</a></div>
-      <button class="c-button c-button--primary p-auth-submit" type="submit">Kirish</button>
-    </div>
+    <div class="lj-fields">{% include "frontend_v1/lojuvard/auth/field.html" with field=form.username label="Email yoki username" %}{% include "frontend_v1/lojuvard/auth/field.html" with field=form.password label="Parol" forgot_url=forgot login_toggle=True %}</div>
+    <button class="hb-button hb-button--accent" type="submit">Kirish</button>
   </form>
-  {% include "frontend_v1/telegram_auth.html" %}
+  {% include "frontend_v1/lojuvard/auth/telegram.html" %}
+  {% if public_registration_open %}{% include "frontend_v1/lojuvard/auth/data_note.html" with telegram_note=True %}<p class="lj-auth__other">Hisobingiz yo‘qmi? <a class="lj-link" href="{% url 'register' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}">Ro‘yxatdan o‘ting</a></p>{% endif %}
 </div>
 {% endblock %}
+{% block auth_panel %}{% include "frontend_v1/lojuvard/auth/greeting.html" %}{% endblock %}

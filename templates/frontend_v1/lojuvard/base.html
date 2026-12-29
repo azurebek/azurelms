@@ -12,7 +12,7 @@
 {% block public_header %}{% url 'login' as login_url_plain %}{% with here=request.get_full_path|urlencode %}{% include "frontend_v1/lojuvard/header.html" with header_signed_in=user.is_authenticated header_login=login_url_plain|add:"?next="|add:here %}{% endwith %}{% endblock %}
 <main id="main" class="lj-main" tabindex="-1">
 {% block head %}{% endblock %}
-{% if messages or is_preview %}<div class="hb-wrap lj-notices">{% include "frontend_v1/messages.html" %}{% if is_preview %}<p class="c-alert c-alert--info">Ko‘rib chiqish — bu sahifa hali hammaga nashr qilinmagan.</p>{% endif %}</div>{% endif %}
+{% block notices %}{% if messages or is_preview %}<div class="hb-wrap lj-notices">{% include "frontend_v1/lojuvard/messages.html" %}{% if is_preview %}<p class="c-alert c-alert--info">Ko‘rib chiqish — bu sahifa hali hammaga nashr qilinmagan.</p>{% endif %}</div>{% endif %}{% endblock %}
 {% block content %}{% endblock %}
 </main>
 {% block public_footer %}{% include "frontend_v1/lojuvard/footer.html" %}{% endblock %}

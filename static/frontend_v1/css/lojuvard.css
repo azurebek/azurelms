@@ -5,10 +5,11 @@
 .lj-body .c-button{min-height:52px;padding:8px 24px;border-radius:16px;font-weight:600}
 .lj-body .c-button--primary{color:#fff}.lj-body .c-button--secondary{border-color:transparent;background:var(--hb-soft)}.lj-body .c-button--secondary:hover{background:#cfddf8}
 .lj-body .c-text-link,.lj-body .lj-link{color:var(--hb-blue);font-weight:600}.lj-body .c-text-link:hover,.lj-body .lj-link:hover{text-decoration:underline;text-underline-offset:4px}
-.lj-body .c-field{height:56px;padding:0 18px;border:2px solid #c3d2ee;border-radius:16px;font-weight:500}.lj-body textarea.c-field{height:auto;padding:14px 18px}
+.lj-body{--dc-field-radius:16px;--dc-field-border:2px;--dc-field-height:52px;--dc-field-pad:0 18px;--dc-button-radius:16px;--dc-button-height:52px;--dc-button-border:0px;--dc-button-pad-y:8px;--dc-button-pad-x:24px;--dc-label-weight:600}
+.lj-body .c-field{--az-muted:#768abf;height:52px;padding:0 18px;border:2px solid #768abf;border-radius:16px;font-size:17px;font-weight:500}.lj-body .c-field:hover{--az-muted:#5f76b4}.lj-body .c-field:focus{--az-muted:var(--hb-blue)}.lj-body textarea.c-field{--dc-field-pad:14px 18px;height:auto}
 .lj-body .c-field:focus{outline:0;border-color:var(--hb-blue)}.lj-body .c-field[aria-invalid=true]{border-color:#b3261e}
 .lj-body .c-field__label{font-weight:600}
-.hb-nav a[aria-current=page]{box-shadow:inset 0 -3px var(--hb-accent)}.hb-menu__panel a[aria-current=page]{color:var(--hb-blue);font-weight:600}
+.hb-nav a[aria-current=page]{background:linear-gradient(var(--hb-accent) 0 0) bottom/100% 3px no-repeat}.hb-menu__panel a[aria-current=page]{color:var(--hb-blue);font-weight:600}
 .lj-main :is(h1,h2,h3){overflow-wrap:anywhere}.lj-title h2{min-width:0}
 .lj-notices{padding-top:24px}
 
@@ -39,7 +40,7 @@
 .lj-body .lj-lead{font-size:21px;line-height:1.5;color:var(--hb-text)}.lj-lead+.lj-rich{margin-top:24px}
 
 .lj-filter{display:flex;flex-wrap:wrap;gap:12px}.lj-search{flex:1 1 320px;min-width:0}.lj-sort{flex:0 1 220px}
-.lj-filter .hb-button{min-height:56px;border:0;font:inherit;font-weight:600;cursor:pointer}
+.lj-filter .hb-button{min-height:52px;border:0;font:inherit;font-weight:600;cursor:pointer}
 .lj-tools{display:grid;gap:16px}
 .lj-chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:0;padding:0;border:0}.lj-filter .lj-chips{flex:1 0 100%}
 .lj-chip{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:var(--hb-ink);font-weight:500;white-space:nowrap;cursor:pointer}
@@ -96,20 +97,6 @@
 .lj-body .p-public-info-card{padding:20px 24px;border:0;border-radius:20px;background:#fff;box-shadow:none}
 .lj-page>.p-public-pages{margin:0;justify-content:center}
 
-.lj-auth{display:flex;min-height:100vh;min-height:100svh;gap:16px;padding:16px;box-sizing:border-box}
-.lj-auth__side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:32px;padding:12px 24px}.lj-auth__side>.hb-brand{align-self:flex-start}
-.lj-auth__form{width:100%;max-width:480px;margin:auto}
-.lj-body .lj-auth h1{font-size:clamp(30px,3vw,42px);line-height:1.15}.lj-body .lj-auth__title p{margin-top:10px;color:var(--hb-text)}
-.lj-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:32px;padding:4px;border-radius:18px;background:var(--hb-soft)}.lj-switch a{display:grid;place-items:center;min-height:48px;padding:0 8px;border-radius:14px;font-weight:600;text-align:center}.lj-switch a[aria-current=page]{background:#fff}
-.lj-auth .v1-messages,.lj-auth .p-auth-notice{margin:20px 0 0}.lj-auth .p-auth-content,.lj-auth .v1-login-form{margin-top:28px}
-.lj-auth .p-auth-input{position:relative;display:block}.lj-auth .p-auth-input .c-field{padding-right:120px}.lj-body .lj-auth .p-auth-visibility{position:absolute;top:6px;right:6px;min-height:44px;padding:0 14px;border-radius:11px;font-size:15px}
-.lj-auth .p-auth-input~.lj-link{display:inline-flex;align-items:center;min-height:44px}
-.lj-body .lj-auth .p-auth-submit{background:var(--hb-accent)}.lj-body .lj-auth .p-auth-submit:hover{background:#a92612}
-.lj-body .v1-telegram{padding:0;border:0}.v1-telegram>.c-button{order:-1;width:100%}.lj-body .v1-telegram__wait{border:0;background:#fff}
-.lj-auth__foot{display:flex;flex-wrap:wrap;gap:0 24px;font-size:15px;color:var(--hb-text)}.lj-auth__foot a{display:inline-flex;align-items:center;min-height:44px}.lj-auth__foot a:hover{color:var(--hb-blue)}
-.lj-auth__aside{position:sticky;top:16px;box-sizing:border-box;height:calc(100vh - 32px);max-height:900px;flex:1 1 0;display:flex;flex-direction:column;min-width:0;border-radius:28px;background:var(--hb-n0);color:#fff;overflow:hidden}
-.lj-auth__aside>.lj-pattern{flex:1 1 0;min-height:0}.lj-auth__aside>div{padding:40px 44px 44px}
-.lj-auth__aside h2{font-size:30px}.lj-body .lj-auth__aside p{margin-top:16px;color:#d6e4ff}.lj-body .lj-auth .lj-dots{display:grid;gap:8px;margin:16px 0 0;padding-left:22px;list-style:disc;color:#d6e4ff}.lj-body .lj-auth ol.lj-dots{list-style:decimal}.lj-auth .lj-dots li::marker{color:#ff9a86}
 
 .lj-verify-page{background:#f0f5fd;color-scheme:light}.lj-verify{max-width:560px;margin:0 auto;padding:0 20px 48px}.lj-verify>.lj-pattern{height:120px;margin-bottom:32px;border-radius:0 0 28px 28px}
 .lj-body .lj-verify h1{margin:4px 0 20px;font-size:32px}.lj-verify dl{margin-top:20px;padding:8px 24px;border-radius:20px;background:#fff}.lj-verify dt{padding-top:12px;font-size:15px;color:var(--hb-text)}.lj-verify dd{padding-bottom:12px;font-weight:600}.lj-verify dd:not(:last-child){border-bottom:1px solid var(--hb-line)}
@@ -120,9 +107,6 @@
 .lj-page{gap:48px;padding-top:40px;padding-bottom:72px}
 .lj-page .hb-split{gap:20px}
 .lj-featured{grid-template-columns:minmax(0,1fr)}.lj-featured__media{min-height:0;aspect-ratio:2}.lj-featured__copy{padding:28px}
-.lj-auth{flex-direction:column}.lj-auth__side{display:contents}.lj-auth__side>.hb-brand{order:-3}.lj-auth__aside{display:contents}
-.lj-auth__aside>.lj-pattern{order:-2;flex:none;min-height:0;height:calc((100vw - 32px)/6);border-radius:20px}
-.lj-auth__form{margin:12px auto 0;padding:0 8px;box-sizing:border-box}.lj-auth__aside>div{box-sizing:border-box;width:100%;max-width:480px;margin:16px auto 0;padding:24px;border-radius:20px;background:var(--hb-n0);color:#fff}.lj-auth__aside h2{font-size:21px}.lj-auth__foot{justify-content:center}
 }
 /* Telefon: naqsh yupqa tasma, kartalar qator ko'rinishida, yozilish tugmasi doim qo'l ostida. */
 @media (max-width:640px){
@@ -158,6 +142,5 @@
 .lj-offer--bar{display:none}
 .lj-buybar{position:sticky;z-index:9;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -8px 24px rgb(10 26 79/.14)}.lj-buybar span{font-size:14px;line-height:1.3;color:var(--hb-text)}.lj-buybar strong{display:block;font-size:18px;font-weight:600;color:var(--hb-ink)}.lj-body .lj-buybar .hb-button{min-height:48px}
 .hb-header .hb-cabinet{display:none}
-.lj-auth{gap:12px;padding:8px 12px 20px}.lj-auth__side>.hb-brand{padding-left:4px}.lj-auth__aside>.lj-pattern{height:calc((100vw - 24px)/6);border-radius:16px}.lj-auth__form{padding:0 4px}.lj-switch{margin-bottom:20px}.lj-body .lj-auth h1{font-size:28px}.lj-body .lj-auth__title p{margin-top:4px}.lj-auth .p-auth-content,.lj-auth .v1-login-form{margin-top:18px}.lj-auth .p-auth-fields{gap:14px}
 }
 @media (prefers-reduced-motion:reduce){.lj-toc summary::after{transition:none}}

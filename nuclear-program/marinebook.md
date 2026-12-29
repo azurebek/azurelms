@@ -16,6 +16,32 @@ Qisqa izoh (2-4 jumla) — nima qilindi va nima uchun muhim.
 
 ---
 
+## 2026-12-29 [Claude Code] — Kirish sahifalari lojuvard prototipi bo‘yicha qayta ishlandi
+
+- Kirish, ro‘yxatdan o‘tish (ochiq va yopiq), parolni tiklashning to‘rt sahifasi va tanishuv
+  endi umumiy V1 bo‘laklari emas, `lojuvard/auth/` dagi o‘z shablonlarida. Kompyuterda o‘ngda
+  naqsh devori va oyna: kirishda “Salom → Merhaba”, qolganida shu sahifaga oid qisqa yo‘riq.
+  Telefonda tepada ikki qator naqsh va logo, keyin darhol forma.
+- Telegram tasdig‘i kutilayotganda forma yashirinadi, faqat kod, qadamlar va tugma qoladi;
+  bekor qilinsa forma qaytadi. Tanishuvda asosiy tugma endi suhbat, o‘tkazib yuborish ikkinchi.
+- Owner izohlari bo‘yicha: ma’lumot eslatmalari bitta qatorda, bosilganda ochiladi (matn
+  `activity_notices.py` da o‘sha-o‘sha); telefonda yon oyna matni yo‘q, footer guruhlari
+  yopiq qator va bir vaqtda bittasi ochiladi. Footer uchun mavjud `data-footer-fold` ishlatildi: JS bo‘lmasa ochiq turadi.
+- Tuzatildi: menyudagi faol bandning o‘ng chetidagi och chiziq (`inset` soya kasr kenglikda
+  sizib chiqardi); kirish sahifalarida server xabari ikki marta chiqardi. Endi bir marta, oddiysi
+  6 soniyada o‘zi yo‘qoladi, xato va ogohlantirish yopilguncha turadi (`notices.js`).
+- Tuzatildi: AI suhbatida `[matn](/yo‘l)` xom matn bo‘lib chiqardi. Endi AI xabaridagi sayt ichki
+  yo‘llari havola bo‘ladi, tashqi manzil va o‘quvchi yozgani matnligicha qoladi (`messageParts`).
+- Dizayn studiyasidagi mavzu bu sahifalarda maydon va tugma shaklini o‘zgartirmaydi
+  (`.lj-body` dagi `--dc-*`); maydon chizig‘i oq fonda 3:1 dan yuqori.
+- Flag o‘sha-o‘sha: `public_lojuvard_v1`. Boshqa ko‘rinishlar, view, token, CSRF, `next` va
+  cheklovlar o‘zgarmadi. Uslub alohida `lojuvard-auth.css` da, `auth.css` yuklanmaydi.
+- Test: `frontend` 364, `users` 459, `core` 1256, `messenger` 240 — hammasi OK; `node --test` 254/254; `check` va
+  `makemigrations --check` toza. Brauzerda 320–1920 px da sahifa yon tomonga surilmaydi.
+- Migratsiya yo‘q.
+- Branch: `claude/auth-pages-lojuvard`
+- Davom etilishi kerak: haqiqiy telefonda ko‘rilmagan.
+
 ## 2026-12-29 [Claude Code] — Qolgan ochiq sahifalar ham lojuvard ko‘rinishida
 
 - Kurslar, kurs, narxlar, biz haqimizda, huquqiy sahifalar, blog, Turkiyada o‘qish,

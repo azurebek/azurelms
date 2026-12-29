@@ -1,0 +1,76 @@
+/* Kirish, ro'yxatdan o'tish, parolni tiklash va tanishuv (`lojuvard/auth_base.html`). `home-blocks.css` va
+   `lojuvard.css` ustida; `auth.css` yuklanmaydi. Kompyuterda forma va naqsh devori yonma-yon, telefonda logo bilan
+   naqsh tasmasi to'liq kenglikda. */
+.lj-auth{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-height:100vh;min-height:100svh;padding:16px;box-sizing:border-box}
+.lj-auth__side{display:flex;flex-direction:column;gap:32px;min-width:0;padding:12px 32px 4px}
+.lj-auth__form{width:100%;max-width:500px;margin:auto}
+.lj-body .lj-auth h1{font-size:clamp(29px,3.1vw,42px);line-height:1.15}
+.lj-body .lj-auth__lead{margin-top:12px;color:var(--hb-text)}
+.lj-auth__back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-bottom:8px}.lj-body .lj-auth__back{color:var(--hb-blue);font-weight:600}.lj-body .lj-auth__back:hover{color:var(--hb-n0)}
+.lj-auth__back::before{content:"";width:8px;height:8px;margin-left:3px;border:solid;border-width:0 0 2.4px 2.4px;transform:rotate(45deg)}
+.lj-auth__body{margin-top:28px;overflow-wrap:anywhere}.lj-body .lj-auth__body>p{margin-bottom:24px;color:var(--hb-text)}
+.lj-body .lj-auth__note{margin-top:20px;padding:14px 18px;border-radius:16px;background:var(--hb-soft);color:var(--hb-ink)}.lj-body .lj-auth__body>.lj-auth__note{margin-top:0;color:var(--hb-ink)}
+.lj-body .lj-auth__note--error{background:#fdeceb;color:#8c1d17}
+.lj-auth .errorlist{color:#b3261e}.lj-auth__note .errorlist{color:inherit}
+
+.lj-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+.lj-field{grid-column:1/-1;min-width:0}.lj-field:is([data-field=first_name],[data-field=last_name]){grid-column:auto}
+.lj-field__top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin-bottom:6px;font-weight:600}
+.lj-field__top .lj-link{display:inline-flex;align-items:center;min-height:44px;margin:-9px 0}
+.lj-body .lj-field__help,.lj-field .errorlist{margin-top:6px;font-size:15px;line-height:1.4}.lj-field__help{color:var(--hb-text)}.lj-field:is([data-field=password2],[data-field=new_password2]) .lj-field__help{display:none}
+.lj-auth .p-auth-input{position:relative}.lj-body .lj-auth .p-auth-input .c-field{--dc-field-pad:0 124px 0 18px}
+.p-auth-input button{position:absolute;top:4px;right:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--hb-blue);font:600 16px "Figtree","Segoe UI",sans-serif;cursor:pointer}.p-auth-input button:hover{color:var(--hb-n0)}
+.lj-auth form>.hb-button{margin-top:24px}
+.lj-body .lj-auth__form .hb-button{box-sizing:border-box;width:100%;border:0;font:600 17px/1.2 "Figtree","Segoe UI",sans-serif;cursor:pointer}
+.lj-auth form[aria-busy=true] .hb-button{opacity:.7;cursor:progress}
+.lj-auth__actions{display:grid;gap:10px}.lj-body .lj-auth__other{margin:4px 0 0;color:var(--hb-text);text-align:center}.lj-auth__other .lj-link{display:inline-flex;align-items:center;min-height:44px}
+
+.lj-tg{display:flex;flex-direction:column;margin-top:10px}.lj-tg>.hb-button{order:-1;gap:10px}
+.lj-tg__icon{flex:none;width:22px;height:22px;background:var(--hb-blue);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M17.5 3.5 2.5 9.5l5.5 2 2 5.5zM8 11.5 13 7' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M17.5 3.5 2.5 9.5l5.5 2 2 5.5zM8 11.5 13 7' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.lj-body .lj-tg__text{margin:12px 0 0;font-size:15px;line-height:1.45;color:var(--hb-text)}.lj-body .lj-tg__text:empty{margin:0}.lj-tg__text a{text-decoration:underline;text-underline-offset:3px}
+.lj-tg__wait{display:grid;gap:16px;margin-top:12px;padding:22px;border-radius:20px;background:#fff}.lj-body .lj-tg__wait .lj-tg__text{margin:0}
+.lj-tg__code{display:block;font-size:40px;font-weight:600;line-height:1.15;letter-spacing:.12em;color:var(--hb-ink)}
+.lj-more{margin-top:8px;font-size:15px;color:var(--hb-text)}.lj-auth details summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;list-style:none;cursor:pointer}.lj-auth summary::-webkit-details-marker{display:none}.lj-auth summary::after{content:"";width:6px;height:6px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.lj-auth [open]>summary::after{margin-top:4px;transform:rotate(225deg)}.lj-body .lj-more .lj-tg__text{margin:0 0 12px}
+/* Telegram tasdig'i kutilayotganda sahifa bitta ishga qaratiladi: forma yashirinadi, bekor qilinsa qaytadi. */
+.lj-auth__body:has([data-telegram-waiting]:not([hidden])) :is(form,.lj-more,[data-telegram-intro]){display:none}
+.lj-tg__steps{display:grid;gap:8px;margin:0;padding-left:22px}.lj-tg__steps li::marker{font-weight:600;color:var(--hb-blue)}
+.lj-body .lj-tg__qr{display:flex;align-items:center;gap:16px}.lj-body .lj-tg__qr img{flex:none;width:132px;height:132px}
+.lj-tg__actions{display:grid;gap:4px}.lj-tg__cancel{min-height:44px;border:0;background:none;color:var(--hb-blue);font:600 17px "Figtree","Segoe UI",sans-serif;cursor:pointer}
+
+.lj-auth__foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;font-size:15px;color:#42507a}.lj-auth__foot nav{display:flex;flex-wrap:wrap;gap:0 20px}.lj-auth__foot a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.lj-body .lj-auth__foot a{color:var(--hb-blue)}
+
+/* Devorning o'zida fon va kesish yo'q: oq oyna naqshdan 1px tashqariga chiqib, chetdagi chokni yopadi.
+   Devor eni 6 katak: oyna 2-katakdan va 3-qatordan boshlanadi. */
+.lj-auth__wall{position:sticky;top:16px;box-sizing:border-box;height:calc(100vh - 32px);max-height:calc(75vw - 36px);container-type:inline-size;color:#fff}
+.lj-auth__wall .lj-pattern{position:absolute;inset:0;border-radius:28px}
+.lj-auth__site{border-top-right-radius:28px;position:absolute;top:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px;width:33.34%;height:calc(100cqw/6 - 2px);background:var(--hb-n3);font-weight:600}.lj-auth__site:hover{background:#2a4cb4}
+.lj-auth__site::after{content:"";width:9px;height:9px;border:solid;border-width:2.2px 2.2px 0 0;transform:rotate(45deg)}
+.lj-auth__panel{position:absolute;top:calc(100cqw/3);left:calc(100cqw/6);right:-1px;box-sizing:border-box;min-height:min(200cqw/3 - 3px,100% - 500cqw/12);max-height:calc(100% - 500cqw/12);display:flex;flex-direction:column;justify-content:center;padding:clamp(22px,5.5cqw,40px) clamp(26px,6cqw,44px);background:var(--hb-page);color:var(--hb-ink);overflow:hidden}
+.lj-body .lj-auth__panel h2{font-size:clamp(28px,5.2cqw,40px)}
+.lj-body .lj-auth__panel :is(ul,ol){margin:20px 0 0;padding:0;list-style:none;counter-reset:n}
+.lj-auth__panel li{padding:16px 0;border-top:1px solid var(--hb-line);font-size:19px;line-height:1.4}
+.lj-auth__wall ol li{display:flex;gap:16px;counter-increment:n}.lj-auth__wall ol li::before{content:counter(n);min-width:.7em;font-weight:600;color:var(--hb-blue)}
+.lj-body .lj-auth__panel>p{margin-top:12px;font-size:16px;color:var(--hb-text)}
+.lj-body .lj-hello{right:0;justify-content:flex-end;background:var(--hb-n2);color:#fff}
+.lj-body .lj-hello p{position:absolute;left:8%;bottom:8%;margin:0;color:inherit}.lj-hello span{display:block;font-size:clamp(56px,14cqw,104px);font-weight:600;line-height:1.1;letter-spacing:-.035em}.lj-hello small{display:block;margin-top:6px;font-size:19px;font-weight:500}
+.lj-hello p{animation:lj-out .4s ease 2.2s both}.lj-hello p+p{animation:lj-in .5s ease-out 2.4s both}
+@keyframes lj-out{to{opacity:0;visibility:hidden}}@keyframes lj-in{from{opacity:0;transform:translateY(18px)}}
+
+@media (min-width:1024px) and (max-height:700px){.lj-auth__panel{top:calc(100cqw/6);max-height:calc(100% - 100cqw/4);padding:28px 36px}}
+@media (max-width:899px),(max-width:1200px) and (orientation:portrait){
+/* Naqsh ikki qator (to'liq gullar), logo uning birinchi katagida: prototipdagi "azurelms.uz" katagi kabi. */
+.lj-auth{position:relative;display:flex;flex-direction:column;gap:0;padding:0}
+.lj-auth__side,.lj-auth__wall{display:contents}.lj-auth__wall>:not(svg){display:none!important}
+.lj-auth__wall .lj-pattern{order:-1;position:static;border-radius:0;flex:none;height:33.34vw;background:var(--hb-n0)}
+.lj-auth__brand{position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(50vw - 2px);height:calc(16.67vw - 2px);padding:0 16px;background:var(--hb-page);overflow:hidden}.lj-auth--navy .lj-auth__brand{background:var(--hb-n3);color:#fff}
+.lj-auth__form{box-sizing:border-box;max-width:548px;margin:0 auto;padding:36px 24px 0}
+.lj-auth__foot{order:1;box-sizing:border-box;width:100%;max-width:548px;margin:auto auto 0;padding:24px 24px 16px}
+}
+@media (max-width:640px){
+.lj-auth__form{padding:24px 16px 0}.lj-body .lj-auth__lead{margin-top:6px}.lj-auth__body{margin-top:20px}
+.lj-fields{gap:14px 10px}.lj-auth form>.hb-button{margin-top:18px}
+.lj-tg__wait{padding:18px;border-radius:16px}.lj-tg__qr{display:none!important}
+.lj-auth__foot{padding:16px 16px 8px}
+}
+@media (max-width:374px){.lj-field:is([data-field=first_name],[data-field=last_name]){grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.lj-hello p{animation:none}.lj-hello p:first-child{display:none}}

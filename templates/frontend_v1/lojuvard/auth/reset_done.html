@@ -1,0 +1,5 @@
+{% extends "frontend_v1/lojuvard/auth_base.html" %}
+{% block auth_body %}
+<p>Xat kelmasa, spam papkasini ham tekshiring.</p>
+<div class="lj-auth__actions"><a class="hb-button hb-button--accent" href="{% url 'login' %}">Kirishga qaytish</a><a class="hb-button hb-button--quiet" href="{% url 'password_reset' %}">Emailni tekshirib, qayta so‘rash</a></div>
+{% endblock %}

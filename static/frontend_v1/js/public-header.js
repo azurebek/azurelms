@@ -31,6 +31,8 @@ if (footerFolds.length) {
   });
   footerFolds.forEach(fold => fold.querySelector('summary').addEventListener('click', event => {
     if (!compact.matches) event.preventDefault();
+    // Lojuvard: telefonda bir vaqtda bitta guruh ochiq turadi.
+    else if (fold.dataset.footerFold === 'one') footerFolds.forEach(other => { if (other !== fold) other.open = false; });
   }));
   compact.addEventListener('change', syncFolds);
   syncFolds();

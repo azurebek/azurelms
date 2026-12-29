@@ -1,0 +1,9 @@
+{% extends "frontend_v1/lojuvard/auth_base.html" %}
+{% block auth_heading %}Xush kelibsiz{% if user.first_name %}, {{ user.first_name }}{% endif %}!{% endblock %}
+{% block auth_lead %}<p class="lj-auth__lead">Azure AI maqsadingiz va darajangizni so‘raydi, javoblar profilingizga yoziladi. Bu bosqich majburiy emas.</p>{% endblock %}
+{% block auth_body %}
+<div class="lj-auth__actions"><form method="post" action="{% url 'start_smart_onboarding' %}" data-auth-form>{% csrf_token %}<button type="submit" class="hb-button hb-button--accent">Suhbatni boshlash</button></form>
+<a class="hb-button hb-button--quiet" href="{% if next %}{{ next }}{% else %}{% url 'dashboard' %}{% endif %}" data-onboarding-skip>Hozircha o‘tkazib yuborish</a></div>
+{% if onboarding_context_enabled %}<details class="lj-more"><summary>AI javoblarimdan qanday foydalanadi?</summary><p class="lj-tg__text">AI misol va izohlarda shu javoblarni hisobga oladi. Buni sozlamalarda AI xotirasini o‘chirib to‘xtatishingiz mumkin.</p></details>{% endif %}
+{% endblock %}
+{% block auth_panel %}{% include "frontend_v1/lojuvard/auth/greeting.html" %}{% endblock %}
