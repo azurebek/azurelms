@@ -1,0 +1,5 @@
+<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-head"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}</div>
+{% if block.empty_note %}<p class="hb-empty">Saytda ko‘rinmaydi. {{ block.empty_note }}</p>{% endif %}
+{% if block.items %}<div class="hb-mosaic hb-grid hb-grid--small">{% for guide in block.items %}<a class="hb-card hb-guide" href="{{ guide.get_absolute_url }}"><span class="hb-guide__media">{% if guide.cover_image %}<img src="{{ guide.cover_image.url }}" alt="" loading="lazy" decoding="async">{% else %}<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#hb-m{% cycle '0' '1' '3' '4' %}"/></svg>{% endif %}</span><strong>{{ guide.title }}</strong></a>{% endfor %}</div>{% endif %}
+</div></section>

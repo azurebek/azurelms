@@ -18,7 +18,7 @@ from core import student_support_views as student_support
 from core import design_views
 from core import backoffice_claims
 from core import backoffice_legal
-from core import backoffice_release, backoffice_site_settings, landing_editor, landing_media
+from core import backoffice_release, backoffice_site_settings, home_editor, landing_editor, landing_media
 from subscriptions import backoffice_views as catalog_views
 
 handler404 = "core.views.page_not_found"
@@ -89,6 +89,10 @@ urlpatterns = [
     path('backoffice/control/design/command/', design_views.command, name='backoffice_design_command'),
     path('design/theme.css', design_views.theme_css, name='design_theme_css'),
     path('backoffice/landing/media/', landing_media.landing_media, name='backoffice_landing_media'),
+    path('backoffice/landing/blocks/', home_editor.studio, name='backoffice_home'),
+    path('backoffice/landing/blocks/command/', home_editor.command, name='backoffice_home_command'),
+    path('backoffice/landing/blocks/image/', home_editor.image, name='backoffice_home_image'),
+    path('backoffice/landing/blocks/preview/', home_editor.preview, name='backoffice_home_preview'),
     path('backoffice/landing/', landing_editor.landing, name='backoffice_landing'),
     path('backoffice/claims/', backoffice_claims.claim_evidence, name='backoffice_claim_evidence'),
     # Huquqiy hujjat versiyalari (PUB1.5a).

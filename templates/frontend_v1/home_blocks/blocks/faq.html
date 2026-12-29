@@ -1,0 +1,4 @@
+<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-split"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>
+<div class="hb-mosaic hb-faq">{% for question, answer in block.f.questions %}<details{% if forloop.first %} open{% endif %}><summary>{{ question }}<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2V18M2 10H18"/></svg></summary><p>{{ answer|linebreaksbr }}</p></details>{% endfor %}</div></div>
+</div></section>

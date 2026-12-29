@@ -1,0 +1,36 @@
+{% extends "frontend_v1/base.html" %}{% load static public_v1 public_content %}
+{% comment %}
+  Bloklardan yig'ilgan bosh sahifa (`public_home_blocks_v1`). Mazmun va tartib — `frontend/home_service.py` nashridan,
+  domen ma'lumoti — `frontend/home_page.py` proyeksiyasidan. Menyu va footer havolalari boshqa ochiq sahifalar bilan
+  bitta manbadan (`landing_nav_items`, `footer_groups`). Namuna (`home_preview`) ayni shu shablon.
+{% endcomment %}
+{% block app_bundle %}{% endblock %}
+{% block body_class %}hb-body{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'frontend_v1/css/home-blocks.css' %}">{% if not home_preview %}<script defer src="{% static 'frontend_v1/js/public-header.js' %}"></script><script defer src="{% static 'frontend_v1/js/home-blocks.js' %}"></script>{% endif %}{% endblock %}
+{% block body %}
+{% include "frontend_v1/home_blocks/motifs.html" %}
+{% for block in blocks %}{% if block.type == "announcement" %}{% include block.template %}{% endif %}{% endfor %}
+<header class="hb-header"><div class="hb-header__bar">
+  <a class="hb-brand" href="{% url 'home' %}">{% if site_settings.logo_image %}{% include "components/brand_logo.html" with use_wordmark=True image_class="hb-logo" %}{% else %}{% include "components/brand_logo.html" with mark_class="hb-brand__mark" %}{% endif %}</a>
+  <nav class="hb-nav hb-nav--wide" aria-label="Asosiy navigatsiya">{% include "frontend_v1/public/header_links.html" %}</nav>
+  <div class="hb-header__actions">
+    <a class="hb-nav-link hb-nav--wide" href="{% url 'login' %}">Kirish</a>
+    {% if public_registration_open %}<a class="hb-button hb-button--quiet" href="{% url 'register' %}">Ro‘yxatdan o‘tish</a>{% else %}<a class="hb-button hb-button--quiet" href="{% url 'courses' %}">Kurslar</a>{% endif %}
+    <details class="hb-menu" data-public-menu><summary aria-label="Menyu">{% include "frontend_v1/icon.html" with name="menu" %}</summary>
+      <nav class="hb-menu__panel" aria-label="Mobil navigatsiya">{% include "frontend_v1/public/header_links.html" %}<a href="{% url 'login' %}">Kirish</a></nav></details>
+  </div>
+</div></header>
+<main id="main" class="hb-main" tabindex="-1">
+{% include "frontend_v1/messages.html" %}
+{% for block in blocks %}{% if block.type != "announcement" %}{% include block.template %}{% endif %}{% endfor %}
+</main>
+<footer class="hb-footer"><div class="hb-wrap">
+  <div class="hb-footer__grid">
+    <div><strong class="hb-footer__brand">{{ site_settings.brand_name|default:"AzureLMS" }}</strong><p>{{ public_page_settings.footer_tagline }}</p>
+      {% with telegram_url=site_settings.telegram_url|public_nav %}{% if telegram_url %}<a href="{{ telegram_url }}" target="_blank" rel="noopener noreferrer">Telegram</a>{% endif %}{% endwith %}
+      {% if site_settings.public_contact_email %}<a href="mailto:{{ site_settings.public_contact_email }}">{{ site_settings.public_contact_email }}</a>{% endif %}</div>
+    {% for group_title, links in footer_groups %}{% if links %}<nav aria-label="Footer: {{ group_title }}"><strong>{{ group_title }}</strong>{% for item in links %}{% include "frontend_v1/public/nav_link.html" %}{% endfor %}</nav>{% endif %}{% endfor %}
+  </div>
+  <small>{{ public_page_settings.footer_copyright }}</small>
+</div></footer>
+{% endblock %}
