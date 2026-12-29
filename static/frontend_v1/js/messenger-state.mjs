@@ -29,3 +29,20 @@ export function mergeMessages(current, incoming) {
 export function composeShortcut(event) {
   return !!(event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing);
 }
+
+// AI javobidagi `[matn](/yo'l)` bo'laklari. Faqat o'z saytimiz ichidagi yo'l havola bo'ladi;
+// tashqi manzil, `//host` va `javascript:` oddiy matn bo'lib qoladi.
+export function messageParts(text, origin) {
+  const parts = [], source = String(text ?? '');
+  let from = 0;
+  for (const match of source.matchAll(/\[([^\[\]\n]{1,120})\]\((\/[^\s()]*)\)/g)) {
+    let url;
+    try { url = new URL(match[2], origin); } catch { continue; }
+    if (url.origin !== origin) continue;
+    if (match.index > from) parts.push({text: source.slice(from, match.index)});
+    parts.push({text: match[1], href: url.pathname + url.search + url.hash});
+    from = match.index + match[0].length;
+  }
+  if (from < source.length) parts.push({text: source.slice(from)});
+  return parts;
+}

@@ -189,3 +189,14 @@ test('keyboard-focused AI rows announce distinct message text and attachment nam
   assert.ok(rows[1]['aria-label'].includes('Second question'));
   assert.ok(rows[1]['aria-label'].includes('Exercise.pdf'));
 });
+
+test('AI markdown links become links only when they stay on this site', () => {
+  const parts = text => helpers.messageParts(text, 'https://azurelms.uz').map(part => ({...part}));
+  assert.deepEqual(parts("Saqlandi. [Dashboardga o'tish](/users/dashboard/) orqali boshlang."), [
+    {text: 'Saqlandi. '}, {text: "Dashboardga o'tish", href: '/users/dashboard/'}, {text: ' orqali boshlang.'},
+  ]);
+  for (const text of ['[a](https://evil.uz/)', '[a](//evil.uz/x)', '[a](/\\evil.uz/x)', '[a](javascript:alert(1))', '[a] (/x)', 'oddiy matn']) {
+    assert.deepEqual(parts(text), [{text}]);
+  }
+  assert.deepEqual(parts(undefined), []);
+});
