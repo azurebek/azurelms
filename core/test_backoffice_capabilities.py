@@ -296,6 +296,7 @@ ROUTE_POLICY = {
     "backoffice_dashboard": CAPABILITY,
     "backoffice_receipts": CAPABILITY,
     "backoffice_users": CAPABILITY,
+    "backoffice_leads": CAPABILITY,
     "backoffice_chats": CLOSED,
     "backoffice_workspace_payments": HUB,
     "backoffice_workspace_site": HUB,

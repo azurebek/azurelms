@@ -65,7 +65,8 @@ class PublicHeadContractTests(TestCase):
         surfaces = surface_by_name()
         for name, _pattern, converters in route_inventory():
             policy = surfaces.get(name)
-            if policy is None or "GET" not in policy.methods or name == "telegram_auth_status":
+            # JSON holat va faqat yo'naltiradigan forma manzilida (`home_lead`) sahifa boshi yo'q.
+            if policy is None or "GET" not in policy.methods or name in {"telegram_auth_status", "home_lead"}:
                 continue
             yield name, policy, reverse(name, kwargs={param: provider(name, param) for param in converters})
 

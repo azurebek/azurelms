@@ -23,7 +23,7 @@ SETTINGS_ROUTES = {
     'backoffice_ai_circuit_reset', 'backoffice_dead_letter', 'backoffice_workspace_settings',
     'backoffice_release_readiness',
 }
-STUDENT_ROUTES = {'backoffice_users', 'backoffice_chats', 'backoffice_workspace_students', 'backoffice_workspace_student'}
+STUDENT_ROUTES = {'backoffice_users', 'backoffice_chats', 'backoffice_leads', 'backoffice_workspace_students', 'backoffice_workspace_student'}
 SECTION_TITLES = {'home': 'Ish stoli', 'courses': 'Kurslar', 'students': 'O‘quvchilar',
                   'design': 'Sayt va dizayn', 'payments': 'To‘lovlar', 'settings': 'Sozlamalar'}
 TEACHER_RETURN_ROUTES = {'teacher_courses', 'teacher_cohorts', 'teacher_students', 'teacher_grading',
@@ -95,6 +95,12 @@ def _can_review_receipts(user):
     return has_capability(user, FINANCE_RECEIPT_REVIEW)
 
 
+def _can_view_learners(user):
+    from core.backoffice_capabilities import LEARNER_PII_VIEW, has_capability
+
+    return has_capability(user, LEARNER_PII_VIEW)
+
+
 def navigation(request, active):
     enabled = flags(request)
     rows = [
@@ -127,6 +133,8 @@ def section_links(request, section):
     elif section == 'students':
         # "Suhbatlar" (backoffice_chats) yopiq: Messenger selectorisiz hech kimga ochilmaydi (DASH1.0a).
         rows = [('O‘quvchilar', _students_route(request, enabled))]
+        if _can_view_learners(request.user):
+            rows += [('Arizalar', 'backoffice_leads')]
     elif section == 'design':
         if owner:
             if enabled['backoffice_design_workspace']:

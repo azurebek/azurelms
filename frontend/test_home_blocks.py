@@ -101,6 +101,14 @@ class SchemaTests(SimpleTestCase):
         self.assertEqual({(item["block"], item["field"]) for item in home_blocks.problems(value)},
                          {("video", "url"), ("photo", "image")})
 
+    def test_a_button_to_the_lead_form_needs_a_visible_form(self):
+        value = home_blocks.defaults()
+        block(value, "lead")["visible"] = False
+        self.assertEqual([(item["block"], item["field"]) for item in home_blocks.problems(value)], [("hero", "link")])
+        block(value, "hero")["fields"]["link"] = "courses"
+        block(value, "hero")["fields"].update(link2="lead", button2="")  # yozuvsiz tugma saytda chiqmaydi
+        self.assertEqual(home_blocks.problems(value), [])
+
     def test_youtube_accepts_only_youtube_addresses(self):
         for url in ("https://youtu.be/dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3"):
             self.assertEqual(home_blocks.youtube_id(url), "dQw4w9WgXcQ")
@@ -265,7 +273,7 @@ class PublicPageTests(ServiceCase):
         self.assertIn("&lt;script&gt;x&lt;/script&gt;", html)
         self.assertNotIn("<script>x", html)
         self.assertNotIn('data-home-block="benefits"', html)
-        self.assertLess(html.index('data-home-block="cta"'), html.index('data-home-block="faq"'))
+        self.assertLess(html.index('data-home-block="lead"'), html.index('data-home-block="faq"'))
 
     def test_sourced_blocks_read_their_domain_and_empty_ones_stay_off_the_site(self):
         from subscriptions.models import Plan

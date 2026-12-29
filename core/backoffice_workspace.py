@@ -114,8 +114,9 @@ def _add_errors(form, error):
 def home(request):
     if request.method != 'GET':
         return HttpResponseBadRequest('Bu sahifa faqat ko‘rish uchun.')
+    from core.backoffice_leads import new_lead_count
     from core.backoffice_recent import recent_work
-    return _render(request, 'home', {'page_title': 'Ish stoli', 'recent_work': recent_work(request), 'recent_courses':
+    return _render(request, 'home', {'page_title': 'Ish stoli', 'new_leads': new_lead_count(request.user), 'recent_work': recent_work(request), 'recent_courses':
                    teacher_course_queryset(request.user).order_by('-created_at', '-pk')[:6]})
 
 

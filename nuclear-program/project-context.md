@@ -550,6 +550,17 @@ qo‘llanma, raqam va fikrlar blokka yozilmaydi, o‘z domenidan o‘qiladi.
 Ma’lumoti yo‘q blok saytda chiqmaydi. `LandingPage` va
 `/backoffice/landing/` oldingi rendererlarga xizmat qiladi.
 
+**Arizalar (2026-12-29).** `HomeLead` bosh sahifa formasidan kelgan ism, telefon
+va kursni saqlaydi. Yagona yozuv yo‘li `frontend/lead_service.py`, ochiq manzil
+`/ariza/`, boshqaruv `core/backoffice_leads.py`. Forma faqat nashrda ariza bloki
+ko‘rinib turganda qabul qiladi, JavaScript’siz ham ishlaydi. Bir telefon va kurs
+uchun bitta yangi ariza turadi, buni baza cheklovi ushlaydi. IP chegarasi
+ro‘yxatdan o‘tish urinishlari sozlamasidan olinadi. Ism, telefon va eslatma
+audit, bildirishnoma va Telegram matniga yozilmaydi. Ko‘rish va holatni
+o‘zgartirish `learner_pii_view` ruxsatini, o‘chirish superuserni talab qiladi.
+`joined` holati belgi xolos, hisob yoki enrollment yaratmaydi.
+SIT so‘rovlari (`sit`) alohida: ular hisob va universitetga bog‘langan.
+
 **Forma elementlari (2026-12-13).** Web sahifalari, imtihon va Telegram
 Mini App shablonlari `static/css/form-controls.css`dagi umumiy uslubdan
 foydalanadi. Sahifaning maxsus klasslari ustun turadi. Yangi backoffice

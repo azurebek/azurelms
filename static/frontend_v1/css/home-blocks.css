@@ -126,6 +126,16 @@
 .hb-section--dark .hb-cta__copy{padding-left:0}
 .hb-body .hb-cta p{max-width:48ch;margin-top:14px;color:#e3ecff}.hb-cta .hb-button{margin-top:28px}
 .hb-cta__pattern{flex:1 1 280px;min-height:220px}
+.hb-lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;align-items:start;margin-top:28px}
+.hb-field label{display:block;margin-bottom:6px;font-size:15px;font-weight:600}
+.hb-field :is(input,select){box-sizing:border-box;width:100%;height:56px;padding:0 18px;border:2px solid transparent;border-radius:16px;background:#fff;color:var(--hb-ink);font:inherit}
+.hb-field [aria-invalid]{border-color:#ff9a86}
+.hb-body .hb-cta .hb-error{margin-top:8px;font-size:15px;font-weight:600;color:#ffc9bd}
+.hb-lead .hb-button{width:100%;margin-top:28.5px;min-height:56px;border:0;font:inherit;font-weight:600;cursor:pointer}
+.hb-body .hb-cta .hb-lead__notice{grid-column:1/-1;max-width:none;margin:0;font-size:15px}.hb-lead__notice a{text-decoration:underline;text-underline-offset:4px}
+.hb-trap{position:absolute;visibility:hidden}
+.hb-lead__sent{margin-top:28px;padding:24px 28px;border-radius:20px;background:#fff;color:var(--hb-ink)}.hb-lead__sent strong{font-size:21px;font-weight:600}
+.hb-body .hb-cta .hb-lead__sent p{margin-top:4px;color:var(--hb-text)}.hb-lead__sent p a{font-weight:600;text-decoration:underline;text-underline-offset:4px}.hb-lead__sent .hb-button{margin-top:16px}
 .hb-video{aspect-ratio:16/9;background:var(--hb-n2);color:#fff}.hb-video iframe{display:block;width:100%;height:100%;border:0}
 .hb-body .hb-video p{display:grid;place-items:center;height:100%;padding:24px;text-align:center}
 .hb-prose{max-width:72ch}.hb-body .hb-prose p{margin-top:18px}
@@ -150,6 +160,6 @@
 .hb-header{padding:0 10px}.hb-header__bar{padding-left:16px;gap:10px}.hb-header__actions{gap:8px}
 .hb-body .hb-header .hb-button{padding:6px 14px;font-size:15px}.hb-body .hb-brand img{max-width:120px}
 .hb-faq summary{padding:14px 20px}.hb-body .hb-faq p{padding:0 20px 20px}
-.hb-section--dark .hb-cta__copy{padding-right:0;padding-top:0}.hb-course .hb-corner{width:128px;height:128px}
+.hb-section--dark .hb-cta__copy{padding-right:0;padding-top:0}.hb-lead .hb-button{margin-top:4px}.hb-course .hb-corner{width:128px;height:128px}
 }
 @media (prefers-reduced-motion:reduce){.hb-word,.hb-word__face,.hb-faq svg{transition:none}}

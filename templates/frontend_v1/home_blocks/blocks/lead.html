@@ -1,0 +1,11 @@
+<section class="hb-section hb-section--{{ block.tone }}"{% if block.anchor %} id="{{ block.anchor }}"{% endif %} data-home-block="{{ block.id }}" aria-labelledby="{{ block.id }}-title"><div class="hb-wrap">
+<div class="hb-mosaic hb-cta"><div class="hb-cta__copy"><h2 id="{{ block.id }}-title">{{ block.f.title }}</h2>
+{% if block.sent %}<div class="hb-lead__sent" role="status"><strong>Rahmat, arizangiz qabul qilindi!</strong><p>Yozgan raqamingiz orqali siz bilan bog‘lanamiz.{% if block.telegram %} Tezroq javob kerak bo‘lsa, <a href="{{ block.telegram }}" target="_blank" rel="noopener noreferrer">Telegram’da yozing</a>.{% endif %}</p><a class="hb-button hb-button--quiet" href="{% url 'home' %}#ariza">Yana ariza qoldirish</a></div>
+{% else %}{% if block.f.text %}<p>{{ block.f.text|linebreaksbr }}</p>{% endif %}
+<form class="hb-lead" method="post" action="{% url 'home_lead' %}#ariza" novalidate>{% csrf_token %}
+  {% for error in block.form.non_field_errors %}<p class="hb-error hb-lead__notice" role="alert">{{ error }}</p>{% endfor %}
+  {% for field in block.form %}{% if field.name == "website" %}<div class="hb-trap">{{ field.label_tag }}{{ field }}</div>{% else %}<div class="hb-field">{{ field.label_tag }}{{ field }}{% for error in field.errors %}{% if forloop.first %}<p class="hb-error" id="{{ field.id_for_label }}_error">{{ error }}</p>{% endif %}{% endfor %}</div>{% endif %}{% endfor %}
+  <button class="hb-button hb-button--accent" type="submit">{{ block.f.button }}</button>
+  <p class="hb-lead__notice">Raqamingiz faqat kurs bo‘yicha bog‘lanish uchun ishlatiladi. <a href="{% url 'privacy_policy' %}">Maxfiylik siyosati</a></p>
+</form>{% endif %}</div><svg class="hb-cta__pattern" aria-hidden="true"><rect width="100%" height="100%" fill="url(#hb-flower)"/></svg></div>
+</div></section>

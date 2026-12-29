@@ -1,6 +1,8 @@
 from django.shortcuts import redirect
 from django.utils.cache import patch_cache_control
-from .home_page import FLAG as HOME_BLOCKS_FLAG, home_renderer, render_published
+from django.views.decorators.http import require_http_methods
+
+from .home_page import FLAG as HOME_BLOCKS_FLAG, home_renderer, render_published, submit_lead
 from .public_content import EDITORIAL, about_projection, current_renderer, home_projection
 from .public_documents import project_public_document
 from .public_v1 import render_public
@@ -20,6 +22,12 @@ def home_view(request):
     if renderer == HOME_BLOCKS_FLAG:
         return render_published(request)
     return render_public(request, 'index.html', home_projection(renderer), renderer=renderer)
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+def home_lead_view(request):
+    """Bosh sahifadagi ariza formasi (`frontend/lead_service.py`)."""
+    return submit_lead(request)
 
 
 def about_view(request):

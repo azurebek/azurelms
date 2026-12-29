@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MaxValueValidator
 from django.db import models
@@ -1312,3 +1314,47 @@ class HomePageState(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name="frontend_home_singleton")]
+
+
+class HomeLead(models.Model):
+    """Bosh sahifadagi formadan kelgan ariza. Yozuv faqat `frontend/lead_service.py` orqali."""
+
+    NOTE_MAX = 1000
+
+    class Status(models.TextChoices):
+        NEW = "new", "Yangi"
+        CONTACTED = "contacted", "Bog‘lanildi"
+        WAITING = "waiting", "Navbatda"
+        JOINED = "joined", "Guruhga yozildi"
+        DECLINED = "declined", "Yozilmadi"
+        SPAM = "spam", "Keraksiz"
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    name = models.CharField(max_length=80)
+    phone = models.CharField(max_length=16)
+    course = models.ForeignKey("courses.Course", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # Kurs keyin o'chsa yoki nomi almashsa ham odam nimani tanlagani qoladi; bo'sh — "Darajamni bilmayman".
+    course_label = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=12, choices=Status, default=Status.NEW)
+    note = models.TextField(max_length=NOTE_MAX, blank=True)
+    notice_version = models.CharField(max_length=24)
+    revision = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    contacted_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        indexes = [models.Index(fields=["status", "-created_at"], name="home_lead_queue_idx")]
+        constraints = [models.UniqueConstraint(
+            fields=["phone", "course_label"], condition=models.Q(status="new"), name="home_lead_one_new")]
+
+    def __str__(self):
+        return f"Ariza №{self.pk}"  # audit va loglarga ism yoki raqam chiqmaydi
+
+    @property
+    def phone_display(self):
+        if self.phone.startswith("+998"):
+            digits = self.phone[4:]
+            return f"+998 {digits[:2]} {digits[2:5]} {digits[5:7]} {digits[7:]}"
+        return self.phone

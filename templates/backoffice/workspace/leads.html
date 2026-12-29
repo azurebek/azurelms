@@ -1,0 +1,32 @@
+{% extends "backoffice/workspace/base.html" %}{% load static %}
+{% block workspace_media %}<link rel="stylesheet" href="{% static 'backoffice/leads.css' %}">{% endblock %}
+{% block workspace_content %}
+<div class="ld">
+  <header class="ld-head"><h1>Arizalar</h1><p class="ws-muted">Saytdagi formadan kelganlar shu yerga tushadi.</p></header>
+  {% if not form_open %}<p class="ws-notice">Ariza formasi hozir saytda ochiq emas. {% if request.user.is_superuser %}<a class="ws-link" href="{% url 'backoffice_home' %}">Bosh sahifa bloklari</a>da “Ariza formasi” blokini chiqaring va yangi bosh sahifani <a class="ws-link" href="{% url 'backoffice_feature_flags' %}">Yoqish/o‘chirish</a> bo‘limida yoqing.{% endif %}</p>{% endif %}
+  {% if lead_error %}<p class="ws-notice ws-notice-error" role="alert">{{ lead_error }}</p>{% endif %}
+  <div class="ld-grid"{% if lead_chosen %} data-chosen{% endif %}>
+    <div class="ld-list">
+      <nav class="ld-tabs" aria-label="Arizalar holati">{% for item in tabs %}<a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }} <span>{{ item.count }}</span></a>{% endfor %}</nav>
+      <ul>{% for item in page_obj %}<li><a class="ld-row" href="?tab={{ tab }}&amp;page={{ page_obj.number }}&amp;ariza={{ item.public_id }}"{% if item.pk == lead.pk %} aria-current="true"{% endif %}>
+        <span class="ld-avatar" aria-hidden="true">{{ item.name|first|upper }}</span><span class="ld-row__text"><strong>{{ item.name }}</strong><small>{{ item.course_label|default:"Darajasini bilmaydi" }}</small></span><span class="ld-row__side">{% if item.status != "new" and item.status != "waiting" %}<span class="ws-badge">{{ item.get_status_display }}</span>{% endif %}<small>{{ item.created_at|date:"d.m.Y H:i" }}</small></span></a></li>{% endfor %}</ul>
+      {% if not page_obj.object_list %}<p class="ld-none">{{ empty_text }}</p>{% endif %}
+      {% if page_obj.has_other_pages %}<nav class="ws-pagination" aria-label="Arizalar sahifalari">{% if page_obj.has_previous %}<a class="ws-button" href="?tab={{ tab }}&amp;page={{ page_obj.previous_page_number }}">← Oldingi</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="ws-button" href="?tab={{ tab }}&amp;page={{ page_obj.next_page_number }}">Keyingi →</a>{% endif %}</nav>{% endif %}
+    </div>
+    {% if lead %}<section class="ld-detail" aria-labelledby="lead-title">
+      <a class="ws-link ld-back" href="?tab={{ tab }}&amp;page={{ page_obj.number }}">← Ro‘yxatga qaytish</a>
+      <div class="ld-person"><span class="ld-avatar ld-avatar--big" aria-hidden="true">{{ lead.name|first|upper }}</span><div><h2 id="lead-title">{{ lead.name }}</h2><p class="ws-muted">{{ lead.created_at|date:"d.m.Y H:i" }} da yozgan</p></div><span class="ws-badge{% if lead.status == 'joined' %} ws-badge-success{% endif %}">{{ lead.get_status_display }}</span></div>
+      <dl><div><dt>Kurs</dt><dd>{{ lead.course_label|default:"Darajasini bilmaydi" }}</dd></div><div><dt>Telefon</dt><dd><a class="ws-link" href="tel:{{ lead.phone }}">{{ lead.phone_display }}</a></dd></div>{% if lead.contacted_at %}<div><dt>Birinchi javob</dt><dd>{{ lead.contacted_at|date:"d.m.Y H:i" }}</dd></div>{% endif %}</dl>
+      <form method="post" action="{% url 'backoffice_leads' %}">{% csrf_token %}<input type="hidden" name="lead" value="{{ lead.public_id }}"><input type="hidden" name="revision" value="{{ lead.revision }}"><input type="hidden" name="tab" value="{{ tab }}">
+        <label for="lead-note">Eslatma</label><textarea id="lead-note" name="note" rows="4" maxlength="{{ note_max }}" placeholder="Gaplashganda nima degani">{{ lead.note }}</textarea>
+        {% if saved_note %}<p class="ld-saved"><b>Hozir saqlangan eslatma:</b> {{ saved_note }}</p>{% endif %}
+        <button class="ws-button" name="action" value="">Eslatmani saqlash</button>
+        <fieldset><legend>Nima bo‘ldi?</legend><p class="ws-muted">Eslatma ham birga saqlanadi. “Guruhga yozildi” faqat belgi: o‘quvchi guruhga odatdagidek ro‘yxatdan o‘tib qo‘shiladi.</p>
+          <div class="ld-actions"><a class="ws-button" href="tel:{{ lead.phone }}">Qo‘ng‘iroq qilish</a>{% for value, label in lead_actions %}<button class="ws-button{% if forloop.first %} ws-button-primary{% endif %}" name="action" value="{{ value }}">{{ label }}</button>{% endfor %}</div></fieldset>
+      </form>
+      {% if request.user.is_superuser %}<details><summary>Arizani butunlay o‘chirish</summary><form method="post" action="{% url 'backoffice_leads' %}">{% csrf_token %}<input type="hidden" name="lead" value="{{ lead.public_id }}"><input type="hidden" name="revision" value="{{ lead.revision }}"><input type="hidden" name="tab" value="{{ tab }}">
+        <p class="ws-muted">Odam ma’lumotini o‘chirishni so‘rasa kerak bo‘ladi. Ism, raqam va eslatma qaytarilmaydi.</p><label class="ld-check"><input type="checkbox" name="confirmed" required> Qaytarib bo‘lmasligini tushundim</label><button class="ws-button ld-danger" name="action" value="delete">O‘chirish</button></form></details>{% endif %}
+    </section>{% endif %}
+  </div>
+</div>
+{% endblock %}
